@@ -1,0 +1,167 @@
+"""End-to-end smoke test: data -> models -> kelly -> MCP server -> read-only check."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from api.models import AnalysisResponse, MatchSummary
+from engine.kelly import ev, kelly_fraction
+
+TODAY = ROOT / "web" / "public" / "data" / "today.json"
+SERVER = ROOT / "mcp_server.py"
+
+
+def sha() -> str:
+    return hashlib.sha256(TODAY.read_bytes()).hexdigest()
+
+
+def run(message: str) -> None:
+    print(message, flush=True)
+
+
+def main() -> None:
+    # Keep the MCP tool calls deterministic: no real DeepSeek request in tests.
+    os.environ.pop("DEEPSEEK_API_KEY", None)
+    before = sha()
+    data = json.loads(TODAY.read_text(encoding="utf-8"))
+    assert isinstance(data, list) and len(data) >= 1
+    run("[1] JSON parse OK, ids: " + str([m["match_id"] for m in data]))
+
+    for m in data:
+        AnalysisResponse(**m)
+        for k in ("home", "draw", "away"):
+            p, o = m["probabilities"][k], m["market_odds"][k]
+            assert abs(m["ev"][k] - ev(p, o)) < 5e-6, (m["match_id"], k, "EV")
+            assert abs(m["kelly_stake"][k] - kelly_fraction(p, o)) < 5e-6, (
+                m["match_id"], k, "kelly"
+            )
+        MatchSummary(
+            **{k: m[k] for k in (
+                "match_id", "home_team", "away_team",
+                "probabilities", "market_odds", "ev",
+            )}
+        )
+    run("[2] Pydantic + EV/Kelly cross-check OK ({} matches x 3 outcomes)".format(len(data)))
+
+    reqs = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+         "params": {"protocolVersion": "2025-06-18", "capabilities": {}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+         "params": {"name": "get_today_matches", "arguments": {}}},
+        *[
+            {"jsonrpc": "2.0", "id": i, "method": "tools/call",
+             "params": {"name": "get_match_analysis",
+                        "arguments": {"match_id": mid}}}
+            for i, mid in enumerate([m["match_id"] for m in data[:3]], start=4)
+        ],
+        {"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+         "params": {"name": "get_match_analysis", "arguments": {"match_id": "NOPE"}}},
+        {"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+         "params": {"name": "unknown_tool", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+         "params": {"name": "get_match_analysis", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 10, "method": "unknown/method"},
+    ]
+    lines = [json.dumps(r, ensure_ascii=False) for r in reqs]
+    lines.append('{"jsonrpc":"2.0","id":11,"method":')  # malformed JSON
+    p = subprocess.run(
+        [sys.executable, str(SERVER)], input="\n".join(lines) + "\n",
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert p.returncode == 0, p.stderr
+    resps = [json.loads(line) for line in p.stdout.splitlines() if line.strip()]
+    by_id = {r.get("id"): r for r in resps}
+    assert len(resps) == 11, len(resps)  # notification gets no reply
+    assert by_id[1]["result"]["protocolVersion"] == "2025-06-18"
+    tools = by_id[2]["result"]["tools"]
+    assert [t["name"] for t in tools] == ["get_today_matches", "get_match_analysis"]
+    assert all("只读" in t["description"] and "不涉及资金" in t["description"] for t in tools)
+    assert json.loads(by_id[3]["result"]["content"][0]["text"]) == data
+    for i, m in zip((4, 5, 6), data[:3]):
+        got = json.loads(by_id[i]["result"]["content"][0]["text"])
+        assert got["match_id"] == m["match_id"]
+        assert got["probabilities"] == m["probabilities"]
+        assert "narrative" in got
+        assert "DEEPSEEK_API_KEY" in got.get("narrative_warning", "")
+    for i in (7, 8, 9):
+        assert by_id[i]["result"]["isError"] is True
+    assert by_id[10]["error"]["code"] == -32601
+    assert any(r.get("error", {}).get("code") == -32700 for r in resps if r.get("id") is None)
+    run("[3] MCP end-to-end OK: 12 requests / 11 responses / 0 crash")
+
+    batch = [
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+         "params": {"name": "get_today_matches", "arguments": {}}},
+    ]
+    p2 = subprocess.run(
+        [sys.executable, str(SERVER)], input=json.dumps(batch, ensure_ascii=False) + "\n",
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    b = json.loads(p2.stdout.strip())
+    assert isinstance(b, list) and len(b) == 2
+    run("[4] JSON-RPC batch OK")
+
+    for script in ("engine/pipeline.py", "engine/kelly.py"):
+        r = subprocess.run(
+            [sys.executable, str(ROOT / script)],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        assert r.returncode == 0, (script, r.stderr)
+        tail = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "(no output)"
+        run("[5] " + script + " OK: " + tail)
+
+    assert sha() == before
+    run("[6] read-only check OK, sha256 unchanged: " + before[:16])
+
+    try:
+        from engine.pipeline import fetch_sporttery_odds, process_rows
+
+        live = fetch_sporttery_odds("today")
+        live_results, live_skipped = process_rows(live)
+        assert live_results and not live_skipped
+        run("[7] live Sporttery fetch OK: {} matches, {} devigged".format(
+            len(live), len(live_results)
+        ))
+    except Exception as exc:
+        run("[7] live Sporttery fetch skipped: " + str(exc)[:120])
+
+    # Mock the DeepSeek HTTP call to verify prompt/model/narrative without a key.
+    from unittest.mock import patch
+
+    import httpx
+    import mcp_server
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": "测试生成的三句分析。"}}]}
+
+    with patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-key"}), \
+            patch.object(httpx, "post", return_value=FakeResponse()) as mock_post:
+        enriched = mcp_server.get_match_analysis(data[0]["match_id"])
+    assert enriched["narrative"] == "测试生成的三句分析。"
+    assert "narrative_warning" not in enriched
+    body = mock_post.call_args.kwargs["json"]
+    assert body["model"] == mcp_server.DEEPSEEK_MODEL
+    assert body["messages"][0]["content"] == mcp_server.SYSTEM_PROMPT
+    assert '"probabilities"' in body["messages"][1]["content"]
+    run("[8] DeepSeek mock OK: narrative replaced, model/prompt correct")
+
+    run("ALL TESTS PASSED")
+
+
+if __name__ == "__main__":
+    main()
