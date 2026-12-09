@@ -7,7 +7,7 @@ import math
 import os
 import re
 import unicodedata
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -18,6 +18,7 @@ OUTPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
 ALIASES_JSON = PROJECT_ROOT / "data" / "team_aliases.json"
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
+CN_TZ = timezone(timedelta(hours=8))
 
 # 备用数据源：ESPN 公开 scoreboard，无需 key，海外 GitHub runner 可访问。
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
@@ -81,7 +82,7 @@ def _match_num_date(date: str) -> str:
     """把 today / YYYY-MM-DD / YYMMDD 转成上游使用的 YYMMDD。"""
     value = (date or "today").strip().lower()
     if value == "today":
-        return datetime.now().strftime("%y%m%d")
+        return datetime.now(CN_TZ).strftime("%y%m%d")
     if len(value) == 6 and value.isdigit():
         return value
     try:
@@ -125,7 +126,7 @@ def _parse_sporttery_payload(payload: dict, target: str) -> list[dict]:
 def _espn_dates(date: str) -> list[str]:
     value = (date or "today").strip().lower()
     if value == "today":
-        base = datetime.now().date()
+        base = datetime.now(CN_TZ).date()
     elif len(value) == 6 and value.isdigit():
         base = datetime.strptime("20" + value, "%Y%m%d").date()
     else:

@@ -30,6 +30,7 @@ TODAY_JSON = DATA_DIR / "today.json"
 META_JSON = DATA_DIR / "meta.json"
 ALIASES_JSON = ROOT / "data" / "team_aliases.json"
 OUTPUT_JSON = DATA_DIR / "signals.json"
+PLAYER_ROLES_JSON = ROOT / "data" / "player_roles.json"
 CN_TZ = timezone(timedelta(hours=8))
 
 KEY = os.environ.get("API_FOOTBALL_KEY", "").strip()
@@ -179,6 +180,72 @@ def injury_level(count: int) -> int:
     if count == 2:
         return 2
     return 3
+
+
+def injury_metrics(items: list[dict], key_players: list[str] | None = None) -> dict:
+    """把伤停人数升级为“角色加权”等级。
+
+    - 普通伤停 1.0，questionable/doubtful 0.5；
+    - 若球员在 data/player_roles.json 的关键球员名单中，额外 +1.5；
+    - 3 名替补 ≈ 2 级，1 名核心 ≈ 2 级，2 名核心 ≈ 3 级。
+    """
+    key_names = {norm_name(name) for name in (key_players or []) if norm_name(name)}
+    count = 0
+    key_count = 0
+    weighted = 0.0
+    for item in items or []:
+        player = item.get("player") or {}
+        name = str(player.get("name") or "")
+        reason = " ".join([
+            str(item.get("type") or player.get("type") or ""),
+            str(item.get("reason") or player.get("reason") or ""),
+        ]).lower()
+        if any(word in reason for word in ("questionable", "doubtful", "doubt")):
+            severity = 0.5
+        else:
+            severity = 1.0
+        is_key = bool(key_names) and any(
+            name_norm and (name_norm in key or key in name_norm)
+            for name_norm in [norm_name(name)]
+            for key in key_names
+        )
+        if is_key:
+            key_count += 1
+            weighted += severity + 1.5
+        else:
+            weighted += severity
+        count += 1
+
+    if weighted < 0.75:
+        level = 0
+    elif weighted < 1.5:
+        level = 1
+    elif weighted < 3.5:
+        level = 2
+    else:
+        level = 3
+    return {
+        "count": count,
+        "key_count": key_count,
+        "weighted": round(weighted, 2),
+        "level": level,
+    }
+
+
+def key_player_names(
+    team_cn: str,
+    team_en: str,
+    aliases: dict,
+    roles: dict,
+) -> list[str]:
+    names = []
+    for name in [team_cn, team_en] + team_aliases(team_cn, aliases) + team_aliases(team_en, aliases):
+        value = roles.get(name)
+        if isinstance(value, list):
+            names.extend(str(item) for item in value)
+        elif isinstance(value, str):
+            names.append(value)
+    return list(dict.fromkeys(names))
 
 
 def form_score(points: int) -> int:
@@ -342,8 +409,10 @@ def build_signals() -> dict:
 
     meta = load_json(META_JSON, {})
     generated = str(meta.get("generated_at") or "")
-    target_date = generated[:10] or datetime.now(CN_TZ).date().isoformat()
+    # 优先使用导出时写入的 match_date，避免 signals 跟着“生成时间”跨日错位。
+    target_date = str(meta.get("match_date") or "") or (generated[:10] or datetime.now(CN_TZ).date().isoformat())
     aliases = load_json(ALIASES_JSON, {})
+    player_roles = load_json(PLAYER_ROLES_JSON, {})
 
     log(f"目标日期：{target_date}")
     target = date.fromisoformat(target_date)
@@ -351,7 +420,12 @@ def build_signals() -> dict:
     fixtures = []
     seen_ids = set()
     for query_date in query_dates:
-        batch = api_get("/fixtures", {"date": query_date, "timezone": "Asia/Shanghai"})
+        try:
+            batch = api_get("/fixtures", {"date": query_date, "timezone": "Asia/Shanghai"})
+        except Exception as exc:
+            # 免费版只开放最近日期；target+1 越界时不能拖垮整个任务。
+            log(f"API-Football {query_date} 赛程不可用，跳过：{exc}")
+            continue
         log(f"API-Football {query_date} 赛程：{len(batch)} 场")
         for fixture in batch:
             fixture_id = (fixture.get("fixture") or {}).get("id")
@@ -359,6 +433,8 @@ def build_signals() -> dict:
                 continue
             seen_ids.add(fixture_id)
             fixtures.append(fixture)
+    if not fixtures:
+        raise SystemExit("API-Football 没有返回目标日期范围内的可用赛程")
     log(f"去重后赛程：{len(fixtures)} 场")
 
     output = {}
@@ -372,6 +448,10 @@ def build_signals() -> dict:
         fixture, home_en, away_en, score = find_fixture(match, fixtures, aliases)
         if not fixture:
             log(f"  跳过 {match_id} {home_cn} vs {away_cn}：未匹配到赛程（相似度 {score:.2f}）")
+            continue
+        fixture_date = str((fixture.get("fixture") or {}).get("date") or "")[:10]
+        if fixture_date and fixture_date not in query_dates:
+            log(f"  跳过 {match_id}：赛程日期 {fixture_date} 不在目标范围 {query_dates}")
             continue
 
         teams = fixture.get("teams") or {}
@@ -388,8 +468,22 @@ def build_signals() -> dict:
         except Exception as exc:
             log(f"    伤停查询失败：{exc}")
 
-        home_injuries = sum(1 for item in injuries if (item.get("team") or {}).get("id") == home_id)
-        away_injuries = sum(1 for item in injuries if (item.get("team") or {}).get("id") == away_id)
+        home_injuries = [
+            item for item in injuries
+            if (item.get("team") or {}).get("id") == home_id
+        ]
+        away_injuries = [
+            item for item in injuries
+            if (item.get("team") or {}).get("id") == away_id
+        ]
+        home_detail = injury_metrics(
+            home_injuries,
+            key_player_names(home_cn, home_en, aliases, player_roles),
+        )
+        away_detail = injury_metrics(
+            away_injuries,
+            key_player_names(away_cn, away_en, aliases, player_roles),
+        )
 
         home_form = away_form = 0
         home_news = away_news = 0
@@ -411,13 +505,15 @@ def build_signals() -> dict:
             "league": league.get("name") or "",
             "season": season,
             "home": {
-                "injury": injury_level(home_injuries),
+                "injury": home_detail["level"],
+                "injury_detail": home_detail,
                 "form": home_form,
                 "motivation": 0,
                 "news": home_news,
             },
             "away": {
-                "injury": injury_level(away_injuries),
+                "injury": away_detail["level"],
+                "injury_detail": away_detail,
                 "form": away_form,
                 "motivation": 0,
                 "news": away_news,
@@ -428,8 +524,12 @@ def build_signals() -> dict:
     now = datetime.now(CN_TZ).isoformat(timespec="seconds")
     return {
         "generated_at": now,
+        "match_date": target_date,
         "source": "api-football+espn",
-        "note": "伤停按人数映射等级；近况按近 5 场积分；新闻情绪来自 ESPN 标题/摘要关键词；动机仍需手动。",
+        "note": (
+            "伤停按角色加权（关键球员名单见 data/player_roles.json）；"
+            "近况按近 5 场积分；新闻情绪来自 ESPN 标题/摘要关键词；动机仍需手动。"
+        ),
         "matches": output,
     }
 

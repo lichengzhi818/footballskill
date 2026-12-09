@@ -8,8 +8,8 @@
 - 乘法去水得到主/平/客概率，计算市场返还率与水位
 - 导出 `web/public/data/today.json`、`meta.json` 和历史索引
 - 静态看板支持日期切换、排序、搜索、正 EV 筛选、详情弹窗
-- 本地 MCP 服务暴露 `get_today_matches` / `get_match_analysis`
-- GitHub Actions 每 15 分钟尝试更新数据并部署 Pages
+- 本地 MCP 服务暴露 `get_today_matches` / `get_match_analysis` / `generate_portfolio`
+- GitHub Actions 每 15 分钟尝试更新数据，并在部署前跑确定性测试
 
 ## 数据更新机制
 
@@ -33,8 +33,19 @@
 - GitHub Actions `Auto intelligence signals` 每天北京时间 10:00、18:00 各运行一次
 - 使用 `API_FOOTBALL_KEY` Secret 拉取伤停、近期战绩，用 ESPN 公开接口计算新闻情绪
 - 输出 `web/public/data/signals.json`，页面自动加载；手动“情报”仍可覆盖
+- 伤停按角色加权：普通伤停 1.0、questionable 0.5；关键球员额外 +1.5
+- 关键球员名单在 `data/player_roles.json`，按中文或英文队名配置；3 名替补不再直接等于 3 级
+- `signals.json` 会写入 `match_date`；页面发现情报日期与比赛日不一致时自动忽略并提示
 - 免费 API-Football 额度约 100 请求/天，因此不要每 15 分钟跑；赔率仍然是实时/每 5 分钟
 - 首次手动运行：复制 `.github/workflows/signals.yml` 的 workflow_dispatch，或本地 `API_FOOTBALL_KEY=... python engine/fetch_signals.py`
+
+## 日期与数据源一致性
+
+- `pipeline.py --date today`、`export.py`、`fetch_signals.py` 统一按北京时间（Asia/Shanghai）
+- `meta.json` 同时记录 `generated_at`、`match_date`、`source_counts`
+- `today.json` 每条记录带 `match_date`
+- 页面顶部显示比赛日、生成时间和赔率来源分布（sporttery / espn / local_csv）
+- 自动情报只接受与当前比赛日一致的 `match_date`，避免跨日把旧伤停套到新比赛
 
 ## 数据抓取与备用源
 
@@ -44,18 +55,35 @@
 - 手动指定：`python engine/pipeline.py --source espn` 或 `--source sporttery`
 - 输出 `probabilities.csv` 会带 `source` 列，页面详情会标注“赔率来源”
 
-## 单关 / 串关 / 混合资金方案
+## 资金方案与风险控制
 
 - 页面表格上方输入“投资金额”，选择单关 / 2串1 / 3串1 / 4串1 / 混合，点击“生成最优方案”
 - 单关：按 `EV × 模型概率` 排序，只取前 1~3 场精品；凯利加权，每注 2 元整数倍，不强行花完预算
-- 平局偏态：平局总仓位最多占总预算 50%，有正 EV 的主胜/客胜时优先分散
+- 平局偏态：平局总仓位受档位上限约束，有正 EV 的主胜/客胜时优先分散
 - 平局校正：双方同时被降权时去掉“共同变弱”的对称分量，避免平局概率被动抬高
 - 表格的平局列同时显示市场概率与模型概率
 - 串关：不同比赛生成组合，联合概率/赔率相乘，集中前 2~3 组，不铺满
 - 混合：70% 单关（最多 2 场）+ 30% 2串1 或 3串1
+- 统一引擎：上方资金方案与下方资金规划共用同一份方案，风险档位、本金上限、熔断和蒙特卡洛都作用于同一结果
 - Python 权威实现：`engine/optimizer.py`；MCP 工具：`generate_portfolio`
 - 前端是同一算法的浏览器版本（纯静态页面无法直接调用 Python）
 - 金额按 2 元整数倍分配；未分配金额显示“保留资金（未达最佳击球区）”
+
+风险档位定义在 `engine/risk.py`，前端镜像在 `index.html`：
+
+- 保守：1/4 凯利，单场 ≤3%，单日 ≤15%
+- 均衡：1/2 凯利，单场 ≤5%，单日 ≤30%
+- 激进：全额凯利（封顶），单场 ≤10%，单日 ≤50%
+- 熔断：当日亏损、当前回撤、连续亏损达到档位阈值时拒绝生成新方案
+
+## 赛果结算与 ROI
+
+- 实际下注写入 `data/ledger.csv`：`date,match_id,home_team,away_team,outcome,odds,stake,result,source,mode,note`
+- `result` 支持 `win / loss / void / pending`
+- 运行 `python engine/settlement.py` 生成 `web/public/data/ledger.json`
+- 页面显示已结算笔数、ROI、盈亏、胜率、当前回撤、连败
+- 熔断读取该账本；没有已结算记录时不会触发
+- 可直接追加：`python engine/settlement.py --add 2026-12-09 2043342 home 2.40 20 win`
 
 ## 本地运行
 
@@ -76,5 +104,10 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ## 测试
 
 ```powershell
+python tests/test_optimizer.py
+python tests/test_settlement.py
+python tests/test_signals.py
 python tests/test_end_to_end.py
 ```
+
+GitHub Actions 在抓取赔率和部署前会强制执行前三个确定性测试；不再只靠手动测试。

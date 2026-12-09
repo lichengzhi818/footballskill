@@ -160,11 +160,37 @@ def test_mixed() -> None:
     print("  bets:", [(b["type"], b["stake"]) for b in result["bets"]])
 
 
+def test_risk() -> None:
+    print("[风险档位] 本金单场上限 + 总仓位上限")
+    result = generate_portfolio(
+        MATCHES, 100, "单关", "单关", risk="conservative", bankroll=100
+    )
+    check(result["ok"], "保守档返回 ok")
+    check(result["budget_capped"] is True, "预算被 15% 总仓位上限压缩")
+    check(result["budget"] == 14, "100 本金保守档最多投 14 元（2 元倍数）")
+    check(all(bet["stake"] <= 2 for bet in result["bets"]), "单注不超过本金 3%（2 元）")
+
+    print("[熔断] 连败/日亏触发后不出方案")
+    ledger = {
+        "summary": {
+            "today_pnl": -60,
+            "current_drawdown": 130,
+            "consecutive_losses": 3,
+        }
+    }
+    result = generate_portfolio(
+        MATCHES, 10, "单关", "单关", risk="balanced", bankroll=1000, ledger=ledger
+    )
+    check(not result["ok"], "熔断时拒绝生成")
+    check(result["circuit"]["active"] is True, "返回熔断原因")
+
+
 def main() -> None:
     test_single()
     test_draw_diversification()
     test_parlay()
     test_mixed()
+    test_risk()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

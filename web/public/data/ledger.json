@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-12-10T00:08:26+08:00",
+  "source": "data/ledger.csv",
+  "summary": {
+    "total_bets": 0,
+    "settled": 0,
+    "wins": 0,
+    "losses": 0,
+    "voids": 0,
+    "pending": 0,
+    "total_stake": 0.0,
+    "total_pnl": 0.0,
+    "roi": 0.0,
+    "win_rate": 0.0,
+    "today_pnl": 0,
+    "today": "2026-12-10",
+    "consecutive_losses": 0,
+    "current_drawdown": 0.0,
+    "max_drawdown": 0.0,
+    "equity": 0.0
+  },
+  "by_date": [],
+  "bets": []
+}

@@ -31,11 +31,21 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Run deterministic tests
+        run: |
+          python -m compileall -q api engine mcp_server.py
+          python tests/test_optimizer.py
+          python tests/test_settlement.py
+          python tests/test_signals.py
+
       - name: Run odds pipeline
         run: python engine/pipeline.py --date today
 
       - name: Export web data
         run: python engine/export.py
+
+      - name: Refresh settlement ledger
+        run: python engine/settlement.py
 
       - name: Commit and push web data
         id: commit
@@ -46,15 +56,22 @@ jobs:
           # 只有今日赔率真正变化时才提交；否则丢弃 meta/index 的时间戳变化。
           before="$(git rev-parse HEAD:web/public/data/today.json 2>/dev/null || true)"
           after="$(git hash-object web/public/data/today.json)"
-          if [ "$before" = "$after" ]; then
-            echo "No odds change; skipping commit."
+          ledger_changed=false
+          if ! git diff --quiet -- web/public/data/ledger.json data/ledger.csv; then
+            ledger_changed=true
+          fi
+          if [ -n "$(git ls-files --others --exclude-standard -- web/public/data/ledger.json data/ledger.csv)" ]; then
+            ledger_changed=true
+          fi
+          if [ "$before" = "$after" ] && [ "$ledger_changed" = "false" ]; then
+            echo "No odds/ledger change; skipping commit."
             git checkout -- web/public/data
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          git add web/public/data data/odds.csv output/probabilities.csv
-          git commit -m "chore: update web data (odds)"
+          git add web/public/data data/odds.csv data/ledger.csv output/probabilities.csv
+          git commit -m "chore: update web data (odds/ledger)"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 

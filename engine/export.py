@@ -129,17 +129,27 @@ def row_to_analysis(row: dict) -> dict:
     }
 
 
-def build_meta(records: list[dict], generated_at: str | None = None) -> dict:
-    """当日数据元信息：场次、生成时间、平均返还率/水位。"""
+def build_meta(
+    records: list[dict],
+    generated_at: str | None = None,
+    match_date: str | None = None,
+) -> dict:
+    """当日数据元信息：场次、生成时间、比赛日期、来源分布、平均返还率/水位。"""
     payout_rates = [
         r["payout_rate"] for r in records if r.get("payout_rate") is not None
     ]
     overrounds = [
         r["overround"] for r in records if r.get("overround") is not None
     ]
+    sources: dict[str, int] = {}
+    for record in records:
+        source = str(record.get("market_source") or "unknown")
+        sources[source] = sources.get(source, 0) + 1
     return {
         "generated_at": generated_at or _iso_now(),
+        "match_date": match_date or datetime.now(CN_TZ).date().isoformat(),
         "match_count": len(records),
+        "source_counts": sources,
         "avg_payout_rate": _round6(statistics.fmean(payout_rates))
         if payout_rates else None,
         "avg_overround": _round6(statistics.fmean(overrounds))
@@ -221,11 +231,12 @@ def write_meta(
     records: list[dict],
     path: Path = META_JSON,
     generated_at: str | None = None,
+    match_date: str | None = None,
 ) -> Path:
     """写出当日元信息文件。"""
-    meta = build_meta(records, generated_at=generated_at)
+    meta = build_meta(records, generated_at=generated_at, match_date=match_date)
     _write_json(meta, path)
-    print(f"已写出：{path}（生成于 {meta['generated_at']}）")
+    print(f"已写出：{path}（生成于 {meta['generated_at']}，比赛日 {meta['match_date']}）")
     return path
 
 
@@ -243,11 +254,18 @@ def export(
     now = datetime.now(CN_TZ)
     backup_day = day or now.date()
     generated_at = now.isoformat(timespec="seconds")
+    for record in records:
+        record["match_date"] = backup_day.isoformat()
 
     _write_json(records, path)
     print(f"已写出：{path}（{len(records)} 场）")
     backup_history(records, day=backup_day, history_dir=history_dir)
-    write_meta(records, path=path.parent / "meta.json", generated_at=generated_at)
+    write_meta(
+        records,
+        path=path.parent / "meta.json",
+        generated_at=generated_at,
+        match_date=backup_day.isoformat(),
+    )
     update_history_index(
         backup_day, generated_at, len(records), history_dir=history_dir
     )

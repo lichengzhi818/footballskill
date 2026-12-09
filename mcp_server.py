@@ -21,6 +21,7 @@ from engine.optimizer import generate_portfolio
 # resolves correctly whether the script is run from the workspace or D drive.
 PROJECT_ROOT = Path(__file__).resolve().parent
 TODAY_JSON = PROJECT_ROOT / "web" / "public" / "data" / "today.json"
+LEDGER_JSON = PROJECT_ROOT / "web" / "public" / "data" / "ledger.json"
 
 # 本服务支持的 MCP 协议版本（最新的一版作为协商失败时的回退版本）。
 SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18"]
@@ -94,6 +95,16 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": ["单关", "串关", "混合"],
                     "description": "单关 / 串关 / 混合（70% 单关 + 30% 串关）",
+                },
+                "risk": {
+                    "type": "string",
+                    "enum": ["conservative", "balanced", "aggressive"],
+                    "description": "风险档位，默认 balanced",
+                },
+                "bankroll": {
+                    "type": "number",
+                    "minimum": 100,
+                    "description": "总本金；用于档位单场上限、总仓位上限和熔断",
                 },
                 "parlay_type": {
                     "type": "string",
@@ -173,6 +184,14 @@ def _load_today() -> list[dict[str, Any]]:
 def get_today_matches() -> list[dict[str, Any]]:
     """Return the full match list from the local read-only data file."""
     return _load_today()
+
+
+def get_ledger() -> dict[str, Any]:
+    """读取已结算账本，供资金熔断使用。"""
+    if not LEDGER_JSON.is_file():
+        return {}
+    with LEDGER_JSON.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def _call_deepseek(match: dict[str, Any]) -> str:
@@ -312,6 +331,9 @@ def dispatch(message: Any) -> dict[str, Any] | None:
                             args.get("budget"),
                             args.get("parlay_type") or "2串1",
                             args.get("mode") or "单关",
+                            risk=args.get("risk") or "balanced",
+                            bankroll=args.get("bankroll"),
+                            ledger=get_ledger(),
                         )
                     ),
                 )

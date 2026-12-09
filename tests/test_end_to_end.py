@@ -201,6 +201,8 @@ def main() -> None:
         assert backup_json and all("narrative" in m for m in backup_json)
         assert meta["match_count"] == len(exported)
         assert meta["generated_at"].endswith("+08:00")
+        assert meta["match_date"] == "2026-01-02"
+        assert sum(meta["source_counts"].values()) == len(exported)
         assert 0 < meta["avg_payout_rate"] < 1
         assert index["dates"][0]["date"] == "2026-01-02"
         assert index["dates"][0]["match_count"] == len(exported)
@@ -215,10 +217,10 @@ def main() -> None:
         "narrative", "暂无分析", "localDateString", "loadDate", "openModal",
         "searchInput", "onlyPositive", "history/index.json", "aria-sort",
         "trapFocus", "kpiPayout", "embedded-data", "embeddedDates",
-        "plannerKpis", "signalOverlay", "modelProbabilities", "planBets",
+        "plannerKpis", "signalOverlay", "modelProbabilities", "plannerFromPortfolio",
         "signalApply", "bankrollInput", "plannerBtn", "autoSignals",
         "signals.json", "portfolioBudget", "portfolioGenerate",
-        "portfolioResult", "generatePortfolioJS",
+        "portfolioResult", "generatePortfolioJS", "ledgerPanel", "circuitStatus",
     ):
         assert marker in html, marker
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)

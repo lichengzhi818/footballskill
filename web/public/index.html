@@ -560,6 +560,22 @@
       line-height: 1.6;
     }
 
+    .ledger-panel {
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-panel strong { color: var(--text); }
+    .ledger-panel.is-warn, .ledger-panel .is-warn { color: var(--red); }
+    .ledger-panel.is-good, .ledger-panel .is-good { color: var(--good-text); }
+
     /* 资金规划 */
     .planner {
       margin-top: 20px;
@@ -841,7 +857,7 @@
     <section class="portfolio-bar" aria-label="资金方案生成">
       <div class="portfolio-bar-title">
         <strong>资金方案</strong>
-        <span>输入预算，生成单关 / 串关分配</span>
+        <span>统一引擎：与下方资金规划共用同一份方案</span>
       </div>
       <label for="portfolioBudget">投资金额
         <input type="number" id="portfolioBudget" min="2" step="1"
@@ -873,7 +889,7 @@
       <div class="planner-head">
         <div>
           <h2 id="plannerTitle">资金规划</h2>
-          <p class="planner-sub">按“模型概率 × 分数凯利”分配。先给比赛录入伤停/近况/动机/新闻，才会出现正 EV 方案。</p>
+          <p class="planner-sub">与上方“资金方案”共用同一份方案；本金、风险档位、熔断和蒙特卡洛都在这里生效。</p>
         </div>
         <div class="planner-controls">
           <label for="bankrollInput">本金 ¥
@@ -889,6 +905,7 @@
         </div>
       </div>
       <div class="planner-kpis" id="plannerKpis"></div>
+      <div class="ledger-panel" id="ledgerPanel" aria-live="polite"></div>
       <div class="planner-body">
         <div class="bet-panel" id="betPanel"></div>
         <div class="sim-panel" id="simPanel"></div>
@@ -965,6 +982,7 @@
       var modalBody = document.getElementById("modalBody");
       var modalClose = document.getElementById("modalClose");
       var plannerKpis = document.getElementById("plannerKpis");
+      var ledgerPanel = document.getElementById("ledgerPanel");
       var betPanel = document.getElementById("betPanel");
       var simPanel = document.getElementById("simPanel");
       var bankrollInput = document.getElementById("bankrollInput");
@@ -983,9 +1001,21 @@
       var signalApply = document.getElementById("signalApply");
 
       var RISK_PROFILES = {
-        conservative: { label: "保守", fraction: 0.25, maxSingle: 0.03, maxTotal: 0.15, minEdge: 0.02 },
-        balanced: { label: "均衡", fraction: 0.5, maxSingle: 0.05, maxTotal: 0.30, minEdge: 0.015 },
-        aggressive: { label: "激进", fraction: 1.0, maxSingle: 0.10, maxTotal: 0.50, minEdge: 0.01 }
+        conservative: {
+          label: "保守", fraction: 0.25, maxSingle: 0.03, maxTotal: 0.15, minEdge: 0.02,
+          maxBets: 2, caps: { 1: 0.50, 2: 0.35, 3: 0.30 }, drawCap: 0.40,
+          maxDailyLoss: 0.03, maxDrawdown: 0.08, maxLosingStreak: 2
+        },
+        balanced: {
+          label: "均衡", fraction: 0.5, maxSingle: 0.05, maxTotal: 0.30, minEdge: 0.015,
+          maxBets: 3, caps: { 1: 0.80, 2: 0.60, 3: 0.50 }, drawCap: 0.50,
+          maxDailyLoss: 0.05, maxDrawdown: 0.12, maxLosingStreak: 3
+        },
+        aggressive: {
+          label: "激进", fraction: 1.0, maxSingle: 0.10, maxTotal: 0.50, minEdge: 0.01,
+          maxBets: 3, caps: { 1: 0.80, 2: 0.60, 3: 0.50 }, drawCap: 0.50,
+          maxDailyLoss: 0.08, maxDrawdown: 0.20, maxLosingStreak: 4
+        }
       };
       var INJURY_PENALTY = [0, 0.05, 0.12, 0.20];
       var STORAGE_KEY = "footballskill.signals.v1";
@@ -1003,10 +1033,15 @@
         liveError: null,
         autoSignals: {},
         autoMeta: null,
+        autoMismatch: false,
         signals: {},
         bankroll: 1000,
         risk: "balanced",
-        plan: null
+        ledger: null,
+        plan: null,
+        portfolio: null,
+        portfolioDate: "",
+        savedPortfolio: null
       };
 
       var loadSeq = 0;
@@ -1025,12 +1060,23 @@
             state.bankroll = Number(savedPrefs.bankroll);
           }
           if (RISK_PROFILES[savedPrefs.risk]) state.risk = savedPrefs.risk;
+          if (savedPrefs.portfolio && typeof savedPrefs.portfolio === "object") {
+            state.savedPortfolio = savedPrefs.portfolio;
+          }
         }
       } catch (err) {
         /* ignore */
       }
       bankrollInput.value = String(state.bankroll);
       riskSelect.value = state.risk;
+      if (state.savedPortfolio) {
+        if (Number(state.savedPortfolio.budget) >= 2) {
+          portfolioBudget.value = String(Math.round(Number(state.savedPortfolio.budget)));
+        }
+        if (state.savedPortfolio.mode) {
+          portfolioMode.value = state.savedPortfolio.mode;
+        }
+      }
 
       // 单文件离线版会内联一份数据（<script id="embedded-data">）。
       // 普通网页没有该节点，仍按原逻辑走网络读取。
@@ -1170,7 +1216,8 @@
               risk_flags: [],
               narrative: "实时数据：赔率由浏览器直连竞彩官网获取，仅供数据展示，不构成投注建议。",
               narrative_source: "live",
-              market_source: "sporttery"
+              market_source: "sporttery",
+              match_date: dateStr
             });
           });
         });
@@ -1285,6 +1332,8 @@
         return {
           home: sanitizeTeamSignal(Object.assign({}, auto.home, manual.home)),
           away: sanitizeTeamSignal(Object.assign({}, auto.away, manual.away)),
+          homeDetail: (auto.home && auto.home.injury_detail) || null,
+          awayDetail: (auto.away && auto.away.injury_detail) || null,
           auto: Boolean(auto.home || auto.away),
           manual: Boolean(manual.home || manual.away)
         };
@@ -1392,9 +1441,19 @@
         if (sig.manual) {
           flags.push("已叠加手动情报；伤停按等级、新闻为人工情绪，权重是经验值，未用历史数据校准");
         } else if (hasSignals(match)) {
-          flags.push("已叠加自动情报（API-Football 伤停 + ESPN 近况/新闻）；伤停按人数分级、新闻为关键词情绪，需人工复核");
+          flags.push("已叠加自动情报（API-Football 伤停 + ESPN 近况/新闻）；伤停按角色加权，新闻为关键词情绪，需人工复核");
         } else {
           flags.push("尚未录入伤停/新闻，模型概率等价于市场去水");
+        }
+        if (sig.homeDetail && sig.homeDetail.count) {
+          flags.push("主队自动伤停：" + sig.homeDetail.count + " 人（核心 " +
+            (sig.homeDetail.key_count || 0) + " 人，角色权重 " +
+            (sig.homeDetail.weighted || 0) + "）");
+        }
+        if (sig.awayDetail && sig.awayDetail.count) {
+          flags.push("客队自动伤停：" + sig.awayDetail.count + " 人（核心 " +
+            (sig.awayDetail.key_count || 0) + " 人，角色权重 " +
+            (sig.awayDetail.weighted || 0) + "）");
         }
         if (teamDelta(sig.home) < 0 && teamDelta(sig.away) < 0) {
           flags.push("双方同时被降权：模型已做平局对称校正，避免平局概率被动抬高");
@@ -1415,16 +1474,17 @@
         return Math.max(0, Math.floor(value / 2) * 2);
       }
 
-      function optimizerLegs(match) {
+      function optimizerLegs(match, minEv) {
         var model = modelProbabilities(match);
         var odds = match.market_odds || {};
+        var market = match.probabilities || {};
         var legs = [];
         OUTCOME_KEYS.forEach(function (key) {
           var prob = Number(model[key]);
           var price = Number(odds[key]);
           if (!(prob > 0 && prob < 1 && price > 1)) return;
           var ev = prob * price - 1;
-          if (ev <= 0) return;
+          if (ev <= (minEv || 0)) return;
           var kelly = Math.min(0.25, ev / (price - 1));
           if (kelly < 0.02) return;
           legs.push({
@@ -1434,6 +1494,7 @@
             outcome: key,
             outcome_label: OUTCOME_LABEL[key],
             probability: prob,
+            marketProbability: Number(market[key]) || 0,
             odds: price,
             expectedReturn: prob * price,
             ev: ev,
@@ -1445,20 +1506,21 @@
         return legs;
       }
 
-      function maxSingleBets(budget) {
-        return Math.min(3, Math.max(1, Math.floor(budget / 4)));
+      function maxSingleBets(budget, cfg) {
+        var cap = (cfg && cfg.maxBets) || 3;
+        return Math.min(cap, Math.max(1, Math.floor(budget / 4)));
       }
 
-      function perBetCap(budget, count) {
-        var fractions = { 1: 0.8, 2: 0.6, 3: 0.5 };
+      function perBetCap(budget, count, cfg) {
+        var fractions = (cfg && cfg.caps) || { 1: 0.8, 2: 0.6, 3: 0.5 };
         var fraction = fractions[Math.min(3, count)] || 0.5;
         return Math.max(2, evenFloor(budget * fraction));
       }
 
-      function selectSingle(candidates, budget, maxBetsOverride) {
+      function selectSingle(candidates, budget, maxBetsOverride, cfg) {
         var limit = maxBetsOverride
           ? Math.max(1, Math.min(maxBetsOverride, 3))
-          : maxSingleBets(budget);
+          : maxSingleBets(budget, cfg);
         if (limit <= 1) return candidates.slice(0, 1);
 
         var maxSame = limit === 2 ? 1 : 2;
@@ -1486,13 +1548,13 @@
         return selected;
       }
 
-      function allocateConcentrated(selected, budget, capBudget) {
+      function allocateConcentrated(selected, budget, capBudget, cfg) {
         var count = selected.length;
         if (!count) return [];
         var capBase = capBudget || budget;
-        var cap = perBetCap(capBase, count);
+        var cap = perBetCap(capBase, count, cfg);
         if (count === 1 && selected[0].outcome === "draw") {
-          cap = Math.max(2, evenFloor(capBase * 0.5));
+          cap = Math.max(2, evenFloor(capBase * ((cfg && cfg.drawCap) || 0.5)));
         }
 
         var weights = selected.map(function (item) { return Math.max(0, item.kelly || 0); });
@@ -1548,9 +1610,9 @@
         return bets;
       }
 
-      function capDrawExposure(bets, budget, capBudget) {
+      function capDrawExposure(bets, budget, capBudget, cfg) {
         var capBase = capBudget || budget;
-        var limit = Math.max(2, evenFloor(capBase * 0.5));
+        var limit = Math.max(2, evenFloor(capBase * ((cfg && cfg.drawCap) || 0.5)));
         var drawBets = bets.filter(function (bet) { return bet.outcome === "draw"; });
         var drawTotal = drawBets.reduce(function (sum, bet) { return sum + bet.stake; }, 0);
         if (drawTotal <= limit) return bets;
@@ -1571,7 +1633,7 @@
         });
 
         var active = bets.filter(function (bet) { return bet.stake > 0; });
-        var cap = perBetCap(capBase, active.length);
+        var cap = perBetCap(capBase, active.length, cfg);
         var others = active.filter(function (bet) { return bet.outcome !== "draw"; });
         others.sort(function (a, b) { return b.score - a.score; });
         others.forEach(function (bet) {
@@ -1584,9 +1646,14 @@
         return active.filter(function (bet) { return bet.stake > 0; });
       }
 
-      function singleBets(candidates, budget, maxBetsOverride, capBudget) {
-        var selected = selectSingle(candidates, budget, maxBetsOverride);
-        var bets = capDrawExposure(allocateConcentrated(selected, budget, capBudget), budget, capBudget);
+      function singleBets(candidates, budget, maxBetsOverride, capBudget, cfg) {
+        var selected = selectSingle(candidates, budget, maxBetsOverride, cfg);
+        var bets = capDrawExposure(
+          allocateConcentrated(selected, budget, capBudget, cfg),
+          budget,
+          capBudget,
+          cfg
+        );
         bets.forEach(function (bet) { bet.type = "单关"; });
         return bets;
       }
@@ -1608,14 +1675,16 @@
         return result;
       }
 
-      function parlayBets(candidates, budget, size, topN, capBudget) {
+      function parlayBets(candidates, budget, size, topN, capBudget, cfg) {
         var combos = [];
         combineItems(candidates, size).forEach(function (group) {
           var probability = 1;
           var odds = 1;
+          var marketProbability = 1;
           group.forEach(function (leg) {
             probability *= leg.probability;
             odds *= leg.odds;
+            marketProbability *= leg.marketProbability || 0;
           });
           var ev = probability * odds - 1;
           if (ev <= 0) return;
@@ -1630,11 +1699,13 @@
                 outcome: leg.outcome,
                 outcome_label: leg.outcome_label,
                 probability: leg.probability,
+                marketProbability: leg.marketProbability,
                 odds: leg.odds,
                 ev: leg.ev
               };
             }),
             probability: probability,
+            marketProbability: marketProbability,
             odds: odds,
             expectedReturn: probability * odds,
             ev: ev,
@@ -1644,14 +1715,14 @@
         });
         if (!combos.length) return [];
         combos.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
-        var limit = Math.max(1, Math.min(topN || 5, maxSingleBets(budget), combos.length));
-        var bets = allocateConcentrated(combos.slice(0, limit), budget, capBudget);
+        var limit = Math.max(1, Math.min(topN || 5, maxSingleBets(budget, cfg), combos.length));
+        var bets = allocateConcentrated(combos.slice(0, limit), budget, capBudget, cfg);
         bets.forEach(function (bet) { bet.type = size + "串1"; });
         return bets;
       }
 
-      function portfolioError(message) {
-        return {
+      function portfolioError(message, extra) {
+        var result = {
           ok: false,
           error: message,
           bets: [],
@@ -1660,19 +1731,85 @@
           expectedProfit: 0,
           potentialReturn: 0
         };
+        if (extra) Object.assign(result, extra);
+        return result;
       }
 
-      function generatePortfolioJS(matches, budget, mode, parlayType) {
+      function capBankrollStakes(bets, bankroll, cfg) {
+        if (!bets.length || !(bankroll > 0)) return bets;
+        var maxStake = evenFloor(bankroll * cfg.maxSingle);
+        if (maxStake < 2) return bets;
+        return bets.map(function (bet) {
+          return Object.assign({}, bet, { stake: Math.min(bet.stake, maxStake) });
+        }).filter(function (bet) { return bet.stake >= 2; });
+      }
+
+      function circuitStatus(cfg, bankroll, ledger) {        var summary = (ledger && ledger.summary) || {};
+        var dailyPnl = Number(summary.today_pnl) || 0;
+        var drawdown = Number(summary.current_drawdown) || 0;
+        var streak = Number(summary.consecutive_losses) || 0;
+        var reasons = [];
+        if (bankroll > 0) {
+          if (dailyPnl <= -bankroll * cfg.maxDailyLoss) {
+            reasons.push("今日亏损 " + money(dailyPnl) + "，超过档位上限 " +
+              money(bankroll * cfg.maxDailyLoss));
+          }
+          if (drawdown >= bankroll * cfg.maxDrawdown) {
+            reasons.push("当前回撤 " + money(drawdown) + "，超过档位上限 " +
+              money(bankroll * cfg.maxDrawdown));
+          }
+          if (streak >= cfg.maxLosingStreak) {
+            reasons.push("连续亏损 " + streak + " 场，达到熔断阈值");
+          }
+        }
+        return {
+          active: reasons.length > 0,
+          reasons: reasons,
+          dailyPnl: dailyPnl,
+          drawdown: drawdown,
+          losingStreak: streak
+        };
+      }
+
+      function generatePortfolioJS(matches, budget, mode, parlayType, options) {
+        options = options || {};
+        var risk = options.risk || state.risk || "balanced";
+        var cfg = RISK_PROFILES[risk] || RISK_PROFILES.balanced;
+        var bankroll = Number(options.bankroll || state.bankroll || 0);
+        var ledger = options.ledger || state.ledger || null;
+
         budget = Math.floor(Number(budget));
         if (!Number.isFinite(budget) || budget < 2) {
-          return portfolioError("投资金额至少 2 元");
+          return portfolioError("投资金额至少 2 元", { risk: risk, budgetRequested: budget });
+        }
+        var requested = budget;
+        var budgetCapped = false;
+        if (bankroll > 0) {
+          var riskCap = evenFloor(bankroll * cfg.maxTotal);
+          if (riskCap >= 2 && budget > riskCap) {
+            budget = riskCap;
+            budgetCapped = true;
+          }
+        }
+
+        var circuit = circuitStatus(cfg, bankroll, ledger);
+        var meta = {
+          risk: risk,
+          riskLabel: cfg.label,
+          bankroll: bankroll,
+          budgetRequested: requested,
+          budgetCapped: budgetCapped,
+          circuit: circuit
+        };
+        if (circuit.active) {
+          return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), meta);
         }
 
         var allLegs = [];
         var primary = [];
         var seen = {};
         matches.forEach(function (match) {
-          var legs = optimizerLegs(match);
+          var legs = optimizerLegs(match, cfg.minEdge);
           if (!legs.length) return;
           var matchId = legs[0].match_id;
           if (!matchId || seen[matchId]) return;
@@ -1683,25 +1820,32 @@
         allLegs.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
         primary.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
         if (!primary.length) {
-          return portfolioError("当前没有模型 EV > 0 的比赛，建议空仓");
+          return portfolioError("当前没有达到本档最低 EV 的比赛，建议空仓", meta);
         }
 
         if (mode === "单关") {
-          var single = singleBets(allLegs, budget);
-          if (!single.length) return portfolioError("预算不足以形成 2 元起的精品单关");
-          return portfolioSummary(single, budget, "单关", "单关");
+          var single = singleBets(allLegs, budget, null, null, cfg);
+          single = capBankrollStakes(single, bankroll, cfg);
+          if (!single.length) {
+            return portfolioError("预算不足以形成 2 元起的精品单关", meta);
+          }
+          return portfolioSummary(single, budget, "单关", "单关", meta);
         }
 
         var size = parseInt(parlayType, 10) || 2;
-        if (size < 2) return portfolioError("串关至少 2 场");
+        if (size < 2) return portfolioError("串关至少 2 场", meta);
         if (primary.length < size) {
-          return portfolioError("正 EV 比赛只有 " + primary.length + " 场，不足以组成 " + size + "串1");
+          return portfolioError(
+            "正 EV 比赛只有 " + primary.length + " 场，不足以组成 " + size + "串1",
+            meta
+          );
         }
 
         if (mode === "串关") {
-          var parlay = parlayBets(primary, budget, size, 5);
-          if (!parlay.length) return portfolioError("没有可分配的正 EV 串关");
-          return portfolioSummary(parlay, budget, "串关", size + "串1");
+          var parlay = parlayBets(primary, budget, size, 5, null, cfg);
+          parlay = capBankrollStakes(parlay, bankroll, cfg);
+          if (!parlay.length) return portfolioError("没有可分配的正 EV 串关", meta);
+          return portfolioSummary(parlay, budget, "串关", size + "串1", meta);
         }
 
         var singleBudget = evenFloor(budget * 0.7);
@@ -1709,16 +1853,17 @@
         var mixed = [];
         var singleMax = singleBudget < 8 ? 1 : 2;
         if (singleBudget >= 2) {
-          mixed = mixed.concat(singleBets(allLegs, singleBudget, singleMax, budget));
+          mixed = mixed.concat(singleBets(allLegs, singleBudget, singleMax, budget, cfg));
         }
         if (parlayBudget >= 2) {
-          mixed = mixed.concat(parlayBets(primary, parlayBudget, size, 5, budget));
+          mixed = mixed.concat(parlayBets(primary, parlayBudget, size, 5, budget, cfg));
         }
-        if (!mixed.length) return portfolioError("单关与串关都没有形成可投注方案");
-        return portfolioSummary(mixed, budget, "混合", size + "串1");
+        mixed = capBankrollStakes(mixed, bankroll, cfg);
+        if (!mixed.length) return portfolioError("单关与串关都没有形成可投注方案", meta);
+        return portfolioSummary(mixed, budget, "混合", size + "串1", meta);
       }
 
-      function portfolioSummary(bets, budget, mode, parlayType) {
+      function portfolioSummary(bets, budget, mode, parlayType, extra) {
         var totalStake = bets.reduce(function (sum, bet) { return sum + bet.stake; }, 0);
         var expectedProfit = bets.reduce(function (sum, bet) {
           return sum + bet.stake * bet.ev;
@@ -1726,7 +1871,7 @@
         var potentialReturn = bets.reduce(function (sum, bet) {
           return sum + bet.stake * bet.odds;
         }, 0);
-        return {
+        var result = {
           ok: true,
           mode: mode,
           parlayType: parlayType,
@@ -1737,10 +1882,84 @@
           expectedProfit: expectedProfit,
           potentialReturn: potentialReturn
         };
+        if (extra) Object.assign(result, extra);
+        return result;
       }
 
       function clearPortfolio() {
         if (portfolioResult) portfolioResult.textContent = "";
+      }
+
+      function currentPortfolioMode() {
+        var value = portfolioMode.value;
+        var mode = value === "单关"
+          ? "单关"
+          : (value.indexOf("混合") === 0 ? "混合" : "串关");
+        var parlayType = value === "混合2" ? "2串1" : (value === "混合3" ? "3串1" : value);
+        return { mode: mode, parlayType: parlayType, value: value };
+      }
+
+      function generateUnifiedPlan(save) {
+        var raw = portfolioBudget.value.trim();
+        if (!raw) {
+          var missing = { ok: false, error: "请输入计划投资金额，例如 10" };
+          state.portfolio = missing;
+          state.plan = null;
+          renderPortfolio(missing);
+          renderPlanner();
+          return missing;
+        }
+        var budget = Number(raw);
+        if (!Number.isFinite(budget) || budget < 2) {
+          var invalid = { ok: false, error: "投资金额至少 2 元" };
+          state.portfolio = invalid;
+          state.plan = null;
+          renderPortfolio(invalid);
+          renderPlanner();
+          return invalid;
+        }
+        if (!state.matches.length) {
+          var empty = { ok: false, error: "当前没有比赛数据，请先加载日期" };
+          state.portfolio = empty;
+          state.plan = null;
+          renderPortfolio(empty);
+          renderPlanner();
+          return empty;
+        }
+
+        var selected = currentPortfolioMode();
+        var result = generatePortfolioJS(
+          state.matches,
+          budget,
+          selected.mode,
+          selected.parlayType,
+          { risk: state.risk, bankroll: state.bankroll, ledger: state.ledger }
+        );
+        state.portfolio = result;
+        state.portfolioDate = state.date;
+        state.plan = plannerFromPortfolio(result);
+        state.savedPortfolio = { budget: budget, mode: selected.value };
+        renderPortfolio(result);
+        renderPlanner();
+        if (save !== false) savePrefs();
+        return result;
+      }
+
+      function restoreSavedPortfolio() {
+        if (!state.savedPortfolio) return;
+        var budget = Number(state.savedPortfolio.budget);
+        if (!Number.isFinite(budget) || budget < 2) return;
+        if (!state.matches.length) return;
+        portfolioBudget.value = String(Math.round(budget));
+        if (state.savedPortfolio.mode) portfolioMode.value = state.savedPortfolio.mode;
+        generateUnifiedPlan(false);
+      }
+
+      function clearPlan() {
+        state.portfolio = null;
+        state.plan = null;
+        clearPortfolio();
+        renderPlanner();
       }
 
       function renderPortfolio(result) {
@@ -1763,7 +1982,9 @@
           " · 期望收益 " + (result.expectedProfit >= 0 ? "+" : "") + money(result.expectedProfit) +
           " · 潜在回报 " + money(result.potentialReturn) +
           " · " + remainingText +
-          " · 玩法 " + result.parlayType;
+          " · 玩法 " + result.parlayType +
+          (result.riskLabel ? " · 档位 " + result.riskLabel : "") +
+          (result.budgetCapped ? " · 已按档位上限压缩到 " + money(result.budget) : "");
         portfolioResult.appendChild(summary);
 
         var cards = document.createElement("div");
@@ -1845,79 +2066,82 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             signals: state.signals,
             bankroll: state.bankroll,
-            risk: state.risk
+            risk: state.risk,
+            portfolio: {
+              budget: Number(portfolioBudget.value) || 0,
+              mode: portfolioMode.value || "单关"
+            }
           }));
         } catch (err) {
           /* ignore */
         }
       }
 
-      function planBets() {
-        var cfg = RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
-        var bankroll = Math.max(100, Number(state.bankroll) || 1000);
-        var budget = bankroll * cfg.maxTotal;
-        var remaining = budget;
-        var candidates = [];
-
-        state.matches.forEach(function (match) {
-          var best = modelBest(match);
-          if (!best || best.ev <= cfg.minEdge || best.edge <= 0) return;
-          var fullKelly = Math.max(0, (best.p * best.o - 1) / (best.o - 1));
-          var kelly = Math.min(0.25, fullKelly);
-          var stake = bankroll * kelly * cfg.fraction;
-          stake = Math.min(stake, bankroll * cfg.maxSingle);
-          if (!(stake > 0)) return;
-          candidates.push({
-            match: match,
-            key: best.key,
-            p: best.p,
-            odds: best.o,
-            ev: best.ev,
-            edge: best.edge,
-            kelly: kelly,
-            stake: stake
-          });
+      function plannerFromPortfolio(result) {
+        if (!result || !result.ok) return null;
+        var cfg = RISK_PROFILES[result.risk] || RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
+        var bankroll = Number(result.bankroll || state.bankroll) || 1000;
+        var bets = result.bets.map(function (bet) {
+          var isParlay = Boolean(bet.legs);
+          var marketProbability = Number(bet.marketProbability);
+          if (!Number.isFinite(marketProbability)) {
+            marketProbability = isParlay
+              ? bet.legs.reduce(function (prod, leg) {
+                  return prod * (Number(leg.marketProbability) || Number(leg.probability) || 0);
+                }, 1)
+              : Number(bet.marketProbability) || Number(bet.probability) || 0;
+          }
+          var p = Number(bet.probability) || 0;
+          return {
+            match: isParlay
+              ? {
+                  home_team: bet.legs.map(function (leg) {
+                    return leg.home_team + " " + leg.outcome_label;
+                  }).join(" + "),
+                  away_team: "",
+                  probabilities: {}
+                }
+              : {
+                  home_team: bet.home_team || "",
+                  away_team: bet.away_team || "",
+                  probabilities: {}
+                },
+            key: isParlay ? "串关" : bet.outcome,
+            label: isParlay ? bet.type : bet.outcome_label,
+            p: p,
+            marketProbability: marketProbability,
+            odds: Number(bet.odds) || 0,
+            ev: Number(bet.ev) || 0,
+            edge: p - marketProbability,
+            kelly: Number(bet.kelly) || 0,
+            stake: Number(bet.stake) || 0,
+            type: bet.type || result.parlayType,
+            legs: bet.legs || null
+          };
         });
-
-        candidates.sort(function (a, b) {
-          return (b.ev - a.ev) || (b.stake - a.stake);
-        });
-
-        var bets = [];
-        candidates.forEach(function (candidate) {
-          var stake = Math.min(candidate.stake, remaining);
-          if (stake < 1) return;
-          bets.push(Object.assign({}, candidate, { stake: stake }));
-          remaining -= stake;
-        });
-
-        var totalStake = bets.reduce(function (sum, bet) { return sum + bet.stake; }, 0);
-        var potentialReturn = bets.reduce(function (sum, bet) {
-          return sum + bet.stake * bet.odds;
-        }, 0);
-        var expectedProfit = bets.reduce(function (sum, bet) {
-          return sum + bet.stake * bet.ev;
-        }, 0);
         var geometry = 0;
         bets.forEach(function (bet) {
-          var f = bet.stake / bankroll;
+          var f = bankroll > 0 ? bet.stake / bankroll : 0;
           if (f > 0 && f < 1) {
             geometry += bet.p * Math.log(1 + f * (bet.odds - 1)) +
               (1 - bet.p) * Math.log(1 - f);
           }
         });
-
         return {
           bankroll: bankroll,
           cfg: cfg,
+          risk: result.risk,
+          circuit: result.circuit,
           bets: bets,
-          totalStake: totalStake,
-          potentialReturn: potentialReturn,
-          expectedProfit: expectedProfit,
-          expectedRoi: totalStake > 0 ? expectedProfit / totalStake : 0,
+          totalStake: result.totalStake,
+          potentialReturn: result.potentialReturn,
+          expectedProfit: result.expectedProfit,
+          expectedRoi: result.totalStake > 0 ? result.expectedProfit / result.totalStake : 0,
           geoGrowth: Math.expm1(geometry),
-          budget: budget,
-          remaining: remaining
+          budget: result.budget,
+          remaining: result.remaining,
+          budgetCapped: result.budgetCapped,
+          source: "unified"
         };
       }
 
@@ -1987,12 +2211,28 @@
         betPanel.textContent = "";
         simPanel.textContent = "";
 
-        var plan = planBets();
+        var plan = plannerFromPortfolio(state.portfolio);
         state.plan = plan;
 
         if (!state.matches.length) {
           planMessage(betPanel, "暂无可规划的比赛。");
           planMessage(simPanel, "加载比赛后显示模拟结果。");
+          return;
+        }
+
+        if (!plan) {
+          planKpi("建议下注", "0 注");
+          planKpi("总投入", "¥0.00", "0.0% 本金");
+          planKpi("现金保留", money(state.bankroll));
+          planKpi("期望收益", "¥0.00", "ROI —");
+          planKpi("盈利概率", "—");
+          planMessage(
+            betPanel,
+            state.portfolio && state.portfolio.error
+              ? "方案未生成：" + state.portfolio.error
+              : "点击上方“生成最优方案”，本区与上方共用同一份资金方案。"
+          );
+          planMessage(simPanel, "生成方案后显示蒙特卡洛模拟。");
           return;
         }
 
@@ -2032,11 +2272,11 @@
         var tbody = document.createElement("tbody");
         plan.bets.forEach(function (bet) {
           var row = document.createElement("tr");
-          row.appendChild(td((bet.match.home_team || "") + " vs " + (bet.match.away_team || "")));
-          row.appendChild(td(OUTCOME_LABEL[bet.key]));
+          row.appendChild(td((bet.match.home_team || "") + (bet.match.away_team ? " vs " + bet.match.away_team : "")));
+          row.appendChild(td(bet.label || OUTCOME_LABEL[bet.key] || bet.key));
           row.appendChild(td(bet.odds.toFixed(2)));
           row.appendChild(td(pct(bet.p)));
-          row.appendChild(td(pct(bet.match.probabilities && bet.match.probabilities[bet.key])));
+          row.appendChild(td(pct(bet.marketProbability)));
           row.appendChild(td(signedPct(bet.edge)));
           row.appendChild(td(pct(bet.kelly * plan.cfg.fraction)));
           row.appendChild(td(money(bet.stake), "stake"));
@@ -2291,6 +2531,7 @@
         var wantLive = dateStr === todayStr && !window.__EMBEDDED__;
         state.liveError = null;
         state.dataSource = "static";
+        state.autoMismatch = false;
 
         var livePromise = wantLive
           ? withTimeout(fetchLive(dateStr, signal).then(function (rows) {
@@ -2314,7 +2555,9 @@
           staticPromise,
           fetchJson(freshUrl("data/meta.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
-          fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
+          fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/ledger.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
         ]).then(function (results) {
           if (mySeq !== loadSeq) return;
           if (results[0].error && results[0].error.name === "AbortError") return;
@@ -2322,8 +2565,20 @@
 
           state.meta = results[2];
           state.index = normalizeIndex(results[3]);
-          state.autoMeta = dateStr === todayStr ? results[4] : null;
-          state.autoSignals = dateStr === todayStr ? normalizeAutoSignals(results[4]) : {};
+          var autoData = results[4];
+          var autoDate = autoData && (
+            autoData.match_date || autoData.target_date ||
+            String(autoData.generated_at || "").slice(0, 10)
+          );
+          var matchDate = state.meta && state.meta.match_date;
+          var dateMatches = !autoDate || autoDate === dateStr ||
+            (matchDate && autoDate === matchDate);
+          state.autoMeta = dateStr === todayStr ? autoData : null;
+          state.autoSignals = dateStr === todayStr && dateMatches
+            ? normalizeAutoSignals(autoData)
+            : {};
+          state.autoMismatch = dateStr === todayStr && !dateMatches;
+          state.ledger = results[5];
           state.liveError = results[0].ok ? null : (results[0].error || null);
 
           if (results[0].ok && results[0].rows.length) {
@@ -2342,6 +2597,7 @@
             return;
           }
           render();
+          if (dateStr === todayStr) restoreSavedPortfolio();
         }).catch(function (error) {
           if (error && error.name === "AbortError") return;
           if (mySeq !== loadSeq) return;
@@ -2444,11 +2700,49 @@
         render();
       }
 
+      function renderLedger() {
+        if (!ledgerPanel) return;
+        ledgerPanel.textContent = "";
+        ledgerPanel.classList.remove("is-warn", "is-good");
+        var summary = state.ledger && state.ledger.summary;
+        if (!summary || !summary.settled) {
+          ledgerPanel.textContent = "已结算账本：暂无记录。将实际下注写入 data/ledger.csv 后，这里显示真实 ROI、回撤与连败。";
+          return;
+        }
+        var text = "已结算 " + summary.settled + " 笔 · ROI " + signedPct(summary.roi) +
+          " · 盈亏 " + (summary.total_pnl >= 0 ? "+" : "") + money(summary.total_pnl) +
+          " · 胜率 " + pct(summary.win_rate) +
+          " · 当前回撤 " + money(summary.current_drawdown) +
+          " · 连败 " + summary.consecutive_losses;
+        ledgerPanel.textContent = text;
+        if (summary.total_pnl < 0) ledgerPanel.classList.add("is-warn");
+        else ledgerPanel.classList.add("is-good");
+
+        var gate = circuitStatus(
+          RISK_PROFILES[state.risk] || RISK_PROFILES.balanced,
+          state.bankroll,
+          state.ledger
+        );
+        if (gate.active) {
+          var warn = document.createElement("div");
+          warn.className = "is-warn";
+          warn.textContent = "风险熔断中：" + gate.reasons.join("；");
+          ledgerPanel.appendChild(warn);
+        }
+      }
+
       function render() {
         syncChips();
         updateKpis();
         updateStamp();
-        clearPortfolio();
+        renderLedger();
+        if (state.portfolio && state.portfolioDate === state.date) {
+          renderPortfolio(state.portfolio);
+        } else {
+          state.portfolio = null;
+          state.plan = null;
+          clearPortfolio();
+        }
         renderPlanner();
 
         var rows = visibleMatches();
@@ -2465,6 +2759,9 @@
         }
         if (state.autoMeta && state.autoMeta.generated_at) {
           hint += " · 自动情报 " + formatStamp(state.autoMeta.generated_at);
+        }
+        if (state.autoMismatch) {
+          hint += " · 自动情报日期不匹配，已忽略";
         }
         resultHint.textContent = hint;
 
@@ -2533,12 +2830,23 @@
           iso = entry.generated_at;
         }
 
+        var matchDate = state.meta && state.meta.match_date;
+        var dateLabel = "数据日期 " + state.date +
+          (matchDate && matchDate !== state.date ? "（比赛日 " + matchDate + "）" : "");
+        var sources = state.meta && state.meta.source_counts;
+        var sourceLabel = "";
+        if (sources && typeof sources === "object") {
+          sourceLabel = " · 来源 " + Object.keys(sources).map(function (key) {
+            return key + " " + sources[key];
+          }).join(" / ");
+        }
+
         if (iso) {
-          dataStamp.textContent = "数据生成于 " + formatStamp(iso) + "（北京时间）";
+          dataStamp.textContent = dateLabel + " · 生成于 " + formatStamp(iso) + "（北京时间）" + sourceLabel;
         } else if (state.matches.length) {
-          dataStamp.textContent = "数据日期 " + state.date + "（生成时间未知）";
+          dataStamp.textContent = dateLabel + "（生成时间未知）" + sourceLabel;
         } else {
-          dataStamp.textContent = "数据日期 " + state.date;
+          dataStamp.textContent = dateLabel + sourceLabel;
         }
         if (state.liveError && state.date === todayStr) {
           dataStamp.textContent += currentMarketSource() === "espn"
@@ -3042,6 +3350,8 @@
         }
         savePrefs();
         closeSignal();
+        state.portfolio = null;
+        state.plan = null;
         render();
       }
 
@@ -3105,7 +3415,9 @@
         if (Number.isFinite(value) && value >= 100) {
           state.bankroll = Math.min(100000000, Math.round(value));
           savePrefs();
-          renderPlanner();
+          if (portfolioBudget.value.trim()) generateUnifiedPlan(false);
+          else renderPlanner();
+          renderLedger();
         }
       });
 
@@ -3113,35 +3425,37 @@
         if (RISK_PROFILES[riskSelect.value]) {
           state.risk = riskSelect.value;
           savePrefs();
-          renderPlanner();
+          if (portfolioBudget.value.trim()) generateUnifiedPlan(false);
+          else renderPlanner();
+          renderLedger();
         }
       });
 
       portfolioGenerate.addEventListener("click", function () {
-        var raw = portfolioBudget.value.trim();
-        if (!raw) {
-          renderPortfolio({ ok: false, error: "请输入计划投资金额，例如 10" });
-          return;
-        }
-        var budget = Number(raw);
-        if (!Number.isFinite(budget) || budget < 2) {
-          renderPortfolio({ ok: false, error: "投资金额至少 2 元" });
-          return;
-        }
-        if (!state.matches.length) {
-          renderPortfolio({ ok: false, error: "当前没有比赛数据，请先加载日期" });
-          return;
-        }
-        var value = portfolioMode.value;
-        var mode = value === "单关"
-          ? "单关"
-          : (value.indexOf("混合") === 0 ? "混合" : "串关");
-        var parlayType = value === "混合2" ? "2串1" : (value === "混合3" ? "3串1" : value);
-        renderPortfolio(generatePortfolioJS(state.matches, budget, mode, parlayType));
+        generateUnifiedPlan(true);
       });
 
-      portfolioBudget.addEventListener("input", clearPortfolio);
-      portfolioMode.addEventListener("change", clearPortfolio);
+      portfolioBudget.addEventListener("input", function () {
+        var budget = Number(portfolioBudget.value);
+        state.savedPortfolio = {
+          budget: Number.isFinite(budget) ? budget : 0,
+          mode: portfolioMode.value
+        };
+        clearPlan();
+        savePrefs();
+      });
+      portfolioMode.addEventListener("change", function () {
+        state.savedPortfolio = {
+          budget: Number(portfolioBudget.value) || 0,
+          mode: portfolioMode.value
+        };
+        if (portfolioBudget.value.trim()) {
+          generateUnifiedPlan(false);
+        } else {
+          clearPlan();
+        }
+        savePrefs();
+      });
       portfolioBudget.addEventListener("keydown", function (event) {
         if (event.key === "Enter") portfolioGenerate.click();
       });
