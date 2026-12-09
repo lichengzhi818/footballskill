@@ -1,0 +1,80 @@
+name: Daily odds pipeline
+
+on:
+  schedule:
+    # UTC 03:00 = 北京时间 11:00
+    - cron: '0 3 * * *'
+    # UTC 10:00 = 北京时间 18:00
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    name: Fetch and export odds
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run odds pipeline
+        run: python engine/pipeline.py --date today
+
+      - name: Export web data
+        run: python engine/export.py
+
+      - name: Commit and push today.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/public/data/today.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update today.json (daily odds)"
+            git push
+          fi
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: daily
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # 检出 daily job 推送后的分支最新提交，而不是触发工作流的旧 SHA。
+      - name: Checkout latest branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload web/public artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
