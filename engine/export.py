@@ -1,0 +1,102 @@
+"""把 output/probabilities.csv 转成 list[dict]，写入 web/public/data/today.json。
+
+纯本地文件操作，不依赖数据库、不发起网络请求。
+"""
+
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kelly import ev, kelly_fraction  # noqa: E402
+
+INPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
+OUTPUT_JSON = PROJECT_ROOT / "web" / "public" / "data" / "today.json"
+
+# (输出 key, 赔率列, 概率列)
+OUTCOMES = (
+    ("home", "home_win", "home_win_prob"),
+    ("draw", "draw", "draw_prob"),
+    ("away", "away_win", "away_win_prob"),
+)
+
+
+def read_rows(path: Path = INPUT_CSV) -> list[dict]:
+    """读取去水结果 CSV，返回 list[dict]。"""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def _round6(value: float) -> float:
+    """统一保留 6 位小数，避免 JSON 中出现一长串浮点误差。"""
+    return round(value, 6)
+
+
+def row_to_analysis(row: dict) -> dict:
+    """把一行 CSV 转成与 api/models.py AnalysisResponse 对齐的 dict。
+
+    EV 与 kelly_stake 使用 engine/kelly.py 的纯函数计算，与管道同源。
+    """
+    required = (
+        "match_id", "home_win", "draw", "away_win",
+        "home_win_prob", "draw_prob", "away_win_prob",
+    )
+    missing = [key for key in required if row.get(key) in (None, "")]
+    if missing:
+        raise ValueError(f"probabilities.csv 缺少字段：{', '.join(missing)}")
+
+    match_id = str(row["match_id"])
+    try:
+        market_odds = {
+            key: float(row[odd_col]) for key, odd_col, _ in OUTCOMES
+        }
+        probabilities = {
+            key: float(row[prob_col]) for key, _, prob_col in OUTCOMES
+        }
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"match_id={match_id} 的数值字段无法解析：{exc}") from exc
+
+    for label, values in (("赔率", market_odds), ("概率", probabilities)):
+        bad = [key for key, value in values.items() if not math.isfinite(value)]
+        if bad:
+            raise ValueError(f"match_id={match_id} 的{label}含非有限值：{bad}")
+
+    ev_values = {k: ev(probabilities[k], market_odds[k]) for k in probabilities}
+    kelly_values = {
+        k: kelly_fraction(probabilities[k], market_odds[k]) for k in probabilities
+    }
+    return {
+        "match_id": match_id,
+        "home_team": row.get("home") or f"主队-{match_id}",
+        "away_team": row.get("away") or f"客队-{match_id}",
+        "probabilities": {k: _round6(v) for k, v in probabilities.items()},
+        "market_odds": {k: _round6(v) for k, v in market_odds.items()},
+        "ev": {k: _round6(v) for k, v in ev_values.items()},
+        "kelly_stake": {k: _round6(v) for k, v in kelly_values.items()},
+        "confidence": "中",
+        "key_factors": ["赔率乘法去水概率"],
+        "risk_flags": ["自动生成，未纳入伤停/新闻等定性信号"],
+        "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    }
+
+
+def export(path: Path = OUTPUT_JSON) -> list[dict]:
+    """写出 today.json（UTF-8，ensure_ascii=False，indent=2，末尾换行）。"""
+    records = [row_to_analysis(row) for row in read_rows()]
+    match_ids = [record["match_id"] for record in records]
+    if len(match_ids) != len(set(match_ids)):
+        raise ValueError("probabilities.csv 中提取到重复的 match_id")
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(records, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    print(f"已写出：{path}（{len(records)} 场）")
+    return records
+
+
+if __name__ == "__main__":
+    export()
