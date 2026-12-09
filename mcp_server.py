@@ -77,9 +77,10 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "generate_portfolio",
         "description": (
-            "生成单关/串关资金分配方案：输入总预算、玩法，按模型概率与凯利权重分配，"
-            "每注最低 2 元；串关要求不同比赛，联合概率/赔率相乘。"
-            "只读计算，不涉及资金。matches 可选；不传时使用本地 today.json。"
+            "生成单关/串关/混合资金分配方案：输入总预算、玩法，按模型概率与凯利权重"
+            "只取前 1~3 场精品，每注 2 元整数倍，不强行花完；平局总仓位最多 50%；"
+            "串关要求不同比赛，联合概率/赔率相乘。只读计算，不涉及资金。"
+            "matches 可选；不传时使用本地 today.json。"
         ),
         "inputSchema": {
             "type": "object",
@@ -91,8 +92,8 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "mode": {
                     "type": "string",
-                    "enum": ["单关", "串关"],
-                    "description": "单关或串关",
+                    "enum": ["单关", "串关", "混合"],
+                    "description": "单关 / 串关 / 混合（70% 单关 + 30% 串关）",
                 },
                 "parlay_type": {
                     "type": "string",

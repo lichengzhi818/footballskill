@@ -1,8 +1,7 @@
-"""Mock 数据测试 generate_portfolio 的 2 元起步与组合逻辑。"""
+"""Mock 数据测试集中资金版 generate_portfolio。"""
 
 from __future__ import annotations
 
-import itertools
 import sys
 from pathlib import Path
 
@@ -40,6 +39,26 @@ MATCHES = [
     },
 ]
 
+# 最佳方向是平局，但同时存在正 EV 的主胜，用于测试玩法分散。
+DRAW_WITH_HOME = [
+    {
+        "match_id": f"D{i}", "home_team": f"主{i}", "away_team": f"客{i}",
+        "probabilities": {"home": 0.40, "draw": 0.45, "away": 0.15},
+        "market_odds": {"home": 2.80, "draw": 2.60, "away": 4.00},
+    }
+    for i in range(10)
+]
+
+# 只有平局是正 EV，用于测试 50% 平局上限。
+DRAW_ONLY = [
+    {
+        "match_id": f"P{i}", "home_team": f"主{i}", "away_team": f"客{i}",
+        "probabilities": {"home": 0.30, "draw": 0.50, "away": 0.20},
+        "market_odds": {"home": 2.80, "draw": 2.20, "away": 3.00},
+    }
+    for i in range(10)
+]
+
 
 def check(condition: bool, message: str) -> None:
     if not condition:
@@ -47,41 +66,65 @@ def check(condition: bool, message: str) -> None:
     print("  ✓", message)
 
 
+def even(value: int) -> bool:
+    return value >= 2 and value % 2 == 0
+
+
 def test_single() -> None:
-    print("[单关] budget=10")
+    print("[单关] budget=10，不得铺满 4 场")
     result = generate_portfolio(MATCHES, 10, "2串1", "单关")
     check(result["ok"], "返回 ok")
-    check(result["total_stake"] == 10, "总投入等于预算 10")
-    check(all(bet["stake"] >= 2 for bet in result["bets"]), "每注至少 2 元")
-    check(all(bet["match_id"] != "D" for bet in result["bets"]), "排除负 EV 的 D")
-    check(result["remaining"] == 0, "无剩余预算")
-    print("  stakes:", [(b["match_id"], b["stake"]) for b in result["bets"]])
+    check(len(result["bets"]) <= 2, "最多 2 注（10 // 4）")
+    check(all(even(bet["stake"]) for bet in result["bets"]), "每注是 2 元整数倍")
+    check(result["total_stake"] <= 10, "总投入不超过预算")
+    check(result["remaining"] >= 0, "剩余预算不为负")
+    print("  stakes:", [(b["match_id"], b["outcome"], b["stake"]) for b in result["bets"]])
 
-    print("[单关] budget=5")
-    result = generate_portfolio(MATCHES, 5, "2串1", "单关")
-    check(result["total_stake"] == 5, "总投入等于预算 5")
-    check(len(result["bets"]) == 2, "最多 2 注（5 // 2）")
-    check(all(bet["stake"] >= 2 for bet in result["bets"]), "每注至少 2 元")
+    print("[单关] budget=20，最多 3 注")
+    result = generate_portfolio(MATCHES, 20, "2串1", "单关")
+    check(len(result["bets"]) <= 3, "最多 3 注（20 // 4）")
+    check(all(even(bet["stake"]) for bet in result["bets"]), "每注是 2 元整数倍")
 
-    print("[单关] budget=2")
-    result = generate_portfolio(MATCHES, 2, "2串1", "单关")
-    check(result["total_stake"] == 2 and len(result["bets"]) == 1, "2 元只能下 1 注")
+    print("[单关] 单场精品 + 保留资金")
+    result = generate_portfolio(MATCHES[:1], 10, "2串1", "单关")
+    check(len(result["bets"]) == 1, "只推荐 1 场")
+    check(result["bets"][0]["stake"] == 8, "单场 10 元 -> 投 8，留 2")
+    check(result["remaining"] == 2, "保留 2 元")
 
-    print("[单关] budget=1")
-    result = generate_portfolio(MATCHES, 1, "2串1", "单关")
-    check(not result["ok"], "不足 2 元返回错误")
+    print("[单关] budget=2 / 1")
+    check(generate_portfolio(MATCHES, 2, "2串1", "单关")["bets"][0]["stake"] == 2,
+          "2 元只能下 1 注 2 元")
+    check(not generate_portfolio(MATCHES, 1, "2串1", "单关")["ok"], "不足 2 元返回错误")
+
+
+def test_draw_diversification() -> None:
+    print("[平局偏态] 有主胜备选时必须分散")
+    result = generate_portfolio(DRAW_WITH_HOME, 10, "2串1", "单关")
+    outcomes = [bet["outcome"] for bet in result["bets"]]
+    check(len(set(outcomes)) >= 2, "至少包含两种玩法")
+    draw_stake = sum(bet["stake"] for bet in result["bets"] if bet["outcome"] == "draw")
+    check(draw_stake <= 5, "平局仓位不超过总预算 50%")
+    print("  stakes:", [(b["outcome"], b["stake"]) for b in result["bets"]])
+
+    print("[平局偏态] 只有平局正 EV 时，不得买满 10 场")
+    result = generate_portfolio(DRAW_ONLY, 10, "2串1", "单关")
+    check(result["ok"], "返回 ok")
+    check(len(result["bets"]) <= 1, "只保留 1 注平局")
+    check(result["total_stake"] <= 4, "平局总仓位不超过 4 元（50% 的 2 元倍数）")
+    check(result["remaining"] >= 6, "剩余资金保留")
+    print("  stakes:", [(b["outcome"], b["stake"]) for b in result["bets"]])
 
 
 def test_parlay() -> None:
-    print("[2串1] budget=10")
+    print("[2串1] budget=10，集中而非铺满")
     result = generate_portfolio(MATCHES, 10, "2串1", "串关")
     check(result["ok"], "返回 ok")
-    check(result["parlay_type"] == "2串1", "玩法为 2串1")
-    check(result["total_stake"] == 10, "总投入等于预算 10")
+    check(len(result["bets"]) <= 2, "最多 2 组")
     check(all(len(b["legs"]) == 2 for b in result["bets"]), "每组 2 条腿")
     check(all(len({leg["match_id"] for leg in b["legs"]}) == 2 for b in result["bets"]),
           "同一组内比赛不重复")
-    check(all(b["stake"] >= 2 for b in result["bets"]), "每注至少 2 元")
+    check(all(even(b["stake"]) for b in result["bets"]), "每注是 2 元整数倍")
+    check(result["total_stake"] <= 10, "总投入不超过预算")
     for bet in result["bets"]:
         expected_odds = 1.0
         expected_prob = 1.0
@@ -90,36 +133,38 @@ def test_parlay() -> None:
             expected_prob *= leg["probability"]
         check(abs(bet["odds"] - expected_odds) < 1e-4, "联合赔率等于各腿乘积")
         check(abs(bet["probability"] - expected_prob) < 1e-6, "联合概率等于各腿乘积")
-    print("  stakes:", [(b["type"], b["stake"], b["odds"]) for b in result["bets"]])
+        check(abs(bet["expected_return"] - bet["probability"] * bet["odds"]) < 1e-6,
+              "期望回报率 = 联合概率 × 联合赔率")
 
-    print("[3串1] budget=10")
+    print("[3串1] / [4串1]")
     result = generate_portfolio(MATCHES, 10, "3串1", "串关")
-    check(result["ok"], "返回 ok")
-    check(all(len(b["legs"]) == 3 for b in result["bets"]), "每组 3 条腿")
-    check(result["total_stake"] == 10, "总投入等于预算 10")
-
-    print("[4串1] budget=10")
+    check(result["ok"] and all(len(b["legs"]) == 3 for b in result["bets"]), "3串1 正常")
     result = generate_portfolio(MATCHES, 10, "4串1", "串关")
-    check(result["ok"], "返回 ok")
-    check(all(len(b["legs"]) == 4 for b in result["bets"]), "每组 4 条腿")
+    check(result["ok"] and all(len(b["legs"]) == 4 for b in result["bets"]), "4串1 正常")
 
     print("[2串1] 正 EV 不足")
     result = generate_portfolio(MATCHES[:1], 10, "2串1", "串关")
     check(not result["ok"], "只有 1 场正 EV，无法组成 2串1")
 
 
-def test_combinations_count() -> None:
-    positive = [m for m in MATCHES if m["match_id"] != "D"]
-    pairs = list(itertools.combinations(positive, 2))
-    result = generate_portfolio(MATCHES, 100, "2串1", "串关", top_n=99)
-    check(len(pairs) == 6, "4 场正 EV 生成 6 个两两组合")
-    check(len(result["bets"]) <= 6, "结果不超过组合总数")
+def test_mixed() -> None:
+    print("[混合] 70% 单关 + 30% 串关")
+    result = generate_portfolio(MATCHES, 20, "2串1", "混合")
+    check(result["ok"], "返回 ok")
+    types = {bet["type"] for bet in result["bets"]}
+    check("单关" in types, "包含单关")
+    check("2串1" in types, "包含 2串1")
+    check(sum(1 for b in result["bets"] if b["type"] == "单关") <= 2, "单关部分最多 2 场")
+    check(result["total_stake"] <= 20, "总投入不超过预算")
+    check(all(even(bet["stake"]) for bet in result["bets"]), "每注是 2 元整数倍")
+    print("  bets:", [(b["type"], b["stake"]) for b in result["bets"]])
 
 
 def main() -> None:
     test_single()
+    test_draw_diversification()
     test_parlay()
-    test_combinations_count()
+    test_mixed()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

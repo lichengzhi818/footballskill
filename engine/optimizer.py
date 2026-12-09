@@ -1,16 +1,13 @@
-"""单关 / 串关资金优化器。
+"""单关 / 串关 / 混合资金优化器（集中资金版）。
 
-设计口径：
-- 每场比赛只取模型 EV 最高的一个方向；
-- 单关只保留 EV > 0 的场次；
-- 串关要求同一场比赛不能重复，联合概率相乘、联合赔率相乘；
-- 每注最低 2 元，预算按整数元分配；
-- 先按凯利权重分配，再保证每注至少 2 元。
-
-matches 元素至少包含：
-    match_id, home_team, away_team, probabilities{home,draw,away},
-    market_odds{home,draw,away}
-EV 由 model probability × market odds − 1 计算，不直接信任外部 ev 字段。
+核心口径：
+- 每场比赛只取模型 EV 最高的方向；
+- 单关按 “EV × 模型概率” 排序，只取前 1~3 场，不平均铺满；
+- 用凯利权重决定相对仓位，单注金额必须是 2 元的整数倍；
+- 不强行花完预算，剩余资金保留；
+- 若推荐全部是平局，平局总仓位最多占总预算 50%；
+- 串关要求同一场比赛不能重复，联合概率/赔率相乘；
+- 混合 = 70% 单关 + 30% 串关。
 """
 
 from __future__ import annotations
@@ -24,6 +21,8 @@ OUTCOME_KEYS = ("home", "draw", "away")
 OUTCOME_LABELS = {"home": "主胜", "draw": "平局", "away": "客胜"}
 MIN_STAKE = 2
 MAX_KELLY = 0.25
+MIN_KELLY = 0.02
+MAX_BETS = 3
 DEFAULT_TOP_N = 5
 
 
@@ -35,11 +34,21 @@ def _number(value: Any) -> float | None:
     return result if math.isfinite(result) else None
 
 
-def _best_leg(match: dict) -> dict | None:
-    """从一场比赛里选模型 EV 最高且为正的方向。"""
+def _even_floor(value: float) -> int:
+    """向下取到 2 元的整数倍。"""
+    return max(0, int(math.floor(value / 2)) * 2)
+
+
+def _score(leg: dict) -> float:
+    """排序分：EV 与模型概率共同决定，避免只看赔率。"""
+    return float(leg["ev"]) * (0.5 + float(leg["probability"]))
+
+
+def _legs_for_match(match: dict) -> list[dict]:
+    """一场比赛里所有 EV 为正、可考虑的方向。"""
     probabilities = match.get("probabilities") or {}
     odds = match.get("market_odds") or {}
-    best = None
+    legs = []
     for key in OUTCOME_KEYS:
         prob = _number(probabilities.get(key))
         price = _number(odds.get(key))
@@ -51,9 +60,9 @@ def _best_leg(match: dict) -> dict | None:
         if ev <= 0:
             continue
         kelly = min(MAX_KELLY, ev / (price - 1))
-        if kelly <= 0:
+        if kelly < MIN_KELLY:
             continue
-        candidate = {
+        legs.append({
             "match_id": str(match.get("match_id", "")),
             "home_team": match.get("home_team", ""),
             "away_team": match.get("away_team", ""),
@@ -64,10 +73,15 @@ def _best_leg(match: dict) -> dict | None:
             "expected_return": prob * price,
             "ev": ev,
             "kelly": kelly,
-        }
-        if best is None or candidate["ev"] > best["ev"]:
-            best = candidate
-    return best
+            "score": _score({"ev": ev, "probability": prob}),
+        })
+    legs.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    return legs
+
+
+def _best_leg(match: dict) -> dict | None:
+    legs = _legs_for_match(match)
+    return legs[0] if legs else None
 
 
 def _parse_budget(budget: Any) -> int:
@@ -90,55 +104,230 @@ def _parse_parlay(parlay_type: str | None) -> int:
     return size
 
 
-def _allocate(candidates: list[dict], budget: int) -> list[dict]:
-    """按凯利权重分配整数预算，并保证每注 >= 2 元。"""
-    if not candidates:
-        return []
-    max_count = min(len(candidates), budget // MIN_STAKE)
-    if max_count <= 0:
-        return []
-    selected = candidates[:max_count]
-    stakes = [MIN_STAKE] * len(selected)
-    remaining = budget - MIN_STAKE * len(selected)
+def _max_bets(budget: int) -> int:
+    """预算越大，允许的精品注数越多，但最多 3 注，绝不铺满。"""
+    return min(MAX_BETS, max(1, budget // 4))
 
-    if remaining > 0:
-        weights = [max(0.0, item.get("kelly", 0.0)) for item in selected]
-        total_weight = sum(weights)
-        if total_weight <= 0:
-            weights = [1.0] * len(selected)
-            total_weight = float(len(selected))
-        raw = [remaining * weight / total_weight for weight in weights]
-        additions = [int(math.floor(value)) for value in raw]
-        left = remaining - sum(additions)
-        order = sorted(
-            range(len(selected)),
-            key=lambda index: (raw[index] - additions[index], selected[index]["ev"]),
-            reverse=True,
-        )
-        for index in order[:left]:
-            additions[index] += 1
-        for index, addition in enumerate(additions):
-            stakes[index] += addition
 
-    for item, stake in zip(selected, stakes):
-        item["stake"] = int(stake)
+def _per_bet_cap(budget: int, count: int) -> int:
+    fractions = {1: 0.8, 2: 0.6, 3: 0.5}
+    fraction = fractions.get(min(count, 3), 0.5)
+    return max(MIN_STAKE, _even_floor(budget * fraction))
+
+
+def _select_single(
+    candidates: list[dict],
+    budget: int,
+    max_bets: int | None = None,
+) -> list[dict]:
+    """按分数选前 N 场，并尽量让主胜/平局/客胜分散；同场只取一个方向。"""
+    limit = _max_bets(budget) if max_bets is None else max(1, min(int(max_bets), MAX_BETS))
+    if limit <= 1:
+        return candidates[:1]
+
+    max_same = 1 if limit == 2 else 2
+    selected: list[dict] = []
+    used_matches: set[str] = set()
+    counts: dict[str, int] = {}
+
+    for leg in candidates:
+        if len(selected) >= limit:
+            break
+        if leg["match_id"] in used_matches:
+            continue
+        if counts.get(leg["outcome"], 0) >= max_same:
+            continue
+        selected.append(leg)
+        used_matches.add(leg["match_id"])
+        counts[leg["outcome"]] = counts.get(leg["outcome"], 0) + 1
+
+    # 如果正 EV 只有一种玩法，允许补足到 N 注，后面再执行平局 50% 限制。
+    for leg in candidates:
+        if len(selected) >= limit:
+            break
+        if leg["match_id"] in used_matches:
+            continue
+        selected.append(leg)
+        used_matches.add(leg["match_id"])
+
+    selected.sort(key=_score, reverse=True)
     return selected
 
 
-def _result(
-    mode: str,
-    parlay_type: str,
+def _allocate_concentrated(
+    selected: list[dict],
     budget: int,
+    cap_budget: int | None = None,
+) -> list[dict]:
+    """凯利加权 + 上限 + 2 元单位，不强制花完。"""
+    count = len(selected)
+    if count == 0:
+        return []
+
+    cap_budget = budget if cap_budget is None else cap_budget
+    per_bet_cap = _per_bet_cap(cap_budget, count)
+    if count == 1 and selected[0].get("outcome") == "draw":
+        per_bet_cap = max(MIN_STAKE, _even_floor(cap_budget * 0.5))
+
+    weights = [max(0.0, float(item.get("kelly", 0.0))) for item in selected]
+    total_weight = sum(weights)
+    if total_weight <= 0:
+        weights = [1.0] * count
+        total_weight = float(count)
+
+    targets = [
+        min(budget * weight / total_weight, per_bet_cap)
+        for weight in weights
+    ]
+    cap_units = max(1, per_bet_cap // 2)
+    units = [max(1, int(target // 2)) for target in targets]
+    units = [min(value, cap_units) for value in units]
+    max_units = budget // 2
+
+    # 极端情况下先压到预算内（按分数低的优先减）。
+    while sum(units) > max_units:
+        index = min(
+            range(count),
+            key=lambda i: (selected[i]["score"], units[i]),
+        )
+        if units[index] <= 1:
+            break
+        units[index] -= 1
+
+    # 剩余 2 元单位按“目标小数部分 + 分数”继续分配，而不是硬铺满。
+    used = sum(units)
+    while used < max_units:
+        choices = [
+            index for index in range(count)
+            if units[index] < cap_units
+        ]
+        if not choices:
+            break
+        index = max(
+            choices,
+            key=lambda i: (targets[i] - units[i] * 2, selected[i]["score"]),
+        )
+        units[index] += 1
+        used += 1
+
+    result = []
+    for item, unit in zip(selected, units):
+        stake = unit * 2
+        if stake < MIN_STAKE:
+            continue
+        result.append(dict(item, stake=stake))
+    return result
+
+
+def _cap_draw_exposure(
     bets: list[dict],
-    note: str,
-) -> dict:
+    budget: int,
+    cap_budget: int | None = None,
+) -> list[dict]:
+    """平局总仓位最多 50%，释放出的钱优先转去主胜/客胜。"""
+    if not bets:
+        return bets
+    cap_budget = budget if cap_budget is None else cap_budget
+    limit = max(MIN_STAKE, _even_floor(cap_budget * 0.5))
+    draw_bets = [bet for bet in bets if bet.get("outcome") == "draw"]
+    draw_total = sum(int(bet["stake"]) for bet in draw_bets)
+    if draw_total <= limit:
+        return bets
+
+    freed = 0
+    for bet in sorted(draw_bets, key=_score):
+        while draw_total > limit and int(bet["stake"]) > MIN_STAKE:
+            bet["stake"] -= 2
+            draw_total -= 2
+            freed += 2
+        if draw_total > limit and int(bet["stake"]) == MIN_STAKE:
+            bet["stake"] = 0
+            draw_total -= MIN_STAKE
+            freed += MIN_STAKE
+
+    cap = _per_bet_cap(cap_budget, len([b for b in bets if b["stake"] > 0]))
+    others = sorted(
+        [bet for bet in bets if bet.get("outcome") != "draw" and bet["stake"] > 0],
+        key=_score,
+        reverse=True,
+    )
+    for bet in others:
+        while freed >= 2 and int(bet["stake"]) + 2 <= cap:
+            bet["stake"] += 2
+            freed -= 2
+
+    return [bet for bet in bets if int(bet["stake"]) > 0]
+
+
+def _single_bets(
+    candidates: list[dict],
+    budget: int,
+    max_bets: int | None = None,
+    cap_budget: int | None = None,
+) -> list[dict]:
+    selected = _select_single(candidates, budget, max_bets=max_bets)
+    bets = _allocate_concentrated(selected, budget, cap_budget=cap_budget)
+    bets = _cap_draw_exposure(bets, budget, cap_budget=cap_budget)
+    for bet in bets:
+        bet["type"] = "单关"
+    return bets
+
+
+def _parlay_bets(
+    candidates: list[dict],
+    budget: int,
+    size: int,
+    top_n: int,
+    cap_budget: int | None = None,
+) -> list[dict]:
+    combos = []
+    for group in itertools.combinations(candidates, size):
+        probability = 1.0
+        odds = 1.0
+        for leg in group:
+            probability *= leg["probability"]
+            odds *= leg["odds"]
+        expected_return = probability * odds
+        ev = expected_return - 1
+        if ev <= 0:
+            continue
+        all_draw = all(leg["outcome"] == "draw" for leg in group)
+        combos.append({
+            "type": f"{size}串1",
+            "legs": [
+                {
+                    "match_id": leg["match_id"],
+                    "home_team": leg["home_team"],
+                    "away_team": leg["away_team"],
+                    "outcome": leg["outcome"],
+                    "outcome_label": leg["outcome_label"],
+                    "odds": round(leg["odds"], 4),
+                    "probability": round(leg["probability"], 6),
+                    "ev": round(leg["ev"], 6),
+                }
+                for leg in group
+            ],
+            "probability": probability,
+            "odds": odds,
+            "expected_return": expected_return,
+            "ev": ev,
+            "kelly": min(MAX_KELLY, ev / (odds - 1)),
+            "score": ev * (0.8 if all_draw else 1.0),
+            "all_draw": all_draw,
+        })
+
+    if not combos:
+        return []
+    combos.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    limit = max(1, min(top_n, _max_bets(budget), len(combos)))
+    selected = combos[:limit]
+    return _allocate_concentrated(selected, budget, cap_budget=cap_budget)
+
+
+def _result(mode: str, parlay_type: str, budget: int, bets: list[dict], note: str) -> dict:
     total_stake = sum(int(bet["stake"]) for bet in bets)
-    expected_profit = sum(
-        float(bet["stake"]) * float(bet["ev"]) for bet in bets
-    )
-    potential_return = sum(
-        float(bet["stake"]) * float(bet["odds"]) for bet in bets
-    )
+    expected_profit = sum(float(bet["stake"]) * float(bet["ev"]) for bet in bets)
+    potential_return = sum(float(bet["stake"]) * float(bet["odds"]) for bet in bets)
     return {
         "ok": True,
         "mode": mode,
@@ -165,7 +354,7 @@ def _error(message: str, mode: str = "", parlay_type: str = "", budget: int = 0)
         "remaining": budget,
         "expected_profit": 0,
         "potential_return": 0,
-        "note": "2 元起投；预算不足时优先保留 EV 最高的方案。",
+        "note": "2 元起投；每注金额为 2 元整数倍；不强行花完预算。",
     }
 
 
@@ -176,22 +365,15 @@ def generate_portfolio(
     mode: str = "单关",
     top_n: int = DEFAULT_TOP_N,
 ) -> dict:
-    """生成单关或串关的资金分配方案。
-
-    参数：
-        matches: 比赛列表，包含模型概率与竞彩赔率
-        budget: 总预算（元），最低 2 元
-        parlay_type: 串关玩法，如 2串1 / 3串1 / 4串1
-        mode: "单关" 或 "串关"
-        top_n: 串关最多展示前 N 个组合
-    """
     normalized_mode = str(mode or "单关").strip()
     if normalized_mode in {"single", "单关"}:
         normalized_mode = "单关"
     elif normalized_mode in {"parlay", "串关"}:
         normalized_mode = "串关"
+    elif normalized_mode in {"mixed", "混合"}:
+        normalized_mode = "混合"
     else:
-        return _error("mode 只能是 单关 或 串关", str(mode), parlay_type)
+        return _error("mode 只能是 单关、串关 或 混合", str(mode), parlay_type)
 
     try:
         amount = _parse_budget(budget)
@@ -201,35 +383,37 @@ def generate_portfolio(
     if not isinstance(matches, list):
         return _error("matches 必须是数组", normalized_mode, parlay_type, amount)
 
-    candidates = []
+    all_legs = []
+    primary = []
     seen = set()
     for match in matches:
         if not isinstance(match, dict):
             continue
-        leg = _best_leg(match)
-        if not leg:
+        legs = _legs_for_match(match)
+        if not legs:
             continue
-        if leg["match_id"] in seen:
+        match_id = legs[0]["match_id"]
+        if not match_id or match_id in seen:
             continue
-        seen.add(leg["match_id"])
-        candidates.append(leg)
-    candidates.sort(key=lambda item: item["ev"], reverse=True)
+        seen.add(match_id)
+        all_legs.extend(legs)
+        primary.append(legs[0])
+    all_legs.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    primary.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
 
-    if not candidates:
+    if not primary:
         return _error("没有 EV > 0 的比赛，建议空仓", normalized_mode, parlay_type, amount)
 
     if normalized_mode == "单关":
-        bets = _allocate(candidates, amount)
+        bets = _single_bets(all_legs, amount)
         if not bets:
-            return _error("预算不足以覆盖最低 2 元投注", normalized_mode, parlay_type, amount)
-        for bet in bets:
-            bet["type"] = "单关"
+            return _error("预算不足以形成 2 元起的精品单关", "单关", "单关", amount)
         return _result(
             "单关",
             "单关",
             amount,
             bets,
-            "单关每场只取 EV 最高方向；每注最低 2 元；按凯利权重分配整数预算。",
+            "只取前 1~3 场精品；同场只选一个方向；凯利加权 + 单注 2 元整数倍；不强行花完预算。",
         )
 
     try:
@@ -237,64 +421,42 @@ def generate_portfolio(
     except ValueError as exc:
         return _error(str(exc), normalized_mode, parlay_type, amount)
 
-    if len(candidates) < size:
+    if len(primary) < size:
         return _error(
-            f"正 EV 比赛只有 {len(candidates)} 场，不足以组成 {size}串1",
+            f"正 EV 比赛只有 {len(primary)} 场，不足以组成 {size}串1",
             normalized_mode,
             parlay_type,
             amount,
         )
 
-    combos = []
-    for group in itertools.combinations(candidates, size):
-        probability = 1.0
-        odds = 1.0
-        for leg in group:
-            probability *= leg["probability"]
-            odds *= leg["odds"]
-        expected_return = probability * odds
-        ev = expected_return - 1
-        if ev <= 0:
-            continue
-        kelly = min(MAX_KELLY, ev / (odds - 1)) if odds > 1 else 0.0
-        combos.append({
-            "type": f"{size}串1",
-            "legs": [
-                {
-                    "match_id": leg["match_id"],
-                    "home_team": leg["home_team"],
-                    "away_team": leg["away_team"],
-                    "outcome": leg["outcome"],
-                    "outcome_label": leg["outcome_label"],
-                    "odds": round(leg["odds"], 4),
-                    "probability": round(leg["probability"], 6),
-                    "ev": round(leg["ev"], 6),
-                }
-                for leg in group
-            ],
-            "probability": round(probability, 8),
-            "odds": round(odds, 4),
-            "expected_return": round(expected_return, 6),
-            "ev": round(ev, 6),
-            "kelly": kelly,
-        })
+    if normalized_mode == "串关":
+        bets = _parlay_bets(primary, amount, size, int(top_n))
+        if not bets:
+            return _error("没有可分配的正 EV 串关", "串关", f"{size}串1", amount)
+        return _result(
+            "串关",
+            f"{size}串1",
+            amount,
+            bets,
+            "串关要求不同比赛；按组合 EV 排序后集中前几组，不强行花完预算。",
+        )
 
-    if not combos:
-        return _error("没有正 EV 的串关组合", normalized_mode, parlay_type, amount)
-
-    combos.sort(key=lambda item: item["ev"], reverse=True)
-    limit = max(1, min(int(top_n), amount // MIN_STAKE, len(combos)))
-    chosen = combos[:limit]
-    bets = _allocate(chosen, amount)
-    if not bets:
-        return _error("预算不足以覆盖最低 2 元投注", normalized_mode, parlay_type, amount)
-    for bet in bets:
-        bet["type"] = f"{size}串1"
-        bet["legs"] = bet.pop("legs", [])
+    # 混合：70% 精品单关 + 30% 串关博弈。
+    single_budget = _even_floor(amount * 0.7)
+    parlay_budget = amount - single_budget
+    mixed_bets = []
+    single_max = 1 if single_budget < 8 else 2
+    if single_budget >= MIN_STAKE:
+        mixed_bets.extend(_single_bets(all_legs, single_budget, max_bets=single_max, cap_budget=amount))
+    if parlay_budget >= MIN_STAKE:
+        mixed_bets.extend(_parlay_bets(primary, parlay_budget, size, int(top_n), cap_budget=amount))
+    if not mixed_bets:
+        return _error("单关与串关都没有形成可投注方案", "混合", f"{size}串1", amount)
     return _result(
-        "串关",
+        "混合",
         f"{size}串1",
         amount,
-        bets,
-        f"{size}串1 不同比赛组合，联合概率/赔率相乘；展示 EV 最高的前 {limit} 组。",
+        mixed_bets,
+        f"70% 单关（约 {single_budget} 元）+ 30% {size}串1（约 {parlay_budget} 元）；"
+        "不强行花完预算。",
     )
