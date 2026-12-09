@@ -1,0 +1,596 @@
+[
+  {
+    "match_id": "2043252",
+    "home_team": "切尔西",
+    "away_team": "利物浦",
+    "probabilities": {
+      "home": 0.28493,
+      "draw": 0.250739,
+      "away": 0.464331
+    },
+    "market_odds": {
+      "home": 3.08,
+      "draw": 3.5,
+      "away": 1.89
+    },
+    "ev": {
+      "home": -0.122415,
+      "draw": -0.122415,
+      "away": -0.122415
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043253",
+    "home_team": "桑坦德",
+    "away_team": "拉科",
+    "probabilities": {
+      "home": 0.449909,
+      "draw": 0.250664,
+      "away": 0.299427
+    },
+    "market_odds": {
+      "home": 1.95,
+      "draw": 3.5,
+      "away": 2.93
+    },
+    "ev": {
+      "home": -0.122678,
+      "draw": -0.122678,
+      "away": -0.122678
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043254",
+    "home_team": "蒙扎",
+    "away_team": "科莫",
+    "probabilities": {
+      "home": 0.120214,
+      "draw": 0.172072,
+      "away": 0.707714
+    },
+    "market_odds": {
+      "home": 7.3,
+      "draw": 5.1,
+      "away": 1.24
+    },
+    "ev": {
+      "home": -0.122435,
+      "draw": -0.122435,
+      "away": -0.122435
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043255",
+    "home_team": "莱红牛",
+    "away_team": "美因茨",
+    "probabilities": {
+      "home": 0.659776,
+      "draw": 0.176205,
+      "away": 0.164019
+    },
+    "market_odds": {
+      "home": 1.33,
+      "draw": 4.98,
+      "away": 5.35
+    },
+    "ev": {
+      "home": -0.122498,
+      "draw": -0.122498,
+      "away": -0.122498
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043256",
+    "home_team": "奥格斯堡",
+    "away_team": "科隆",
+    "probabilities": {
+      "home": 0.493324,
+      "draw": 0.24058,
+      "away": 0.266096
+    },
+    "market_odds": {
+      "home": 1.78,
+      "draw": 3.65,
+      "away": 3.3
+    },
+    "ev": {
+      "home": -0.121883,
+      "draw": -0.121883,
+      "away": -0.121883
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043257",
+    "home_team": "柏林联合",
+    "away_team": "汉堡",
+    "probabilities": {
+      "home": 0.388614,
+      "draw": 0.297718,
+      "away": 0.313667
+    },
+    "market_odds": {
+      "home": 2.26,
+      "draw": 2.95,
+      "away": 2.8
+    },
+    "ev": {
+      "home": -0.121731,
+      "draw": -0.121731,
+      "away": -0.121731
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043258",
+    "home_team": "弗赖堡",
+    "away_team": "霍芬海姆",
+    "probabilities": {
+      "home": 0.585251,
+      "draw": 0.211537,
+      "away": 0.203212
+    },
+    "market_odds": {
+      "home": 1.5,
+      "draw": 4.15,
+      "away": 4.32
+    },
+    "ev": {
+      "home": -0.122123,
+      "draw": -0.122123,
+      "away": -0.122123
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043259",
+    "home_team": "利兹联",
+    "away_team": "伊普斯",
+    "probabilities": {
+      "home": 0.680207,
+      "draw": 0.190754,
+      "away": 0.129039
+    },
+    "market_odds": {
+      "home": 1.29,
+      "draw": 4.6,
+      "away": 6.8
+    },
+    "ev": {
+      "home": -0.122533,
+      "draw": -0.122533,
+      "away": -0.122533
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043260",
+    "home_team": "曼联",
+    "away_team": "考文垂",
+    "probabilities": {
+      "home": 0.617833,
+      "draw": 0.199392,
+      "away": 0.182776
+    },
+    "market_odds": {
+      "home": 1.42,
+      "draw": 4.4,
+      "away": 4.8
+    },
+    "ev": {
+      "home": -0.122677,
+      "draw": -0.122677,
+      "away": -0.122677
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043261",
+    "home_team": "伯恩茅斯",
+    "away_team": "赫尔城",
+    "probabilities": {
+      "home": 0.732218,
+      "draw": 0.167364,
+      "away": 0.100418
+    },
+    "market_odds": {
+      "home": 1.2,
+      "draw": 5.25,
+      "away": 8.75
+    },
+    "ev": {
+      "home": -0.121339,
+      "draw": -0.121339,
+      "away": -0.121339
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043262",
+    "home_team": "维拉",
+    "away_team": "水晶宫",
+    "probabilities": {
+      "home": 0.589051,
+      "draw": 0.222199,
+      "away": 0.18875
+    },
+    "market_odds": {
+      "home": 1.49,
+      "draw": 3.95,
+      "away": 4.65
+    },
+    "ev": {
+      "home": -0.122314,
+      "draw": -0.122314,
+      "away": -0.122314
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043264",
+    "home_team": "弗洛西诺",
+    "away_team": "国际米兰",
+    "probabilities": {
+      "home": 0.162609,
+      "draw": 0.172174,
+      "away": 0.665217
+    },
+    "market_odds": {
+      "home": 5.4,
+      "draw": 5.1,
+      "away": 1.32
+    },
+    "ev": {
+      "home": -0.121913,
+      "draw": -0.121913,
+      "away": -0.121913
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043265",
+    "home_team": "法兰克福",
+    "away_team": "不来梅",
+    "probabilities": {
+      "home": 0.452696,
+      "draw": 0.25456,
+      "away": 0.292744
+    },
+    "market_odds": {
+      "home": 1.94,
+      "draw": 3.45,
+      "away": 3.0
+    },
+    "ev": {
+      "home": -0.121769,
+      "draw": -0.121769,
+      "away": -0.121769
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043266",
+    "home_team": "圣克拉拉",
+    "away_team": "波尔图",
+    "probabilities": {
+      "home": 0.099693,
+      "draw": 0.192812,
+      "away": 0.707495
+    },
+    "market_odds": {
+      "home": 8.8,
+      "draw": 4.55,
+      "away": 1.24
+    },
+    "ev": {
+      "home": -0.122706,
+      "draw": -0.122706,
+      "away": -0.122706
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043267",
+    "home_team": "阿尔克马",
+    "away_team": "埃因霍温",
+    "probabilities": {
+      "home": 0.310122,
+      "draw": 0.22796,
+      "away": 0.461918
+    },
+    "market_odds": {
+      "home": 2.83,
+      "draw": 3.85,
+      "away": 1.9
+    },
+    "ev": {
+      "home": -0.122355,
+      "draw": -0.122355,
+      "away": -0.122355
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043268",
+    "home_team": "斯特拉斯",
+    "away_team": "洛里昂",
+    "probabilities": {
+      "home": 0.450462,
+      "draw": 0.283355,
+      "away": 0.266182
+    },
+    "market_odds": {
+      "home": 1.95,
+      "draw": 3.1,
+      "away": 3.3
+    },
+    "ev": {
+      "home": -0.121598,
+      "draw": -0.121598,
+      "away": -0.121598
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043269",
+    "home_team": "巴黎FC",
+    "away_team": "勒芒",
+    "probabilities": {
+      "home": 0.685812,
+      "draw": 0.188783,
+      "away": 0.125406
+    },
+    "market_odds": {
+      "home": 1.28,
+      "draw": 4.65,
+      "away": 7.0
+    },
+    "ev": {
+      "home": -0.122161,
+      "draw": -0.122161,
+      "away": -0.122161
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  },
+  {
+    "match_id": "2043270",
+    "home_team": "布伦特",
+    "away_team": "曼城",
+    "probabilities": {
+      "home": 0.261875,
+      "draw": 0.233941,
+      "away": 0.504184
+    },
+    "market_odds": {
+      "home": 3.35,
+      "draw": 3.75,
+      "away": 1.74
+    },
+    "ev": {
+      "home": -0.12272,
+      "draw": -0.12272,
+      "away": -0.12272
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [
+      "自动生成，未纳入伤停/新闻等定性信号"
+    ],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+  }
+]
