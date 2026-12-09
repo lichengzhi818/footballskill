@@ -4,4 +4,10 @@ httpx>=0.27,<1
 # 数据处理（CI 环境要求；当前 export.py 使用标准库 csv 即可，pandas 备数据处理扩展使用）
 pandas>=2.0,<3
 
-# 其余模块（export / kelly / mcp_server）仅使用 Python 标准库。
+# API 响应模型（api/models.py）
+pydantic>=2,<3
+
+# 本地回测资金曲线绘图（engine/backtest.py）
+matplotlib>=3.8,<4
+
+# 其余模块（export / kelly / mcp_server）仅使用 Python 标准库或 httpx。

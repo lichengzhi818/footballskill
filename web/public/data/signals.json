@@ -1,0 +1,187 @@
+{
+  "generated_at": "2026-12-09T20:37:39+08:00",
+  "source": "api-football+espn",
+  "note": "伤停按人数映射等级；近况按近 5 场积分；新闻情绪来自 ESPN 标题/摘要关键词；动机仍需手动。",
+  "matches": {
+    "2043360": {
+      "fixture_id": 1653412,
+      "league": "FIFA Intercontinental Cup",
+      "season": 2026,
+      "home": {
+        "injury": 0,
+        "form": -1,
+        "motivation": 0,
+        "news": 0
+      },
+      "away": {
+        "injury": 0,
+        "form": 0,
+        "motivation": 0,
+        "news": 1
+      },
+      "source": "api-football+espn"
+    },
+    "2043342": {
+      "fixture_id": 1635637,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 1,
+        "motivation": 0,
+        "news": 1
+      },
+      "away": {
+        "injury": 3,
+        "form": 0,
+        "motivation": 0,
+        "news": -1
+      },
+      "source": "api-football+espn"
+    },
+    "2043343": {
+      "fixture_id": 1563320,
+      "league": "Championship",
+      "season": 2026,
+      "home": {
+        "injury": 1,
+        "form": -2,
+        "motivation": 0,
+        "news": 1
+      },
+      "away": {
+        "injury": 3,
+        "form": 1,
+        "motivation": 0,
+        "news": 0
+      },
+      "source": "api-football+espn"
+    },
+    "2043344": {
+      "fixture_id": 1635706,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 2,
+        "motivation": 0,
+        "news": 1
+      },
+      "away": {
+        "injury": 3,
+        "form": -1,
+        "motivation": 0,
+        "news": 1
+      },
+      "source": "api-football+espn"
+    },
+    "2043345": {
+      "fixture_id": 1635676,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 2,
+        "motivation": 0,
+        "news": 1
+      },
+      "away": {
+        "injury": 3,
+        "form": 0,
+        "motivation": 0,
+        "news": 1
+      },
+      "source": "api-football+espn"
+    },
+    "2043346": {
+      "fixture_id": 1635680,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": -1,
+        "motivation": 0,
+        "news": 0
+      },
+      "away": {
+        "injury": 2,
+        "form": 2,
+        "motivation": 0,
+        "news": 0
+      },
+      "source": "api-football+espn"
+    },
+    "2043347": {
+      "fixture_id": 1635740,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 0,
+        "motivation": 0,
+        "news": 0
+      },
+      "away": {
+        "injury": 3,
+        "form": 0,
+        "motivation": 0,
+        "news": -1
+      },
+      "source": "api-football+espn"
+    },
+    "2043348": {
+      "fixture_id": 1635687,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 1,
+        "motivation": 0,
+        "news": 1
+      },
+      "away": {
+        "injury": 3,
+        "form": 2,
+        "motivation": 0,
+        "news": 0
+      },
+      "source": "api-football+espn"
+    },
+    "2043349": {
+      "fixture_id": 1635650,
+      "league": "UEFA Champions League",
+      "season": 2026,
+      "home": {
+        "injury": 3,
+        "form": 1,
+        "motivation": 0,
+        "news": 0
+      },
+      "away": {
+        "injury": 3,
+        "form": -1,
+        "motivation": 0,
+        "news": -1
+      },
+      "source": "api-football+espn"
+    },
+    "2043350": {
+      "fixture_id": 1563322,
+      "league": "Championship",
+      "season": 2026,
+      "home": {
+        "injury": 1,
+        "form": 0,
+        "motivation": 0,
+        "news": -1
+      },
+      "away": {
+        "injury": 3,
+        "form": -1,
+        "motivation": 0,
+        "news": 0
+      },
+      "source": "api-football+espn"
+    }
+  }
+}

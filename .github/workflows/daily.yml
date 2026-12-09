@@ -2,10 +2,8 @@ name: Daily odds pipeline
 
 on:
   schedule:
-    # UTC 03:00 = 北京时间 11:00
-    - cron: '0 3 * * *'
-    # UTC 10:00 = 北京时间 18:00
-    - cron: '0 10 * * *'
+    # 每 15 分钟尝试更新一次（GitHub 定时任务可能延迟；静态站点无法做到秒级）
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,21 +37,31 @@ jobs:
       - name: Export web data
         run: python engine/export.py
 
-      - name: Commit and push today.json
+      - name: Commit and push web data
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/public/data/today.json
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            git commit -m "chore: update today.json (daily odds)"
-            git push
+
+          # 只有今日赔率真正变化时才提交；否则丢弃 meta/index 的时间戳变化。
+          before="$(git rev-parse HEAD:web/public/data/today.json 2>/dev/null || true)"
+          after="$(git hash-object web/public/data/today.json)"
+          if [ "$before" = "$after" ]; then
+            echo "No odds change; skipping commit."
+            git checkout -- web/public/data
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+
+          git add web/public/data data/odds.csv output/probabilities.csv
+          git commit -m "chore: update web data (odds)"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Deploy to GitHub Pages
     needs: daily
+    if: needs.daily.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,6 +84,10 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: web/public
+
+      # 规避 artifact 元数据短暂不一致导致的 "Found 0 artifacts"。
+      - name: Wait for artifact metadata
+        run: sleep 10
 
       - name: Deploy to GitHub Pages
         id: deployment

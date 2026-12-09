@@ -20,7 +20,9 @@ from typing import Any
 PROJECT_ROOT = Path(__file__).resolve().parent
 TODAY_JSON = PROJECT_ROOT / "web" / "public" / "data" / "today.json"
 
-DEFAULT_PROTOCOL_VERSION = "2025-06-18"
+# 本服务支持的 MCP 协议版本（最新的一版作为协商失败时的回退版本）。
+SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18"]
+DEFAULT_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[-1]
 SERVER_INFO = {"name": "football-mcp-server", "version": "0.1.0"}
 
 READ_ONLY_NOTE = "只读工具：不修改任何状态、不涉及资金、不发起网络请求，仅读取本地文件。"
@@ -190,6 +192,7 @@ def get_match_analysis(match_id: str) -> dict[str, Any]:
                 result = dict(match)  # 不修改原始记录
                 try:
                     result["narrative"] = _call_deepseek(match)
+                    result["narrative_source"] = "deepseek"
                 except Exception as exc:
                     # 无 key / 网络异常时保留原有 narrative，并明确告知调用方
                     result["narrative_warning"] = f"DeepSeek 分析未生成：{exc}"
@@ -214,13 +217,21 @@ def dispatch(message: Any) -> dict[str, Any] | None:
     if isinstance(method, str) and method.startswith("notifications/"):
         return None
 
+    if method == "ping":
+        # MCP 规范要求收到 ping 必须立即返回空对象结果。
+        return _result(request_id, {})
+
     if method == "initialize":
         params = message.get("params") or {}
         if not isinstance(params, dict):
             return _error(request_id, -32602, "Invalid params")
-        version = params.get("protocolVersion")
-        if not isinstance(version, str) or not version:
-            version = DEFAULT_PROTOCOL_VERSION
+        requested = params.get("protocolVersion")
+        # 规范：客户端版本受支持则原样回显，否则回退到本服务支持的版本。
+        version = (
+            requested
+            if isinstance(requested, str) and requested in SUPPORTED_PROTOCOL_VERSIONS
+            else DEFAULT_PROTOCOL_VERSION
+        )
         return _result(
             request_id,
             {
@@ -248,7 +259,8 @@ def dispatch(message: Any) -> dict[str, Any] | None:
                 return _result(
                     request_id, _tool_ok(get_match_analysis(args.get("match_id")))
                 )
-            return _result(request_id, _tool_fail(f"未知工具：{name}"))
+            # 未知工具属于协议错误，必须用 JSON-RPC error 返回，而不是 isError 结果。
+            return _error(request_id, -32602, f"Unknown tool: {name}")
         except Exception as exc:
             # tool-level failures are reported in-band, not as protocol errors
             return _result(request_id, _tool_fail(str(exc)))

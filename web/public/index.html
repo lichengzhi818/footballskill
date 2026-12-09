@@ -3,19 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="竞彩足球赔率去水概率、市场返还率与凯利仓位看板。数据仅供量化展示，不构成投注建议。" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E" />
   <title>🏆 体彩量化分析看板</title>
   <style>
     :root {
       --bg: #0d1117;
       --panel: #161b22;
+      --panel-2: #1c2128;
       --border: #30363d;
       --text: #e6edf3;
       --muted: #8b949e;
       --accent: #58a6ff;
-      --green: rgba(144, 238, 144, 0.18);
-      --green-border: #3fb950;
-      --red: rgba(248, 81, 73, 0.10);
-      --red-border: #6e2b2b;
+      --accent-soft: rgba(88, 166, 255, 0.12);
+      --good: #3fb950;
+      --good-text: #7ee787;
+      --good-bg: rgba(63, 185, 80, 0.14);
+      --warn: #d29922;
+      --red: #ff7b72;
+      --radius: 12px;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
     }
 
     * { box-sizing: border-box; }
@@ -30,16 +38,25 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
         "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      padding: 40px 20px;
+      padding: 36px 20px 28px;
     }
+
+    body.modal-open { overflow: hidden; }
 
     .container { max-width: 1220px; margin: 0 auto; }
 
-    header { margin-bottom: 24px; }
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
 
     h1 {
       margin: 0 0 8px;
-      font-size: 2.1rem;
+      font-size: 2.05rem;
       letter-spacing: 0.5px;
       background: linear-gradient(90deg, #58a6ff, #79c0ff, #3fb950);
       -webkit-background-clip: text;
@@ -47,40 +64,115 @@
       color: transparent;
     }
 
-    .updated { color: var(--muted); font-size: 0.95rem; }
+    .updated { color: var(--muted); font-size: 0.92rem; }
+    .updated strong { color: var(--text); font-weight: 600; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; }
+    .kpi-value {
+      margin-top: 6px;
+      font-size: 1.45rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-value small { font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
 
     .toolbar {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     .toolbar label { display: flex; align-items: center; gap: 8px; }
 
-    #datePicker {
+    input[type="date"],
+    input[type="search"] {
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 12px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-family: inherit;
       color-scheme: dark;
+    }
+
+    input[type="date"] { cursor: pointer; }
+
+    input[type="search"] { min-width: 220px; }
+
+    input[type="date"]:focus-visible,
+    input[type="search"]:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { background: var(--panel-2); border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .chip {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      font-family: inherit;
       cursor: pointer;
     }
 
-    #datePicker:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip[aria-current="true"] {
+      color: #0d1117;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .filters { margin-bottom: 14px; }
+    .filters .check { gap: 6px; cursor: pointer; user-select: none; }
+    .filters input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    .hint { color: var(--muted); font-size: 0.84rem; margin-left: auto; }
 
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--shadow);
     }
 
     .table-wrap { overflow-x: auto; }
@@ -88,91 +180,155 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       white-space: nowrap;
     }
 
     thead th {
       position: sticky;
       top: 0;
-      background: #1c2128;
+      z-index: 1;
+      background: var(--panel-2);
       color: var(--muted);
       font-weight: 600;
       text-align: right;
-      padding: 14px 16px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
     }
 
     thead th:nth-child(1),
-    thead th:nth-child(2),
-    thead th:nth-child(3) { text-align: left; }
+    thead th:nth-child(2) { text-align: left; }
+
+    thead th .sort-btn {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    thead th .sort-btn:hover { color: var(--text); }
+
+    thead th .sort-arrow { font-size: 0.7em; color: var(--accent); }
 
     tbody td {
-      padding: 12px 16px;
+      padding: 11px 14px;
       text-align: right;
       border-bottom: 1px solid rgba(48, 54, 61, 0.55);
       font-variant-numeric: tabular-nums;
     }
 
     tbody td:nth-child(1),
-    tbody td:nth-child(2),
-    tbody td:nth-child(3) { text-align: left; }
+    tbody td:nth-child(2) { text-align: left; }
 
     tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover { filter: brightness(1.12); }
-
-    tbody tr.ev-positive {
-      background: var(--green);
-      box-shadow: inset 3px 0 0 var(--green-border);
-    }
-
-    tbody tr.ev-negative {
-      background: var(--red);
-      box-shadow: inset 3px 0 0 var(--red-border);
-    }
+    tbody tr:hover { background: rgba(88, 166, 255, 0.055); }
 
     .match-id { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .match-cell { line-height: 1.35; }
+    .match-cell .vs { color: var(--muted); font-size: 0.78rem; margin: 0 6px; }
     .team { font-weight: 600; }
-    .positive { color: #7ee787; }
-    .negative { color: #ff7b72; }
+    .muted { color: var(--muted); }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill--good { color: var(--good-text); background: var(--good-bg); border: 1px solid rgba(63, 185, 80, 0.4); }
+    .pill--flat { color: var(--muted); background: rgba(139, 148, 158, 0.1); border: 1px solid var(--border); }
+
+    .payout { color: var(--text); font-weight: 600; }
 
     .ai-btn {
-      background: rgba(88, 166, 255, 0.12);
+      background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid rgba(88, 166, 255, 0.35);
       border-radius: 6px;
       padding: 6px 12px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-family: inherit;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s;
     }
 
-    .ai-btn:hover {
-      background: rgba(88, 166, 255, 0.22);
-      border-color: var(--accent);
+    .ai-btn:hover { background: rgba(88, 166, 255, 0.22); border-color: var(--accent); }
+
+    /* 移动端卡片（桌面端隐藏） */
+    .cards { display: none; padding: 12px; gap: 12px; }
+
+    .match-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
     }
 
-    .message {
-      padding: 48px 20px;
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .card-teams { margin: 10px 0 12px; font-size: 1.02rem; font-weight: 600; line-height: 1.5; }
+    .card-teams .vs { color: var(--muted); font-size: 0.78rem; margin: 0 6px; }
+
+    .card-probs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-prob {
+      background: rgba(13, 17, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .card-prob span { display: block; color: var(--muted); font-size: 0.74rem; margin-bottom: 2px; }
+    .card-prob strong { font-variant-numeric: tabular-nums; }
+
+    .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+    .state {
+      padding: 56px 20px;
       text-align: center;
       color: var(--muted);
-      font-size: 1.05rem;
     }
 
-    .message .icon { font-size: 2rem; display: block; margin-bottom: 12px; }
+    .state-icon { display: block; font-size: 2rem; margin-bottom: 10px; }
+    .state-title { color: var(--text); font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+    .state-detail { font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px; }
 
     footer {
       margin-top: 16px;
       color: var(--muted);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      line-height: 1.7;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     /* 模态框 */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
@@ -185,10 +341,11 @@
     .modal {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      width: min(640px, 100%);
-      max-height: 80vh;
-      overflow: hidden;
+      border-radius: var(--radius);
+      width: min(680px, 100%);
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
     }
 
@@ -196,220 +353,2159 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 18px 22px;
+      gap: 12px;
+      padding: 16px 20px;
       border-bottom: 1px solid var(--border);
     }
 
+    .modal-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
     .modal-header h2 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
+    .modal-badge {
+      flex: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(139, 148, 158, 0.1);
+    }
+
+    .modal-badge.is-ai { color: var(--good-text); border-color: rgba(63, 185, 80, 0.4); background: var(--good-bg); }
+    .modal-badge.is-live { color: var(--accent); border-color: rgba(88, 166, 255, 0.45); background: var(--accent-soft); }
+
     .modal-close {
+      flex: none;
       background: transparent;
       color: var(--muted);
       border: none;
       font-size: 1.5rem;
       line-height: 1;
       cursor: pointer;
-      padding: 4px 8px;
+      padding: 2px 8px;
+      border-radius: 6px;
     }
 
-    .modal-close:hover { color: var(--text); }
+    .modal-close:hover { color: var(--text); background: var(--panel-2); }
 
     .modal-body {
-      padding: 22px;
-      font-size: 1rem;
-      line-height: 1.8;
+      padding: 18px 20px 22px;
+      font-size: 0.94rem;
+      line-height: 1.7;
       color: var(--text);
+      overflow-y: auto;
+    }
+
+    .detail-section { margin-bottom: 16px; }
+    .detail-section:last-child { margin-bottom: 0; }
+
+    .detail-section h3 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+    .kv > div {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kv dt { color: var(--muted); font-size: 0.74rem; margin-bottom: 2px; }
+    .kv dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .narrative {
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
       white-space: pre-wrap;
       word-break: break-word;
-      overflow-y: auto;
-      max-height: calc(80vh - 140px);
+    }
+
+    .modal-note { color: var(--muted); font-size: 0.78rem; line-height: 1.6; margin: 14px 0 0; }
+
+    /* 资金规划 */
+    .planner {
+      margin-top: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .planner-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .planner-head h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .planner-sub { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+
+    .planner-controls { display: flex; gap: 12px; flex-wrap: wrap; }
+    .planner-controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; }
+
+    .planner-controls input,
+    .planner-controls select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color-scheme: dark;
+    }
+
+    .planner-controls input { width: 110px; }
+
+    .planner-kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .plan-kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .plan-kpi span { display: block; color: var(--muted); font-size: 0.72rem; margin-bottom: 3px; }
+    .plan-kpi strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+    .planner-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+      gap: 14px;
+    }
+
+    .bet-panel,
+    .sim-panel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .bet-panel { overflow-x: auto; }
+
+    .plan-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; white-space: nowrap; }
+    .plan-table th {
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .plan-table th:nth-child(1), .plan-table th:nth-child(2) { text-align: left; }
+    .plan-table td {
+      padding: 8px;
+      text-align: right;
+      border-bottom: 1px solid rgba(48, 54, 61, 0.5);
+      font-variant-numeric: tabular-nums;
+    }
+    .plan-table td:nth-child(1), .plan-table td:nth-child(2) { text-align: left; }
+    .plan-table tbody tr:last-child td { border-bottom: none; }
+    .plan-table .stake { color: var(--good-text); font-weight: 700; }
+
+    .plan-total {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    .plan-empty { color: var(--muted); font-size: 0.86rem; line-height: 1.7; padding: 8px 2px; }
+
+    .sim-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .sim-stat { background: rgba(13, 17, 23, 0.55); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .sim-stat span { display: block; color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; }
+    .sim-stat strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+    .hist {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 96px;
+      padding: 6px 4px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hist-bar { flex: 1; min-width: 3px; background: rgba(88, 166, 255, 0.55); border-radius: 2px 2px 0 0; }
+    .hist-bar.is-loss { background: rgba(255, 123, 114, 0.55); }
+    .hist-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.7rem; margin-top: 4px; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0d1117;
+      font-weight: 700;
+    }
+    .btn-primary:hover { background: #79c0ff; border-color: #79c0ff; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .signal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .signal-team { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 12px; }
+    .signal-team h3 { margin: 0 0 10px; font-size: 0.92rem; }
+    .signal-field { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; }
+    .signal-field:last-child { margin-bottom: 0; }
+    .signal-field label { color: var(--muted); font-size: 0.78rem; }
+    .signal-field select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      color-scheme: dark;
+      max-width: 170px;
+    }
+    .signal-hint { color: var(--muted); font-size: 0.78rem; line-height: 1.7; margin: 12px 0 0; }
+
+    .action-cell { display: flex; gap: 6px; justify-content: flex-end; }
+
+    .sig-btn {
+      background: rgba(210, 153, 34, 0.10);
+      color: #d29922;
+      border: 1px solid rgba(210, 153, 34, 0.35);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .sig-btn:hover { background: rgba(210, 153, 34, 0.2); border-color: #d29922; }
+
+    .signal-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-left: 6px;
+      border-radius: 50%;
+      background: #d29922;
+      vertical-align: middle;
+    }
+
+    .model-pill {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+    }
+
+    @media (max-width: 900px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .planner-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .planner-body { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 720px) {
-      body { padding: 24px 10px; }
-      h1 { font-size: 1.5rem; }
-      table { font-size: 0.82rem; }
-      thead th, tbody td { padding: 10px; }
+      body { padding: 22px 10px; }
+      h1 { font-size: 1.55rem; }
+      .table-wrap { display: none; }
+      .cards { display: grid; }
+      .hint { margin-left: 0; width: 100%; }
+      input[type="search"] { flex: 1; min-width: 0; }
+      .kv { grid-template-columns: repeat(2, 1fr); }
+      .modal { max-height: 90vh; }
+      .planner { padding: 14px; }
+      .planner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .signal-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🏆 体彩量化分析看板</h1>
-      <div class="updated" id="updated">数据更新于：加载中…</div>
+      <div>
+        <h1>🏆 体彩量化分析看板</h1>
+        <div class="updated" id="dataStamp" role="status" aria-live="polite">数据加载中…</div>
+      </div>
     </header>
+
+    <section class="kpis" aria-label="数据概览">
+      <div class="kpi">
+        <div class="kpi-label">场次</div>
+        <div class="kpi-value" id="kpiCount">–</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">平均返还率</div>
+        <div class="kpi-value" id="kpiPayout">–</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">平均水位</div>
+        <div class="kpi-value" id="kpiOverround">–</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">模型正 EV</div>
+        <div class="kpi-value" id="kpiPositive">–</div>
+      </div>
+    </section>
 
     <div class="toolbar">
       <label for="datePicker">查看日期：
         <input type="date" id="datePicker" />
       </label>
+      <button type="button" class="btn" id="todayBtn">回到今天</button>
+      <button type="button" class="btn" id="plannerBtn">资金规划 ↓</button>
+      <div class="chips" id="dateChips" aria-label="最近有数据的日期"></div>
+    </div>
+
+    <div class="toolbar filters">
+      <label class="check" for="searchInput">
+        <span class="sr-only">搜索球队或比赛 ID</span>
+        <input type="search" id="searchInput" placeholder="搜索球队 / 比赛 ID" autocomplete="off" />
+      </label>
+      <label class="check" for="onlyPositive">
+        <input type="checkbox" id="onlyPositive" />
+        只看模型正 EV
+      </label>
+      <span class="hint" id="resultHint" role="status" aria-live="polite"></span>
     </div>
 
     <main class="panel" id="panel">
-      <div class="message">正在读取数据…</div>
+      <div class="state">
+        <span class="state-icon">⏳</span>
+        <div class="state-title">正在读取数据…</div>
+      </div>
     </main>
 
-    <footer>数据仅用于量化展示，不构成任何投注建议。</footer>
+    <section class="planner" id="planner" aria-labelledby="plannerTitle">
+      <div class="planner-head">
+        <div>
+          <h2 id="plannerTitle">资金规划</h2>
+          <p class="planner-sub">按“模型概率 × 分数凯利”分配。先给比赛录入伤停/近况/动机/新闻，才会出现正 EV 方案。</p>
+        </div>
+        <div class="planner-controls">
+          <label for="bankrollInput">本金 ¥
+            <input type="number" id="bankrollInput" min="100" step="100" value="1000" inputmode="decimal" />
+          </label>
+          <label for="riskSelect">风险偏好
+            <select id="riskSelect">
+              <option value="conservative">保守 · 1/4 凯利</option>
+              <option value="balanced" selected>均衡 · 1/2 凯利</option>
+              <option value="aggressive">激进 · 全额凯利（封顶）</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="planner-kpis" id="plannerKpis"></div>
+      <div class="planner-body">
+        <div class="bet-panel" id="betPanel"></div>
+        <div class="sim-panel" id="simPanel"></div>
+      </div>
+      <p class="planner-note">
+        分数凯利在“模型概率准确”的前提下最大化长期几何增长；模型误差、临场变盘和相关性都会让实际结果偏离。
+        保守档单场 ≤ 3%、单日 ≤ 15%；均衡档单场 ≤ 5%、单日 ≤ 30%；激进档单场 ≤ 10%、单日 ≤ 50%。
+        每场只取模型 EV 最高的一个方向；模拟假设各场独立；信号权重为经验值，尚未用历史数据校准。不构成投注建议。
+      </p>
+    </section>
+
+    <footer>
+      数据仅用于量化展示，不构成任何投注建议。概率为竞彩赔率乘法去水结果或浏览器实时去水结果；
+      “EV”为同源赔率下的市场期望，三项恒等，不代表模型优势。情报信号仅作用于本地模型。
+    </footer>
   </div>
 
   <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
+    <div class="modal" id="modal">
       <div class="modal-header">
-        <h2 id="modalTitle">AI 分析</h2>
+        <div class="modal-title-wrap">
+          <h2 id="modalTitle">分析详情</h2>
+          <span class="modal-badge" id="modalBadge">自动文案</span>
+        </div>
         <button type="button" class="modal-close" id="modalClose" aria-label="关闭">&times;</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
     </div>
   </div>
 
+  <div class="modal-overlay" id="signalOverlay" role="dialog" aria-modal="true" aria-labelledby="signalTitle">
+    <div class="modal" id="signalModal">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="signalTitle">情报信号</h2>
+          <span class="modal-badge" id="signalBadge">未调整</span>
+        </div>
+        <button type="button" class="modal-close" id="signalClose" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body" id="signalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="signalReset">重置</button>
+        <button type="button" class="btn btn-primary" id="signalApply">应用并重算</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    var panel = document.getElementById("panel");
-    var updated = document.getElementById("updated");
-    var datePicker = document.getElementById("datePicker");
-    var modalOverlay = document.getElementById("modalOverlay");
-    var modalTitle = document.getElementById("modalTitle");
-    var modalBody = document.getElementById("modalBody");
-    var modalClose = document.getElementById("modalClose");
+    (function () {
+      "use strict";
 
-    // 本地日期（YYYY-MM-DD），避免 toISOString 的 UTC 偏移
-    function localDateString(d) {
-      var y = d.getFullYear();
-      var m = String(d.getMonth() + 1).padStart(2, "0");
-      var day = String(d.getDate()).padStart(2, "0");
-      return y + "-" + m + "-" + day;
-    }
+      var CN_TZ = "Asia/Shanghai";
+      var LIVE_URL = "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry?channel=tycp";
+      var OUTCOME_LABEL = { home: "主胜", draw: "平局", away: "客胜" };
+      var OUTCOME_KEYS = ["home", "draw", "away"];
 
-    var todayStr = localDateString(new Date());
-    datePicker.value = todayStr;
-    updated.textContent = "数据更新于：" + todayStr;
+      var panel = document.getElementById("panel");
+      var dataStamp = document.getElementById("dataStamp");
+      var datePicker = document.getElementById("datePicker");
+      var todayBtn = document.getElementById("todayBtn");
+      var plannerBtn = document.getElementById("plannerBtn");
+      var dateChips = document.getElementById("dateChips");
+      var searchInput = document.getElementById("searchInput");
+      var onlyPositive = document.getElementById("onlyPositive");
+      var resultHint = document.getElementById("resultHint");
+      var kpiCount = document.getElementById("kpiCount");
+      var kpiPayout = document.getElementById("kpiPayout");
+      var kpiOverround = document.getElementById("kpiOverround");
+      var kpiPositive = document.getElementById("kpiPositive");
+      var modalOverlay = document.getElementById("modalOverlay");
+      var modal = document.getElementById("modal");
+      var modalTitle = document.getElementById("modalTitle");
+      var modalBadge = document.getElementById("modalBadge");
+      var modalBody = document.getElementById("modalBody");
+      var modalClose = document.getElementById("modalClose");
+      var plannerKpis = document.getElementById("plannerKpis");
+      var betPanel = document.getElementById("betPanel");
+      var simPanel = document.getElementById("simPanel");
+      var bankrollInput = document.getElementById("bankrollInput");
+      var riskSelect = document.getElementById("riskSelect");
+      var signalOverlay = document.getElementById("signalOverlay");
+      var signalModal = document.getElementById("signalModal");
+      var signalTitle = document.getElementById("signalTitle");
+      var signalBadge = document.getElementById("signalBadge");
+      var signalBody = document.getElementById("signalBody");
+      var signalClose = document.getElementById("signalClose");
+      var signalReset = document.getElementById("signalReset");
+      var signalApply = document.getElementById("signalApply");
 
-    function pct(value) {
-      var n = Number(value);
-      return Number.isFinite(n) ? (n * 100).toFixed(2) + "%" : "-";
-    }
+      var RISK_PROFILES = {
+        conservative: { label: "保守", fraction: 0.25, maxSingle: 0.03, maxTotal: 0.15, minEdge: 0.02 },
+        balanced: { label: "均衡", fraction: 0.5, maxSingle: 0.05, maxTotal: 0.30, minEdge: 0.015 },
+        aggressive: { label: "激进", fraction: 1.0, maxSingle: 0.10, maxTotal: 0.50, minEdge: 0.01 }
+      };
+      var INJURY_PENALTY = [0, 0.05, 0.12, 0.20];
+      var STORAGE_KEY = "footballskill.signals.v1";
 
-    function fixed3(value) {
-      var n = Number(value);
-      return Number.isFinite(n) ? n.toFixed(3) : "-";
-    }
+      var state = {
+        date: "",
+        matches: [],
+        meta: null,
+        index: [],
+        sort: { key: "match_id", dir: 1 },
+        query: "",
+        onlyPositive: false,
+        dataSource: "static",
+        liveAt: null,
+        liveError: null,
+        autoSignals: {},
+        autoMeta: null,
+        signals: {},
+        bankroll: 1000,
+        risk: "balanced",
+        plan: null
+      };
 
-    function showMessage(text, icon) {
-      panel.innerHTML = '<div class="message"><span class="icon">' +
-        (icon || "📭") + '</span>' + text + "</div>";
-    }
+      var loadSeq = 0;
+      var loadController = null;
+      var lastFocus = null;
+      var currentSignalMatch = null;
 
-    function dataUrlFor(dateStr) {
-      return dateStr === todayStr
-        ? "data/today.json"
-        : "data/history/" + dateStr + ".json";
-    }
+      // 本地保存信号与资金设置（file:// 或禁用 localStorage 时静默忽略）。
+      try {
+        var savedPrefs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (savedPrefs && typeof savedPrefs === "object") {
+          if (savedPrefs.signals && typeof savedPrefs.signals === "object") {
+            state.signals = savedPrefs.signals;
+          }
+          if (Number.isFinite(Number(savedPrefs.bankroll)) && Number(savedPrefs.bankroll) >= 100) {
+            state.bankroll = Number(savedPrefs.bankroll);
+          }
+          if (RISK_PROFILES[savedPrefs.risk]) state.risk = savedPrefs.risk;
+        }
+      } catch (err) {
+        /* ignore */
+      }
+      bankrollInput.value = String(state.bankroll);
+      riskSelect.value = state.risk;
 
-    function openModal(match) {
-      modalTitle.textContent = "AI 分析 · " +
-        ((match.home_team || "-") + " vs " + (match.away_team || "-"));
-      var narrative = match.narrative;
-      modalBody.textContent =
-        narrative && String(narrative).trim() ? String(narrative) : "暂无分析";
-      modalOverlay.classList.add("open");
-    }
-
-    function closeModal() {
-      modalOverlay.classList.remove("open");
-    }
-
-    modalClose.addEventListener("click", closeModal);
-    modalOverlay.addEventListener("click", function (e) {
-      if (e.target === modalOverlay) closeModal();
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeModal();
-    });
-
-    function render(matches, dateStr) {
-      if (!Array.isArray(matches) || matches.length === 0) {
-        showMessage("暂无该日期的数据，请等待定时任务更新");
-        return;
+      // 单文件离线版会内联一份数据（<script id="embedded-data">）。
+      // 普通网页没有该节点，仍按原逻辑走网络读取。
+      var embeddedNode = document.getElementById("embedded-data");
+      if (embeddedNode) {
+        try {
+          window.__EMBEDDED__ = JSON.parse(embeddedNode.textContent);
+        } catch (err) {
+          window.__EMBEDDED__ = null;
+        }
       }
 
-      updated.textContent = "数据更新于：" + dateStr;
+      // 本地日期（YYYY-MM-DD）。统一按北京时间，避免浏览器时区导致"今天"错位。
+      function localDateString(d) {
+        try {
+          return new Intl.DateTimeFormat("en-CA", {
+            timeZone: CN_TZ,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+          }).format(d);
+        } catch (err) {
+          var y = d.getFullYear();
+          var m = String(d.getMonth() + 1).padStart(2, "0");
+          var day = String(d.getDate()).padStart(2, "0");
+          return y + "-" + m + "-" + day;
+        }
+      }
 
-      var head = [
-        "比赛 ID", "主队", "客队", "主胜概率", "平局概率", "客胜概率",
-        "主胜 EV", "凯利建议仓位", "操作",
-      ];
+      var todayStr = localDateString(new Date());
+      datePicker.max = todayStr;
 
-      var html = '<div class="table-wrap"><table><thead><tr>' +
-        head.map(function (h) { return "<th>" + h + "</th>"; }).join("") +
-        "</tr></thead><tbody>";
+      function isDateString(value) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+        var parsed = new Date(value + "T00:00:00Z");
+        return !isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      }
 
-      matches.forEach(function (m, index) {
-        var probs = m.probabilities || {};
-        var ev = m.ev || {};
-        var kelly = m.kelly_stake || {};
-        var homeEv = Number(ev.home);
+      function formatStamp(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        try {
+          return new Intl.DateTimeFormat("zh-CN", {
+            timeZone: CN_TZ,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          }).format(d);
+        } catch (err) {
+          return String(iso);
+        }
+      }
 
-        var rowClass = "";
-        var evClass = "";
-        if (Number.isFinite(homeEv)) {
-          if (homeEv > 0) {
-            rowClass = ' class="ev-positive"';
-            evClass = "positive";
-          } else if (homeEv < 0) {
-            rowClass = ' class="ev-negative"';
-            evClass = "negative";
+      function pct(value, digits) {
+        if (value === null || value === undefined || value === "") return "—";
+        var n = Number(value);
+        if (!Number.isFinite(n)) return "—";
+        return (n * 100).toFixed(digits === undefined ? 2 : digits) + "%";
+      }
+
+      function signedPct(value) {
+        if (value === null || value === undefined || value === "") return "—";
+        var n = Number(value);
+        if (!Number.isFinite(n)) return "—";
+        return (n >= 0 ? "+" : "-") + Math.abs(n * 100).toFixed(2) + "%";
+      }
+
+      function dataUrlFor(dateStr) {
+        var path = dateStr === todayStr
+          ? "data/today.json"
+          : "data/history/" + dateStr + ".json";
+        // 离线版按键名取内联数据；在线版给当天 JSON 加时间戳，绕过 CDN 缓存。
+        if (window.__EMBEDDED__ || dateStr !== todayStr) return path;
+        return path + (path.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now();
+      }
+
+      function freshUrl(path) {
+        return window.__EMBEDDED__ ? path : path + "?t=" + Date.now();
+      }
+
+      function round6(value) {
+        return Math.round(value * 1e6) / 1e6;
+      }
+
+      function liveTarget(dateStr) {
+        // YYYY-MM-DD -> 竞彩使用的 YYMMDD
+        return dateStr.slice(2, 4) + dateStr.slice(5, 7) + dateStr.slice(8, 10);
+      }
+
+      function parseLive(payload, dateStr) {
+        if (!payload || !payload.success) {
+          throw new Error("实时接口返回失败");
+        }
+        var target = liveTarget(dateStr);
+        var groups = (payload.value && payload.value.matchInfoList) || [];
+        var rows = [];
+
+        groups.forEach(function (group) {
+          if (String(group.matchNumDate) !== target) return;
+          (group.subMatchList || []).forEach(function (match) {
+            var had = match.had || {};
+            var h = Number(had.h);
+            var d = Number(had.d);
+            var a = Number(had.a);
+            if (![h, d, a].every(function (value) {
+              return Number.isFinite(value) && value > 1;
+            })) return;
+
+            var raw = [1 / h, 1 / d, 1 / a];
+            var total = raw[0] + raw[1] + raw[2];
+            var probabilities = {
+              home: round6(raw[0] / total),
+              draw: round6(raw[1] / total),
+              away: round6(raw[2] / total)
+            };
+            var payout = 1 / total;
+            rows.push({
+              match_id: String(match.matchId || match.matchNumStr || ""),
+              home_team: match.homeTeamAbbName || match.homeTeamAllName || "",
+              away_team: match.awayTeamAbbName || match.awayTeamAllName || "",
+              probabilities: probabilities,
+              market_odds: { home: h, draw: d, away: a },
+              ev: {
+                home: round6(payout - 1),
+                draw: round6(payout - 1),
+                away: round6(payout - 1)
+              },
+              kelly_stake: { home: 0, draw: 0, away: 0 },
+              overround: round6(total - 1),
+              payout_rate: round6(payout),
+              confidence: "中",
+              key_factors: ["竞彩官网实时赔率（浏览器直连）"],
+              risk_flags: ["实时赔率未纳入伤停/新闻等定性信号"],
+              narrative: "实时数据：赔率由浏览器直连竞彩官网获取，仅供数据展示，不构成投注建议。",
+              narrative_source: "live",
+              market_source: "sporttery"
+            });
+          });
+        });
+
+        if (!rows.length) throw new Error("当天暂无可用的实时赔率");
+        return rows;
+      }
+
+      function fetchLive(dateStr, signal) {
+        var url = LIVE_URL + "&t=" + Date.now();
+        return fetch(url, {
+          signal: signal,
+          cache: "no-store",
+          headers: { Accept: "application/json, text/plain, */*" }
+        }).then(function (response) {
+          if (!response.ok) {
+            var error = new Error("HTTP " + response.status);
+            error.status = response.status;
+            throw error;
           }
+          return response.json();
+        }).then(function (payload) {
+          return parseLive(payload, dateStr);
+        });
+      }
+
+      function withTimeout(promise, ms) {
+        return new Promise(function (resolve) {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            resolve({ ok: false, error: new Error("实时接口超时") });
+          }, ms);
+          promise.then(function (value) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(value);
+          }).catch(function (error) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve({ ok: false, error: error });
+          });
+        });
+      }
+
+      function timeString(date) {
+        try {
+          return new Intl.DateTimeFormat("zh-CN", {
+            timeZone: CN_TZ,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false
+          }).format(date);
+        } catch (err) {
+          return date.toLocaleTimeString();
+        }
+      }
+
+      function cacheMode(dateStr) {
+        return dateStr === todayStr ? "no-store" : "default";
+      }
+
+      function payoutOf(match) {
+        var payout = Number(match.payout_rate);
+        if (Number.isFinite(payout) && payout > 0) return payout;
+        var evHome = Number(match.ev && match.ev.home);
+        if (Number.isFinite(evHome)) return 1 + evHome;
+        return null;
+      }
+
+      function overroundOf(match) {
+        if (match.overround !== null && match.overround !== undefined) {
+          var overround = Number(match.overround);
+          if (Number.isFinite(overround) && overround > -1) return overround;
+        }
+        var payout = payoutOf(match);
+        return payout ? 1 / payout - 1 : null;
+      }
+
+      function currentMarketSource() {
+        var first = state.matches[0] || {};
+        return first.market_source || "";
+      }
+
+      function kellyOf(match, key) {
+        var value = Number(match.kelly_stake && match.kelly_stake[key]);
+        return Number.isFinite(value) ? value : 0;
+      }
+
+      function clampNumber(value, min, max) {
+        var n = Number(value);
+        if (!Number.isFinite(n)) return 0;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function sanitizeTeamSignal(team) {
+        team = team || {};
+        return {
+          injury: Math.round(clampNumber(team.injury, 0, 3)),
+          form: Math.round(clampNumber(team.form, -2, 2)),
+          motivation: Math.round(clampNumber(team.motivation, -1, 1)),
+          news: Math.round(clampNumber(team.news, -1, 1))
+        };
+      }
+
+      function signalOf(match) {
+        var auto = state.autoSignals[match.match_id] || {};
+        var manual = state.signals[match.match_id] || {};
+        return {
+          home: sanitizeTeamSignal(Object.assign({}, auto.home, manual.home)),
+          away: sanitizeTeamSignal(Object.assign({}, auto.away, manual.away)),
+          auto: Boolean(auto.home || auto.away),
+          manual: Boolean(manual.home || manual.away)
+        };
+      }
+
+      function hasSignals(match) {
+        var sig = signalOf(match);
+        return ["home", "away"].some(function (side) {
+          return ["injury", "form", "motivation", "news"].some(function (field) {
+            return sig[side][field] !== 0;
+          });
+        });
+      }
+
+      function teamDelta(sig) {
+        return -INJURY_PENALTY[sig.injury] +
+          sig.form * 0.05 +
+          sig.motivation * 0.06 +
+          sig.news * 0.04;
+      }
+
+      function injuryLabel(value) {
+        return ["无/完整", "轻微/轮换", "核心缺阵", "多名核心缺阵"][value] || "无/完整";
+      }
+
+      function formLabel(value) {
+        return ["很差", "偏弱", "正常", "较好", "火热"][value + 2] || "正常";
+      }
+
+      function motivationLabel(value) {
+        return ["低（轮换/已出线）", "正常", "高（必须赢）"][value + 1] || "正常";
+      }
+
+      function newsLabel(value) {
+        return ["负面", "中性", "正面"][value + 1] || "中性";
+      }
+
+      function modelProbabilities(match) {
+        var base = match.probabilities || {};
+        var home = Number(base.home);
+        var draw = Number(base.draw);
+        var away = Number(base.away);
+        if (!(home > 0 && draw > 0 && away > 0)) {
+          home = draw = away = 1 / 3;
         }
 
-        html += "<tr" + rowClass + ">" +
-          '<td class="match-id">' + (m.match_id || "-") + "</td>" +
-          '<td class="team">' + (m.home_team || "-") + "</td>" +
-          '<td class="team">' + (m.away_team || "-") + "</td>" +
-          "<td>" + pct(probs.home) + "</td>" +
-          "<td>" + pct(probs.draw) + "</td>" +
-          "<td>" + pct(probs.away) + "</td>" +
-          '<td class="' + evClass + '">' + fixed3(ev.home) + "</td>" +
-          "<td>" + fixed3(kelly.home) + "</td>" +
-          '<td><button type="button" class="ai-btn" data-index="' + index +
-          '">AI 分析</button></td>' +
-          "</tr>";
+        var sig = signalOf(match);
+        var lh = Math.log(Math.max(1e-6, home)) + teamDelta(sig.home);
+        var ld = Math.log(Math.max(1e-6, draw));
+        var la = Math.log(Math.max(1e-6, away)) + teamDelta(sig.away);
+        var max = Math.max(lh, ld, la);
+        var eh = Math.exp(lh - max);
+        var ed = Math.exp(ld - max);
+        var ea = Math.exp(la - max);
+        var total = eh + ed + ea;
+        return { home: eh / total, draw: ed / total, away: ea / total };
+      }
+
+      function modelBest(match) {
+        var model = modelProbabilities(match);
+        var odds = match.market_odds || {};
+        var market = match.probabilities || {};
+        var best = null;
+        OUTCOME_KEYS.forEach(function (key) {
+          var p = model[key];
+          var o = Number(odds[key]);
+          if (!Number.isFinite(o) || o <= 1) return;
+          var ev = p * o - 1;
+          var edge = p - (Number(market[key]) || 0);
+          if (!best || ev > best.ev) {
+            best = { key: key, p: p, o: o, ev: ev, edge: edge };
+          }
+        });
+        return best;
+      }
+
+      function modelEdgeText(match) {
+        var best = modelBest(match);
+        if (!best || best.edge <= 0.005) return null;
+        return OUTCOME_LABEL[best.key] + " +" + (best.edge * 100).toFixed(1) + "%";
+      }
+
+      function average(values) {
+        if (!values.length) return null;
+        var total = values.reduce(function (sum, value) { return sum + value; }, 0);
+        return total / values.length;
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            signals: state.signals,
+            bankroll: state.bankroll,
+            risk: state.risk
+          }));
+        } catch (err) {
+          /* ignore */
+        }
+      }
+
+      function planBets() {
+        var cfg = RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
+        var bankroll = Math.max(100, Number(state.bankroll) || 1000);
+        var budget = bankroll * cfg.maxTotal;
+        var remaining = budget;
+        var candidates = [];
+
+        state.matches.forEach(function (match) {
+          var best = modelBest(match);
+          if (!best || best.ev <= cfg.minEdge || best.edge <= 0) return;
+          var fullKelly = Math.max(0, (best.p * best.o - 1) / (best.o - 1));
+          var kelly = Math.min(0.25, fullKelly);
+          var stake = bankroll * kelly * cfg.fraction;
+          stake = Math.min(stake, bankroll * cfg.maxSingle);
+          if (!(stake > 0)) return;
+          candidates.push({
+            match: match,
+            key: best.key,
+            p: best.p,
+            odds: best.o,
+            ev: best.ev,
+            edge: best.edge,
+            kelly: kelly,
+            stake: stake
+          });
+        });
+
+        candidates.sort(function (a, b) {
+          return (b.ev - a.ev) || (b.stake - a.stake);
+        });
+
+        var bets = [];
+        candidates.forEach(function (candidate) {
+          var stake = Math.min(candidate.stake, remaining);
+          if (stake < 1) return;
+          bets.push(Object.assign({}, candidate, { stake: stake }));
+          remaining -= stake;
+        });
+
+        var totalStake = bets.reduce(function (sum, bet) { return sum + bet.stake; }, 0);
+        var potentialReturn = bets.reduce(function (sum, bet) {
+          return sum + bet.stake * bet.odds;
+        }, 0);
+        var expectedProfit = bets.reduce(function (sum, bet) {
+          return sum + bet.stake * bet.ev;
+        }, 0);
+        var geometry = 0;
+        bets.forEach(function (bet) {
+          var f = bet.stake / bankroll;
+          if (f > 0 && f < 1) {
+            geometry += bet.p * Math.log(1 + f * (bet.odds - 1)) +
+              (1 - bet.p) * Math.log(1 - f);
+          }
+        });
+
+        return {
+          bankroll: bankroll,
+          cfg: cfg,
+          bets: bets,
+          totalStake: totalStake,
+          potentialReturn: potentialReturn,
+          expectedProfit: expectedProfit,
+          expectedRoi: totalStake > 0 ? expectedProfit / totalStake : 0,
+          geoGrowth: Math.expm1(geometry),
+          budget: budget,
+          remaining: remaining
+        };
+      }
+
+      function simulatePlan(plan) {
+        if (!plan.bets.length) return null;
+        var runs = 8000;
+        var finals = [];
+        for (var i = 0; i < runs; i++) {
+          var final = plan.bankroll - plan.totalStake;
+          plan.bets.forEach(function (bet) {
+            if (Math.random() < bet.p) final += bet.stake * bet.odds;
+          });
+          finals.push(final);
+        }
+        finals.sort(function (a, b) { return a - b; });
+        var sum = finals.reduce(function (acc, value) { return acc + value; }, 0);
+        var profitCount = finals.filter(function (value) { return value > plan.bankroll; }).length;
+        var loss20Count = finals.filter(function (value) { return value < plan.bankroll * 0.8; }).length;
+        var ruin50Count = finals.filter(function (value) { return value < plan.bankroll * 0.5; }).length;
+        return {
+          runs: runs,
+          finals: finals,
+          mean: sum / runs,
+          median: finals[Math.floor(runs * 0.5)],
+          p5: finals[Math.floor(runs * 0.05)],
+          p95: finals[Math.floor(runs * 0.95)],
+          profitProb: profitCount / runs,
+          loss20Prob: loss20Count / runs,
+          ruin50Prob: ruin50Count / runs
+        };
+      }
+
+      function planKpi(label, value, sub) {
+        var box = document.createElement("div");
+        box.className = "plan-kpi";
+        var name = document.createElement("span");
+        name.textContent = label;
+        var strong = document.createElement("strong");
+        strong.textContent = value;
+        box.append(name, strong);
+        if (sub) {
+          var detail = document.createElement("span");
+          detail.style.marginTop = "2px";
+          detail.textContent = sub;
+          box.appendChild(detail);
+        }
+        plannerKpis.appendChild(box);
+      }
+
+      function planMessage(container, text) {
+        container.textContent = "";
+        var message = document.createElement("div");
+        message.className = "plan-empty";
+        message.textContent = text;
+        container.appendChild(message);
+      }
+
+      function money(value) {
+        var n = Number(value);
+        if (!Number.isFinite(n)) return "—";
+        return (n < 0 ? "-" : "") + "¥" + Math.abs(n).toFixed(2);
+      }
+
+      function renderPlanner() {
+        if (!plannerKpis || !betPanel || !simPanel) return;
+        plannerKpis.textContent = "";
+        betPanel.textContent = "";
+        simPanel.textContent = "";
+
+        var plan = planBets();
+        state.plan = plan;
+
+        if (!state.matches.length) {
+          planMessage(betPanel, "暂无可规划的比赛。");
+          planMessage(simPanel, "加载比赛后显示模拟结果。");
+          return;
+        }
+
+        if (!plan.bets.length) {
+          planKpi("建议下注", "0 注");
+          planKpi("总投入", "¥0.00", "0.0% 本金");
+          planKpi("现金保留", money(plan.bankroll));
+          planKpi("期望收益", "¥0.00", "ROI —");
+          planKpi("盈利概率", "—");
+          planMessage(betPanel,
+            "当前没有正 EV 方案。点每行的“情报”录入伤停 / 近况 / 动机 / 新闻，" +
+            "模型优势超过本档阈值后才会生成下注建议。");
+          planMessage(simPanel, "没有下注，暂不模拟。");
+          return;
+        }
+
+        var sim = simulatePlan(plan);
+        planKpi("建议下注", plan.bets.length + " 注");
+        planKpi("总投入", money(plan.totalStake), pct(plan.totalStake / plan.bankroll) + " 本金");
+        planKpi("现金保留", money(plan.bankroll - plan.totalStake));
+        planKpi("期望收益", (plan.expectedProfit >= 0 ? "+" : "") + money(plan.expectedProfit), "ROI " + signedPct(plan.expectedRoi));
+        planKpi("盈利概率", sim ? pct(sim.profitProb, 1) : "—");
+
+        var table = document.createElement("table");
+        table.className = "plan-table";
+        var thead = document.createElement("thead");
+        var headRow = document.createElement("tr");
+        ["比赛", "方向", "赔率", "模型概率", "市场概率", "Edge", "凯利(生效)", "金额"].forEach(function (label) {
+          var th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = label;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        plan.bets.forEach(function (bet) {
+          var row = document.createElement("tr");
+          row.appendChild(td((bet.match.home_team || "") + " vs " + (bet.match.away_team || "")));
+          row.appendChild(td(OUTCOME_LABEL[bet.key]));
+          row.appendChild(td(bet.odds.toFixed(2)));
+          row.appendChild(td(pct(bet.p)));
+          row.appendChild(td(pct(bet.match.probabilities && bet.match.probabilities[bet.key])));
+          row.appendChild(td(signedPct(bet.edge)));
+          row.appendChild(td(pct(bet.kelly * plan.cfg.fraction)));
+          row.appendChild(td(money(bet.stake), "stake"));
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        betPanel.appendChild(table);
+
+        var total = document.createElement("div");
+        total.className = "plan-total";
+        var left = document.createElement("span");
+        left.textContent = "总投入 " + money(plan.totalStake) + " · 全中回报 " + money(plan.potentialReturn) +
+          " · 单日上限 " + pct(plan.cfg.maxTotal) + " · 剩余额度 " + money(plan.remaining);
+        var right = document.createElement("span");
+        right.textContent = "几何期望 " + signedPct(plan.geoGrowth) + " / 轮";
+        total.append(left, right);
+        betPanel.appendChild(total);
+
+        var stats = document.createElement("div");
+        stats.className = "sim-stats";
+        [
+          ["盈利概率", sim ? pct(sim.profitProb, 1) : "—"],
+          ["亏损 > 20%", sim ? pct(sim.loss20Prob, 1) : "—"],
+          ["亏损 > 50%", sim ? pct(sim.ruin50Prob, 1) : "—"],
+          ["5% 分位", sim ? money(sim.p5) : "—"],
+          ["中位数", sim ? money(sim.median) : "—"],
+          ["95% 分位", sim ? money(sim.p95) : "—"]
+        ].forEach(function (pair) {
+          var box = document.createElement("div");
+          box.className = "sim-stat";
+          var label = document.createElement("span");
+          label.textContent = pair[0];
+          var value = document.createElement("strong");
+          value.textContent = pair[1];
+          box.append(label, value);
+          stats.appendChild(box);
+        });
+        simPanel.appendChild(stats);
+
+        if (sim) {
+          var min = sim.finals[0];
+          var max = sim.finals[sim.finals.length - 1];
+          var bins = 14;
+          var width = (max - min) / bins || 1;
+          var counts = new Array(bins).fill(0);
+          sim.finals.forEach(function (value) {
+            var index = Math.min(bins - 1, Math.max(0, Math.floor((value - min) / width)));
+            counts[index] += 1;
+          });
+          var maxCount = Math.max.apply(null, counts) || 1;
+          var hist = document.createElement("div");
+          hist.className = "hist";
+          counts.forEach(function (count, index) {
+            var bar = document.createElement("div");
+            bar.className = "hist-bar";
+            var center = min + (index + 0.5) * width;
+            if (center < plan.bankroll) bar.classList.add("is-loss");
+            bar.style.height = Math.max(2, (count / maxCount) * 100) + "%";
+            bar.title = money(min + index * width) + " ~ " + money(min + (index + 1) * width) +
+              "：" + count + " 次";
+            hist.appendChild(bar);
+          });
+          simPanel.appendChild(hist);
+          var labels = document.createElement("div");
+          labels.className = "hist-labels";
+          var low = document.createElement("span");
+          low.textContent = money(min);
+          var high = document.createElement("span");
+          high.textContent = money(max);
+          labels.append(low, high);
+          simPanel.appendChild(labels);
+        }
+
+        var note = document.createElement("p");
+        note.className = "planner-note";
+        note.style.marginTop = "10px";
+        note.textContent = "模拟 " + (sim ? sim.runs.toLocaleString("zh-CN") : 0) +
+          " 次；盈利概率与分位数来自模型概率，不代表真实胜率。";
+        simPanel.appendChild(note);
+      }
+
+      function normalizeMatches(data) {
+        var list = Array.isArray(data)
+          ? data
+          : (data && (data.matches || data.data || data.items));
+        if (!Array.isArray(list)) throw new Error("数据格式异常");
+        return list.filter(function (item) { return item && typeof item === "object"; });
+      }
+
+      function normalizeIndex(data) {
+        var list = Array.isArray(data) ? data : (data && data.dates);
+        if (!Array.isArray(list)) return [];
+        return list.map(function (item) {
+          if (typeof item === "string") return { date: item };
+          if (item && typeof item === "object") return item;
+          return null;
+        }).filter(function (item) {
+          return item && isDateString(item.date);
+        });
+      }
+
+      function normalizeAutoSignals(data) {
+        if (!data || typeof data !== "object") return {};
+        var source = data.matches || data.signals || {};
+        if (typeof source !== "object") return {};
+        var result = {};
+        Object.keys(source).forEach(function (key) {
+          var item = source[key];
+          if (item && typeof item === "object" && (item.home || item.away)) {
+            result[String(key)] = item;
+          }
+        });
+        return result;
+      }
+
+      function embeddedDates() {
+        if (!window.__EMBEDDED__) return [];
+        return normalizeIndex(window.__EMBEDDED__["data/history/index.json"])
+          .map(function (entry) { return entry.date; });
+      }
+
+      function fetchJson(url, options) {
+        if (window.__EMBEDDED__) {
+          if (Object.prototype.hasOwnProperty.call(window.__EMBEDDED__, url)) {
+            return Promise.resolve(JSON.parse(JSON.stringify(window.__EMBEDDED__[url])));
+          }
+          var missing = new Error("HTTP 404");
+          missing.status = 404;
+          return Promise.reject(missing);
+        }
+        return fetch(url, options).then(function (response) {
+          if (!response.ok) {
+            var error = new Error("HTTP " + response.status);
+            error.status = response.status;
+            throw error;
+          }
+          return response.json().catch(function () {
+            throw new Error("数据格式异常");
+          });
+        });
+      }
+
+      function showState(options) {
+        panel.textContent = "";
+        var wrap = document.createElement("div");
+        wrap.className = "state";
+
+        var icon = document.createElement("span");
+        icon.className = "state-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = options.icon || "📭";
+        wrap.appendChild(icon);
+
+        var title = document.createElement("div");
+        title.className = "state-title";
+        title.textContent = options.title || "暂无数据";
+        wrap.appendChild(title);
+
+        if (options.detail) {
+          var detail = document.createElement("div");
+          detail.className = "state-detail";
+          detail.textContent = options.detail;
+          wrap.appendChild(detail);
+        }
+
+        if (options.action) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "btn";
+          button.textContent = options.action;
+          button.addEventListener("click", options.onAction || function () {});
+          wrap.appendChild(button);
+        }
+
+        panel.appendChild(wrap);
+      }
+
+      function showLoading(dateStr) {
+        showState({
+          icon: "⏳",
+          title: "正在读取 " + dateStr + " 的数据…"
+        });
+        resultHint.textContent = "";
+        dataStamp.textContent = "数据加载中…";
+      }
+
+      function showError(error) {
+        dataStamp.textContent = "数据日期 " + state.date + " · 未加载";
+        resultHint.textContent = "";
+        renderPlanner();
+        if (state.date > todayStr) {
+          showState({
+            icon: "🗓️",
+            title: "该日期尚未到来",
+            detail: "请选择今天或更早的日期。",
+            action: "回到今天",
+            onAction: function () { go(todayStr, true); }
+          });
+          return;
+        }
+        if (error && error.status === 404) {
+          showState({
+            icon: "📭",
+            title: "当天没有比赛或数据未生成",
+            detail: "若为今天，请等待定时任务更新；历史日期可能没有比赛。",
+            action: "重新加载",
+            onAction: function () { loadDate(state.date); }
+          });
+          return;
+        }
+        if (error && /格式/.test(error.message)) {
+          showState({
+            icon: "⚠️",
+            title: "数据格式异常",
+            detail: "JSON 文件无法解析，请检查导出结果。",
+            action: "重新加载",
+            onAction: function () { loadDate(state.date); }
+          });
+          return;
+        }
+        showState({
+          icon: "📡",
+          title: "加载失败",
+          detail: "请检查网络后重试。",
+          action: "重新加载",
+          onAction: function () { loadDate(state.date); }
+        });
+      }
+
+      function loadDate(dateStr, options) {
+        options = options || {};
+        var mySeq = ++loadSeq;
+        if (loadController) loadController.abort();
+
+        state.date = dateStr;
+        datePicker.value = dateStr;
+        syncChips();
+
+        if (dateStr > todayStr) {
+          state.matches = [];
+          state.meta = null;
+          updateKpis();
+          showError(null);
+          return;
+        }
+
+        loadController = new AbortController();
+        var signal = loadController.signal;
+
+        if (!options.silent) showLoading(dateStr);
+
+        var wantLive = dateStr === todayStr && !window.__EMBEDDED__;
+        state.liveError = null;
+        state.dataSource = "static";
+
+        var livePromise = wantLive
+          ? withTimeout(fetchLive(dateStr, signal).then(function (rows) {
+              return { ok: true, rows: rows };
+            }).catch(function (error) {
+              return { ok: false, error: error };
+            }), 6000)
+          : Promise.resolve({ ok: false });
+
+        var staticPromise = fetchJson(dataUrlFor(dateStr), {
+          signal: signal,
+          cache: cacheMode(dateStr)
+        }).then(function (data) {
+          return { ok: true, data: data };
+        }).catch(function (error) {
+          return { ok: false, error: error };
+        });
+
+        Promise.all([
+          livePromise,
+          staticPromise,
+          fetchJson(freshUrl("data/meta.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
+        ]).then(function (results) {
+          if (mySeq !== loadSeq) return;
+          if (results[0].error && results[0].error.name === "AbortError") return;
+          if (results[1].error && results[1].error.name === "AbortError") return;
+
+          state.meta = results[2];
+          state.index = normalizeIndex(results[3]);
+          state.autoMeta = dateStr === todayStr ? results[4] : null;
+          state.autoSignals = dateStr === todayStr ? normalizeAutoSignals(results[4]) : {};
+          state.liveError = results[0].ok ? null : (results[0].error || null);
+
+          if (results[0].ok && results[0].rows.length) {
+            state.matches = results[0].rows;
+            state.dataSource = "live";
+            state.liveAt = new Date();
+          } else if (results[1].ok) {
+            state.matches = normalizeMatches(results[1].data);
+            state.dataSource = "static";
+            state.liveAt = null;
+          } else {
+            state.matches = [];
+            state.liveAt = null;
+            updateKpis();
+            showError(results[1].error || results[0].error);
+            return;
+          }
+          render();
+        }).catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          if (mySeq !== loadSeq) return;
+          state.matches = [];
+          state.meta = null;
+          state.dataSource = "static";
+          state.liveAt = null;
+          updateKpis();
+          showError(error);
+        });
+      }
+
+      function go(dateStr, push) {
+        if (!isDateString(dateStr)) dateStr = todayStr;
+        if (push && dateStr !== state.date) {
+          // file:// 下部分浏览器禁止 pushState，离线版降级为直接切换。
+          try {
+            history.pushState({ date: dateStr }, "", "?date=" + dateStr);
+          } catch (err) {
+            /* ignore */
+          }
+        }
+        loadDate(dateStr);
+      }
+
+      function dateFromUrl() {
+        var value = new URLSearchParams(location.search).get("date");
+        return isDateString(value) ? value : todayStr;
+      }
+
+      function syncChips() {
+        var dates = state.index.map(function (entry) { return entry.date; }).filter(isDateString);
+        if (dates.indexOf(todayStr) === -1 && !window.__EMBEDDED__) dates.unshift(todayStr);
+        if (dates.indexOf(state.date) === -1) dates.push(state.date);
+        dates = dates.slice(0, 7);
+
+        dateChips.textContent = "";
+        dates.forEach(function (value) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "chip";
+          button.textContent = value === todayStr ? "今天" : value.slice(5);
+          button.title = value;
+          button.setAttribute("aria-current", value === state.date ? "true" : "false");
+          button.addEventListener("click", function () { go(value, true); });
+          dateChips.appendChild(button);
+        });
+      }
+
+      function sortValue(match, key) {
+        if (key === "match_id") return String(match.match_id || "");
+        if (key === "home" || key === "draw" || key === "away") {
+          var value = Number(match.probabilities && match.probabilities[key]);
+          return Number.isFinite(value) ? value : -Infinity;
+        }
+        if (key === "payout") {
+          var payout = payoutOf(match);
+          return payout === null ? -Infinity : payout;
+        }
+        return 0;
+      }
+
+      function sortedMatches(list) {
+        var key = state.sort.key;
+        var dir = state.sort.dir;
+        return list.slice().sort(function (a, b) {
+          var av = sortValue(a, key);
+          var bv = sortValue(b, key);
+          if (typeof av === "string" || typeof bv === "string") {
+            return String(av).localeCompare(String(bv), "zh-CN", { numeric: true }) * dir;
+          }
+          if (av === bv) {
+            return String(a.match_id || "").localeCompare(String(b.match_id || ""), "zh-CN", { numeric: true });
+          }
+          return (av - bv) * dir;
+        });
+      }
+
+      function visibleMatches() {
+        var query = state.query;
+        var list = state.matches.filter(function (match) {
+          if (state.onlyPositive) {
+            var model = modelBest(match);
+            if (!model || model.ev <= 0) return false;
+          }
+          if (!query) return true;
+          return [match.match_id, match.home_team, match.away_team].some(function (value) {
+            return String(value === null || value === undefined ? "" : value).toLowerCase().indexOf(query) !== -1;
+          });
+        });
+        return sortedMatches(list);
+      }
+
+      function toggleSort(key) {
+        if (state.sort.key === key) {
+          state.sort.dir = -state.sort.dir;
+        } else {
+          state.sort = { key: key, dir: key === "match_id" ? 1 : -1 };
+        }
+        render();
+      }
+
+      function render() {
+        syncChips();
+        updateKpis();
+        updateStamp();
+        renderPlanner();
+
+        var rows = visibleMatches();
+        var hint = state.matches.length
+          ? "共 " + state.matches.length + " 场 · 显示 " + rows.length + " 场" +
+            (state.onlyPositive ? " · 仅看正 EV" : "")
+          : "";
+        if (state.dataSource === "live") {
+          hint += " · 实时";
+        } else if (state.liveError) {
+          hint += currentMarketSource() === "espn"
+            ? " · 实时竞彩不可用，使用 ESPN 备用赔率"
+            : " · 实时接口不可用，展示静态快照";
+        }
+        if (state.autoMeta && state.autoMeta.generated_at) {
+          hint += " · 自动情报 " + formatStamp(state.autoMeta.generated_at);
+        }
+        resultHint.textContent = hint;
+
+        if (!state.matches.length) {
+          showState({ icon: "📭", title: "该日期没有比赛数据", detail: "请选择其他日期，或等待定时任务更新。" });
+          return;
+        }
+
+        if (!rows.length) {
+          showState({
+            icon: "🔍",
+            title: state.onlyPositive ? "当前没有模型正 EV 场次" : "没有匹配的比赛",
+            detail: state.onlyPositive
+              ? "先点每行的“情报”录入伤停 / 近况 / 动机 / 新闻；模型优势出现后才会列出。"
+              : "试试更换关键词或清空搜索。",
+            action: state.onlyPositive ? "取消筛选" : "清空搜索",
+            onAction: function () {
+              if (state.onlyPositive) {
+                state.onlyPositive = false;
+                onlyPositive.checked = false;
+              }
+              state.query = "";
+              searchInput.value = "";
+              render();
+            }
+          });
+          return;
+        }
+
+        panel.textContent = "";
+        panel.appendChild(buildTable(rows));
+        panel.appendChild(buildCards(rows));
+      }
+
+      function updateKpis() {
+        var matches = state.matches;
+        kpiCount.textContent = matches.length ? String(matches.length) : "–";
+
+        var payouts = matches.map(payoutOf).filter(function (value) { return value !== null; });
+        var avgPayout = average(payouts);
+        kpiPayout.textContent = avgPayout === null ? "–" : pct(avgPayout);
+
+        var overrounds = matches.map(overroundOf).filter(function (value) { return value !== null; });
+        var avgOverround = average(overrounds);
+        kpiOverround.textContent = avgOverround === null ? "–" : pct(avgOverround);
+
+        var positive = matches.filter(function (match) {
+          var model = modelBest(match);
+          return model && model.ev > 0;
+        }).length;
+        kpiPositive.textContent = matches.length ? String(positive) : "–";
+      }
+
+      function updateStamp() {
+        if (state.dataSource === "live" && state.liveAt) {
+          dataStamp.textContent = "实时数据 · 浏览器直连竞彩 · 更新于 " +
+            timeString(state.liveAt) + "（北京时间）";
+          return;
+        }
+
+        var entry = state.index.filter(function (item) { return item.date === state.date; })[0];
+        var iso = null;
+        if (state.date === todayStr && state.meta && state.meta.generated_at) {
+          iso = state.meta.generated_at;
+        } else if (entry && entry.generated_at) {
+          iso = entry.generated_at;
+        }
+
+        if (iso) {
+          dataStamp.textContent = "数据生成于 " + formatStamp(iso) + "（北京时间）";
+        } else if (state.matches.length) {
+          dataStamp.textContent = "数据日期 " + state.date + "（生成时间未知）";
+        } else {
+          dataStamp.textContent = "数据日期 " + state.date;
+        }
+        if (state.liveError && state.date === todayStr) {
+          dataStamp.textContent += currentMarketSource() === "espn"
+            ? " · 实时竞彩不可用，展示 ESPN 备用快照"
+            : " · 实时接口不可用，展示静态快照";
+        }
+      }
+
+      function td(text, className) {
+        var cell = document.createElement("td");
+        if (className) cell.className = className;
+        cell.textContent = text;
+        return cell;
+      }
+
+      function buildTable(rows) {
+        var columns = [
+          { key: "match_id", label: "比赛 ID", sortable: true },
+          { key: "match", label: "对阵", sortable: false },
+          { key: "home", label: "主胜概率", sortable: true },
+          { key: "draw", label: "平局概率", sortable: true },
+          { key: "away", label: "客胜概率", sortable: true },
+          { key: "model", label: "模型优势", sortable: false },
+          { key: "payout", label: "返还率", sortable: true },
+          { key: "action", label: "操作", sortable: false }
+        ];
+
+        var wrap = document.createElement("div");
+        wrap.className = "table-wrap";
+
+        var table = document.createElement("table");
+        var caption = document.createElement("caption");
+        caption.className = "sr-only";
+        caption.textContent = state.date + " 比赛赔率、去水概率、模型优势与市场返还率";
+        table.appendChild(caption);
+
+        var thead = document.createElement("thead");
+        var headRow = document.createElement("tr");
+        columns.forEach(function (column) {
+          var th = document.createElement("th");
+          th.scope = "col";
+          var active = state.sort.key === column.key;
+          if (active) {
+            th.setAttribute("aria-sort", state.sort.dir > 0 ? "ascending" : "descending");
+          }
+
+          if (column.sortable) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "sort-btn";
+            button.textContent = column.label;
+            if (active) {
+              var arrow = document.createElement("span");
+              arrow.className = "sort-arrow";
+              arrow.setAttribute("aria-hidden", "true");
+              arrow.textContent = state.sort.dir > 0 ? "▲" : "▼";
+              button.appendChild(arrow);
+            }
+            button.addEventListener("click", function () { toggleSort(column.key); });
+            th.appendChild(button);
+          } else {
+            th.textContent = column.label;
+          }
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        var tbody = document.createElement("tbody");
+        rows.forEach(function (match) {
+          var row = document.createElement("tr");
+
+          var idCell = td(match.match_id || "—", "match-id");
+          if (hasSignals(match)) {
+            var dot = document.createElement("span");
+            dot.className = "signal-dot";
+            dot.title = "已录入情报信号";
+            idCell.appendChild(dot);
+          }
+          row.appendChild(idCell);
+
+          var matchCell = document.createElement("td");
+          matchCell.className = "match-cell";
+          var home = document.createElement("span");
+          home.className = "team";
+          home.textContent = match.home_team || "—";
+          var vs = document.createElement("span");
+          vs.className = "vs";
+          vs.textContent = "vs";
+          var away = document.createElement("span");
+          away.className = "team";
+          away.textContent = match.away_team || "—";
+          matchCell.append(home, vs, away);
+          row.appendChild(matchCell);
+
+          OUTCOME_KEYS.forEach(function (key) {
+            row.appendChild(td(pct(match.probabilities && match.probabilities[key])));
+          });
+
+          var edgeText = modelEdgeText(match);
+          var modelCell = document.createElement("td");
+          if (edgeText) {
+            var modelPill = document.createElement("span");
+            modelPill.className = "pill model-pill";
+            modelPill.textContent = edgeText;
+            modelCell.appendChild(modelPill);
+          } else {
+            modelCell.className = "muted";
+            modelCell.textContent = "—";
+          }
+          row.appendChild(modelCell);
+
+          row.appendChild(td(pct(payoutOf(match)), "payout"));
+
+          var actionCell = document.createElement("td");
+          var actions = document.createElement("div");
+          actions.className = "action-cell";
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "ai-btn";
+          button.textContent = "详情";
+          button.addEventListener("click", function () { openModal(match); });
+          var sigButton = document.createElement("button");
+          sigButton.type = "button";
+          sigButton.className = "sig-btn";
+          sigButton.textContent = "情报";
+          sigButton.addEventListener("click", function () { openSignal(match); });
+          actions.append(button, sigButton);
+          actionCell.appendChild(actions);
+          row.appendChild(actionCell);
+
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        return wrap;
+      }
+
+      function buildCards(rows) {
+        var cards = document.createElement("div");
+        cards.className = "cards";
+
+        rows.forEach(function (match) {
+          var card = document.createElement("article");
+          card.className = "match-card";
+
+          var top = document.createElement("div");
+          top.className = "card-top";
+          var id = document.createElement("span");
+          id.className = "match-id";
+          id.textContent = match.match_id || "—";
+          var payout = document.createElement("span");
+          payout.className = "pill pill--flat";
+          payout.textContent = "返还率 " + pct(payoutOf(match));
+          top.append(id, payout);
+          card.appendChild(top);
+
+          var teams = document.createElement("div");
+          teams.className = "card-teams";
+          var home = document.createElement("span");
+          home.textContent = match.home_team || "—";
+          var vs = document.createElement("span");
+          vs.className = "vs";
+          vs.textContent = "vs";
+          var away = document.createElement("span");
+          away.textContent = match.away_team || "—";
+          teams.append(home, vs, away);
+          card.appendChild(teams);
+
+          var probs = document.createElement("div");
+          probs.className = "card-probs";
+          OUTCOME_KEYS.forEach(function (key) {
+            var box = document.createElement("div");
+            box.className = "card-prob";
+            var label = document.createElement("span");
+            label.textContent = OUTCOME_LABEL[key];
+            var value = document.createElement("strong");
+            value.textContent = pct(match.probabilities && match.probabilities[key]);
+            box.append(label, value);
+            probs.appendChild(box);
+          });
+          card.appendChild(probs);
+
+          var foot = document.createElement("div");
+          foot.className = "card-foot";
+          var edgeText = modelEdgeText(match);
+          var edgePill = document.createElement("span");
+          edgePill.className = "pill " + (edgeText ? "model-pill" : "pill--flat");
+          edgePill.textContent = edgeText ? "模型 " + edgeText : "无模型优势";
+          var leftPills = document.createElement("div");
+          leftPills.style.display = "flex";
+          leftPills.style.gap = "6px";
+          leftPills.style.flexWrap = "wrap";
+          leftPills.appendChild(edgePill);
+
+          var actions = document.createElement("div");
+          actions.className = "action-cell";
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "ai-btn";
+          button.textContent = "详情";
+          button.addEventListener("click", function () { openModal(match); });
+          var sigButton = document.createElement("button");
+          sigButton.type = "button";
+          sigButton.className = "sig-btn";
+          sigButton.textContent = "情报";
+          sigButton.addEventListener("click", function () { openSignal(match); });
+          actions.append(button, sigButton);
+          foot.append(leftPills, actions);
+          card.appendChild(foot);
+
+          cards.appendChild(card);
+        });
+
+        return cards;
+      }
+
+      function addDetailSection(title, rows) {
+        var section = document.createElement("section");
+        section.className = "detail-section";
+        var heading = document.createElement("h3");
+        heading.textContent = title;
+        section.appendChild(heading);
+
+        var list = document.createElement("dl");
+        list.className = "kv";
+        rows.forEach(function (pair) {
+          var item = document.createElement("div");
+          var term = document.createElement("dt");
+          term.textContent = pair[0];
+          var value = document.createElement("dd");
+          value.textContent = pair[1];
+          item.append(term, value);
+          list.appendChild(item);
+        });
+        section.appendChild(list);
+        modalBody.appendChild(section);
+      }
+
+      function openModal(match) {
+        if (!match) return;
+
+        modalTitle.textContent = "分析详情 · " +
+          (match.home_team || "-") + " vs " + (match.away_team || "-");
+
+        var narrativeText = match.narrative && String(match.narrative).trim()
+          ? String(match.narrative)
+          : "暂无分析";
+        var isLive = match.narrative_source === "live";
+        var isAi = match.narrative_source === "deepseek";
+        modalBadge.textContent = isLive ? "实时数据" : (isAi ? "AI 生成" : "自动文案");
+        modalBadge.className = "modal-badge" +
+          (isLive ? " is-live" : (isAi ? " is-ai" : ""));
+
+        modalBody.textContent = "";
+
+        addDetailSection("概率（去水后）", [
+          ["主胜", pct(match.probabilities && match.probabilities.home)],
+          ["平局", pct(match.probabilities && match.probabilities.draw)],
+          ["客胜", pct(match.probabilities && match.probabilities.away)]
+        ]);
+
+        var model = modelProbabilities(match);
+        var market = match.probabilities || {};
+        addDetailSection("模型概率（含情报）", [
+          ["主胜", pct(model.home)],
+          ["平局", pct(model.draw)],
+          ["客胜", pct(model.away)]
+        ]);
+        addDetailSection("模型 Edge", [
+          ["主胜", signedPct(model.home - (Number(market.home) || 0))],
+          ["平局", signedPct(model.draw - (Number(market.draw) || 0))],
+          ["客胜", signedPct(model.away - (Number(market.away) || 0))]
+        ]);
+
+        var sig = signalOf(match);
+        addDetailSection("情报信号", [
+          ["主队伤停", injuryLabel(sig.home.injury)],
+          ["客队伤停", injuryLabel(sig.away.injury)],
+          ["主队近况", formLabel(sig.home.form)],
+          ["客队近况", formLabel(sig.away.form)],
+          ["主队动机", motivationLabel(sig.home.motivation)],
+          ["客队动机", motivationLabel(sig.away.motivation)],
+          ["主队新闻", newsLabel(sig.home.news)],
+          ["客队新闻", newsLabel(sig.away.news)],
+          ["来源", sig.manual ? "手动覆盖" : (sig.auto ? "自动（API-Football + ESPN）" : "手动/未设置")]
+        ]);
+
+        var planBet = state.plan && state.plan.bets.filter(function (bet) {
+          return bet.match.match_id === match.match_id;
+        })[0];
+        if (planBet) {
+          addDetailSection("资金规划", [
+            ["建议方向", OUTCOME_LABEL[planBet.key]],
+            ["建议金额", money(planBet.stake)],
+            ["占本金", pct(planBet.stake / state.plan.bankroll)],
+            ["模型 EV", signedPct(planBet.ev)]
+          ]);
+        } else {
+          addDetailSection("资金规划", [["建议", "暂无正 EV，建议观望"]]);
+        }
+
+        var odds = match.market_odds || {};
+        var marketSourceLabel = match.market_source === "espn"
+          ? "ESPN（备用）"
+          : (match.market_source === "local_csv" ? "本地 CSV" : "竞彩官网");
+        addDetailSection("市场", [
+          ["返还率", pct(payoutOf(match))],
+          ["水位", pct(overroundOf(match))],
+          ["竞彩赔率", (odds.home || "—") + " / " + (odds.draw || "—") + " / " + (odds.away || "—")],
+          ["赔率来源", marketSourceLabel]
+        ]);
+
+        addDetailSection("方向 EV", OUTCOME_KEYS.map(function (key) {
+          return [OUTCOME_LABEL[key], signedPct(match.ev && match.ev[key])];
+        }));
+
+        addDetailSection("凯利建议仓位", OUTCOME_KEYS.map(function (key) {
+          var stake = kellyOf(match, key);
+          return [OUTCOME_LABEL[key], stake > 0 ? pct(stake) : "—（无正 EV）"];
+        }));
+
+        if (Array.isArray(match.risk_flags) && match.risk_flags.length) {
+          addDetailSection("风险提示", [["提示", match.risk_flags.join("；")]]);
+        }
+
+        var section = document.createElement("section");
+        section.className = "detail-section";
+        var heading = document.createElement("h3");
+        heading.textContent = "文字解读";
+        var narrative = document.createElement("p");
+        narrative.className = "narrative";
+        narrative.textContent = narrativeText;
+        section.append(heading, narrative);
+        modalBody.appendChild(section);
+
+        var note = document.createElement("p");
+        note.className = "modal-note";
+        note.textContent = match.narrative_source === "live"
+          ? "实时赔率由浏览器直连竞彩官网获取；同源赔率去水后三项 EV 恒等于市场返还率 − 1，仅反映水位，不代表模型优势。"
+          : "同源赔率乘法去水后，三项 EV 恒等于市场返还率 − 1，仅反映庄家水位，不代表模型优势；仓位建议在无正 EV 时为空。";
+        modalBody.appendChild(note);
+
+        lastFocus = document.activeElement;
+        modalOverlay.classList.add("open");
+        syncBodyLock();
+        modalClose.focus();
+      }
+
+      function syncBodyLock() {
+        if (modalOverlay.classList.contains("open") || signalOverlay.classList.contains("open")) {
+          document.body.classList.add("modal-open");
+        } else {
+          document.body.classList.remove("modal-open");
+        }
+      }
+
+      function closeModal() {
+        if (!modalOverlay.classList.contains("open")) return;
+        modalOverlay.classList.remove("open");
+        syncBodyLock();
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      function selectOption(value, label, selected) {
+        var option = document.createElement("option");
+        option.value = String(value);
+        option.textContent = label;
+        option.selected = String(value) === String(selected);
+        return option;
+      }
+
+      function addSignalField(card, side, field, label, options, current) {
+        var row = document.createElement("div");
+        row.className = "signal-field";
+        var caption = document.createElement("label");
+        var selectId = "sig-" + side + "-" + field;
+        caption.htmlFor = selectId;
+        caption.textContent = label;
+        var select = document.createElement("select");
+        select.id = selectId;
+        options.forEach(function (pair) {
+          select.appendChild(selectOption(pair[0], pair[1], current));
+        });
+        row.append(caption, select);
+        card.appendChild(row);
+      }
+
+      function openSignal(match) {
+        if (!match) return;
+        currentSignalMatch = match;
+        var sig = signalOf(match);
+        var adjusted = sig.manual;
+        var isAuto = sig.auto && !sig.manual;
+
+        signalTitle.textContent = "情报信号 · " +
+          (match.home_team || "-") + " vs " + (match.away_team || "-");
+        signalBadge.textContent = adjusted ? "已调整" : (isAuto ? "自动" : "未调整");
+        signalBadge.className = "modal-badge" + ((adjusted || isAuto) ? " is-live" : "");
+        signalBody.textContent = "";
+
+        var grid = document.createElement("div");
+        grid.className = "signal-grid";
+
+        var teams = [
+          { side: "home", title: "主队 · " + (match.home_team || "-"), signal: sig.home },
+          { side: "away", title: "客队 · " + (match.away_team || "-"), signal: sig.away }
+        ];
+
+        teams.forEach(function (team) {
+          var card = document.createElement("div");
+          card.className = "signal-team";
+          var heading = document.createElement("h3");
+          heading.textContent = team.title;
+          card.appendChild(heading);
+
+          addSignalField(card, team.side, "injury", "伤停", [
+            [0, "无 / 完整"], [1, "轻微 / 轮换"], [2, "核心缺阵"], [3, "多名核心缺阵"]
+          ], team.signal.injury);
+          addSignalField(card, team.side, "form", "近况", [
+            [-2, "很差"], [-1, "偏弱"], [0, "正常"], [1, "较好"], [2, "火热"]
+          ], team.signal.form);
+          addSignalField(card, team.side, "motivation", "动机", [
+            [-1, "低（轮换 / 已出线）"], [0, "正常"], [1, "高（必须赢）"]
+          ], team.signal.motivation);
+          addSignalField(card, team.side, "news", "新闻", [
+            [-1, "负面"], [0, "中性"], [1, "正面"]
+          ], team.signal.news);
+
+          grid.appendChild(card);
+        });
+
+        signalBody.appendChild(grid);
+        var hint = document.createElement("p");
+        hint.className = "signal-hint";
+        hint.textContent = (isAuto ? "当前为自动情报（API-Football 伤停/近况 + ESPN 新闻），保存后会覆盖为手动。" : "") +
+          "伤停/新闻为人工录入或自动生成；权重透明：伤停 轻微 5% / 核心 12% / 多名 20%；" +
+          "近况每级 5%；动机 6%；新闻 4%。信号只调整本地模型概率，不改变竞彩赔率；" +
+          "权重尚未用历史数据校准。";
+        signalBody.appendChild(hint);
+
+        lastFocus = document.activeElement;
+        signalOverlay.classList.add("open");
+        syncBodyLock();
+        var first = document.getElementById("sig-home-injury");
+        if (first) first.focus();
+      }
+
+      function closeSignal() {
+        if (!signalOverlay.classList.contains("open")) return;
+        signalOverlay.classList.remove("open");
+        currentSignalMatch = null;
+        syncBodyLock();
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+
+      function readSignalForm() {
+        var fields = ["injury", "form", "motivation", "news"];
+        var result = { home: {}, away: {} };
+        ["home", "away"].forEach(function (side) {
+          fields.forEach(function (field) {
+            var select = document.getElementById("sig-" + side + "-" + field);
+            result[side][field] = select ? Number(select.value) || 0 : 0;
+          });
+        });
+        return result;
+      }
+
+      function applySignal() {
+        if (!currentSignalMatch) return;
+        var sig = readSignalForm();
+        var neutral = ["home", "away"].every(function (side) {
+          return ["injury", "form", "motivation", "news"].every(function (field) {
+            return sig[side][field] === 0;
+          });
+        });
+        if (neutral) {
+          delete state.signals[currentSignalMatch.match_id];
+        } else {
+          state.signals[currentSignalMatch.match_id] = sig;
+        }
+        savePrefs();
+        closeSignal();
+        render();
+      }
+
+      function resetSignal() {
+        ["home", "away"].forEach(function (side) {
+          ["injury", "form", "motivation", "news"].forEach(function (field) {
+            var select = document.getElementById("sig-" + side + "-" + field);
+            if (select) select.value = "0";
+          });
+        });
+        signalBadge.textContent = "已重置";
+        signalBadge.className = "modal-badge";
+      }
+
+      function trapFocus(event) {
+        if (event.key !== "Tab") return;
+        var overlay = modalOverlay.classList.contains("open")
+          ? modalOverlay
+          : (signalOverlay.classList.contains("open") ? signalOverlay : null);
+        if (!overlay) return;
+        var dialog = overlay === modalOverlay ? modal : signalModal;
+        var nodes = dialog.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!nodes.length) return;
+        var first = nodes[0];
+        var last = nodes[nodes.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      modalClose.addEventListener("click", closeModal);
+      modalOverlay.addEventListener("click", function (event) {
+        if (event.target === modalOverlay) closeModal();
+      });
+      signalClose.addEventListener("click", closeSignal);
+      signalOverlay.addEventListener("click", function (event) {
+        if (event.target === signalOverlay) closeSignal();
+      });
+      signalApply.addEventListener("click", applySignal);
+      signalReset.addEventListener("click", resetSignal);
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          closeModal();
+          closeSignal();
+        }
+        trapFocus(event);
       });
 
-      html += "</tbody></table></div>";
-      panel.innerHTML = html;
-
-      var buttons = panel.querySelectorAll(".ai-btn");
-      buttons.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var idx = Number(btn.getAttribute("data-index"));
-          openModal(matches[idx]);
-        });
+      datePicker.addEventListener("change", function () {
+        if (datePicker.value) go(datePicker.value, true);
       });
-    }
 
-    function loadDate(dateStr) {
-      panel.innerHTML = '<div class="message">正在读取 ' + dateStr + ' 的数据…</div>';
-      fetch(dataUrlFor(dateStr), { cache: "no-store" })
-        .then(function (response) {
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          return response.json();
-        })
-        .then(function (data) { render(data, dateStr); })
-        .catch(function () {
-          showMessage("暂无该日期的数据，请等待定时任务更新");
-        });
-    }
+      bankrollInput.addEventListener("input", function () {
+        var value = Number(bankrollInput.value);
+        if (Number.isFinite(value) && value >= 100) {
+          state.bankroll = Math.min(100000000, Math.round(value));
+          savePrefs();
+          renderPlanner();
+        }
+      });
 
-    datePicker.addEventListener("change", function () {
-      if (datePicker.value) loadDate(datePicker.value);
-    });
+      riskSelect.addEventListener("change", function () {
+        if (RISK_PROFILES[riskSelect.value]) {
+          state.risk = riskSelect.value;
+          savePrefs();
+          renderPlanner();
+        }
+      });
 
-    loadDate(todayStr);
+      todayBtn.addEventListener("click", function () {
+        go(todayStr, true);
+      });
+
+      plannerBtn.addEventListener("click", function () {
+        var planner = document.getElementById("planner");
+        if (planner && planner.scrollIntoView) {
+          planner.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      searchInput.addEventListener("input", function () {
+        state.query = searchInput.value.trim().toLowerCase();
+        render();
+      });
+
+      onlyPositive.addEventListener("change", function () {
+        state.onlyPositive = onlyPositive.checked;
+        render();
+      });
+
+      window.addEventListener("popstate", function () {
+        loadDate(dateFromUrl());
+      });
+
+      var urlDate = new URLSearchParams(location.search).get("date");
+      var initialDate = isDateString(urlDate)
+        ? urlDate
+        : (embeddedDates()[0] || dateFromUrl());
+      datePicker.value = initialDate;
+      loadDate(initialDate);
+
+      // 当天数据每 5 分钟静默刷新（页面可见时）。离线单文件版是快照，不刷新。
+      setInterval(function () {
+        if (window.__EMBEDDED__) return;
+        if (state.date === todayStr && document.visibilityState === "visible" &&
+            !modalOverlay.classList.contains("open")) {
+          loadDate(todayStr, { silent: true });
+        }
+      }, 300000);
+    })();
   </script>
 </body>
 </html>

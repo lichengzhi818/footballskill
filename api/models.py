@@ -29,6 +29,18 @@ class AnalysisResponse(BaseModel):
     market_odds: OutcomeDict = Field(description="竞彩官方赔率，keys: home/draw/away")
     ev: OutcomeDict = Field(description="各方向预期回报，keys: home/draw/away")
     kelly_stake: OutcomeDict = Field(description="各方向 Kelly 建议仓位，keys: home/draw/away")
+    overround: float | None = Field(
+        default=None, description="庄家水位（Σ(1/o) − 1），乘法去水后三项 EV 恒为 −overround/(1+overround)"
+    )
+    payout_rate: float | None = Field(
+        default=None, description="市场返还率 1/Σ(1/o)，等于 1 + EV"
+    )
+    narrative_source: str | None = Field(
+        default=None, description="narrative 来源：auto（模板文案）或 deepseek"
+    )
+    market_source: str | None = Field(
+        default=None, description="赔率来源：sporttery / espn / local_csv"
+    )
     confidence: Literal["低", "中", "高"]
     key_factors: list[str]
     risk_flags: list[str]

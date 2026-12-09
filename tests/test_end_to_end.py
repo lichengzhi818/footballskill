@@ -4,9 +4,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +43,9 @@ def main() -> None:
             assert abs(m["kelly_stake"][k] - kelly_fraction(p, o)) < 5e-6, (
                 m["match_id"], k, "kelly"
             )
+        # 市场水位与返还率必须自洽：payout_rate = 1 + EV（同源赔率去水）
+        assert abs((1.0 + m["ev"]["home"]) - m["payout_rate"]) < 5e-6, m["match_id"]
+        assert abs((1.0 / (1.0 + m["overround"])) - m["payout_rate"]) < 5e-6, m["match_id"]
         MatchSummary(
             **{k: m[k] for k in (
                 "match_id", "home_team", "away_team",
@@ -71,9 +74,12 @@ def main() -> None:
         {"jsonrpc": "2.0", "id": 9, "method": "tools/call",
          "params": {"name": "get_match_analysis", "arguments": {}}},
         {"jsonrpc": "2.0", "id": 10, "method": "unknown/method"},
+        {"jsonrpc": "2.0", "id": 11, "method": "ping"},
+        {"jsonrpc": "2.0", "id": 12, "method": "initialize",
+         "params": {"protocolVersion": "1999-01-01", "capabilities": {}}},
     ]
     lines = [json.dumps(r, ensure_ascii=False) for r in reqs]
-    lines.append('{"jsonrpc":"2.0","id":11,"method":')  # malformed JSON
+    lines.append('{"jsonrpc":"2.0","id":13,"method":')  # malformed JSON
     p = subprocess.run(
         [sys.executable, str(SERVER)], input="\n".join(lines) + "\n",
         capture_output=True, text=True, encoding="utf-8",
@@ -81,8 +87,10 @@ def main() -> None:
     assert p.returncode == 0, p.stderr
     resps = [json.loads(line) for line in p.stdout.splitlines() if line.strip()]
     by_id = {r.get("id"): r for r in resps}
-    assert len(resps) == 11, len(resps)  # notification gets no reply
+    assert len(resps) == 13, len(resps)  # notification gets no reply
     assert by_id[1]["result"]["protocolVersion"] == "2025-06-18"
+    assert by_id[11]["result"] == {}  # ping must return an empty result
+    assert by_id[12]["result"]["protocolVersion"] == "2025-06-18"  # version fallback
     tools = by_id[2]["result"]["tools"]
     assert [t["name"] for t in tools] == ["get_today_matches", "get_match_analysis"]
     assert all("只读" in t["description"] and "不涉及资金" in t["description"] for t in tools)
@@ -93,11 +101,12 @@ def main() -> None:
         assert got["probabilities"] == m["probabilities"]
         assert "narrative" in got
         assert "DEEPSEEK_API_KEY" in got.get("narrative_warning", "")
-    for i in (7, 8, 9):
+    for i in (7, 9):
         assert by_id[i]["result"]["isError"] is True
+    assert by_id[8]["error"]["code"] == -32602  # unknown tool is a protocol error
     assert by_id[10]["error"]["code"] == -32601
     assert any(r.get("error", {}).get("code") == -32700 for r in resps if r.get("id") is None)
-    run("[3] MCP end-to-end OK: 12 requests / 11 responses / 0 crash")
+    run("[3] MCP end-to-end OK: 13 responses / 1 notification / 0 crash")
 
     batch = [
         {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
@@ -155,6 +164,7 @@ def main() -> None:
             patch.object(httpx, "post", return_value=FakeResponse()) as mock_post:
         enriched = mcp_server.get_match_analysis(data[0]["match_id"])
     assert enriched["narrative"] == "测试生成的三句分析。"
+    assert enriched["narrative_source"] == "deepseek"
     assert "narrative_warning" not in enriched
     body = mock_post.call_args.kwargs["json"]
     assert body["model"] == mcp_server.DEEPSEEK_MODEL
@@ -162,12 +172,16 @@ def main() -> None:
     assert '"probabilities"' in body["messages"][1]["content"]
     run("[8] DeepSeek mock OK: narrative replaced, model/prompt correct")
 
-    # export.py: today.json + history/YYYY-MM-DD.json backup with identical data.
+    # export.py: today.json + history/YYYY-MM-DD.json + meta.json + index.json.
+    # 用工作区内的临时目录（而不是系统 tempfile）：Windows 上 tempfile 会给目录
+    # 收紧 ACL，受限令牌下反而无法写入；工作区目录继承的权限更稳定。
     from datetime import date
     from engine.export import export as export_records
 
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
+    tmp = ROOT / f".tmp-e2e-{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
         exported = export_records(
             path=tmp / "today.json",
             history_dir=tmp / "history",
@@ -177,15 +191,31 @@ def main() -> None:
         backup_json = json.loads(
             (tmp / "history" / "2026-01-02.json").read_text(encoding="utf-8")
         )
+        meta = json.loads((tmp / "meta.json").read_text(encoding="utf-8"))
+        index = json.loads(
+            (tmp / "history" / "index.json").read_text(encoding="utf-8")
+        )
         assert exported == main_json == backup_json
         assert backup_json and all("narrative" in m for m in backup_json)
-    run("[9] export history backup OK: today.json == history/YYYY-MM-DD.json")
+        assert meta["match_count"] == len(exported)
+        assert meta["generated_at"].endswith("+08:00")
+        assert 0 < meta["avg_payout_rate"] < 1
+        assert index["dates"][0]["date"] == "2026-01-02"
+        assert index["dates"][0]["match_count"] == len(exported)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    run("[9] export history/meta/index OK")
 
-    # index.html: date picker, history fetch path, AI modal markers.
+    # index.html: 日期选择、历史路径、搜索/排序、详情弹窗、可访问性标记。
     html = (ROOT / "web" / "public" / "index.html").read_text(encoding="utf-8")
     for marker in (
         "datePicker", "data/history/", "ai-btn", "modalOverlay",
         "narrative", "暂无分析", "localDateString", "loadDate", "openModal",
+        "searchInput", "onlyPositive", "history/index.json", "aria-sort",
+        "trapFocus", "kpiPayout", "embedded-data", "embeddedDates",
+        "plannerKpis", "signalOverlay", "modelProbabilities", "planBets",
+        "signalApply", "bankrollInput", "plannerBtn", "autoSignals",
+        "signals.json",
     ):
         assert marker in html, marker
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
@@ -194,13 +224,14 @@ def main() -> None:
     try:
         node = subprocess.run(["node", "--check", str(js_file)],
                               capture_output=True, text=True)
-        if node.returncode == 0:
-            run("[10] index.html JS syntax OK (node --check)")
-        else:
-            run("[10] node unavailable, skipped JS syntax check")
+    except FileNotFoundError:
+        run("[10] node unavailable, skipped JS syntax check")
+    else:
+        assert node.returncode == 0, node.stderr
+        run("[10] index.html JS syntax OK (node --check)")
     finally:
         js_file.unlink(missing_ok=True)
-    run("[11] index.html date picker + AI modal markers OK")
+    run("[11] index.html filters/sort/modal/signals/planner markers OK")
 
     run("ALL TESTS PASSED")
 

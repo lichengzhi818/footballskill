@@ -1,0 +1,90 @@
+name: Auto intelligence signals
+
+on:
+  schedule:
+    # 每天北京时间 10:00 和 18:00 各更新一次伤停/近况/新闻
+    - cron: '0 2 * * *'
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  signals:
+    name: Fetch auto signals
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install 'httpx>=0.27,<1'
+
+      - name: Fetch signals
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python engine/fetch_signals.py
+
+      - name: Commit and push signals
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ ! -f web/public/data/signals.json ]; then
+            echo "signals.json not generated"
+            exit 1
+          fi
+          git add web/public/data/signals.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No signals change."
+          else
+            git commit -m "chore: update auto intelligence signals"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: signals
+    if: needs.signals.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload web/public artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/public
+
+      - name: Wait for artifact metadata
+        run: sleep 10
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

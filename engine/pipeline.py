@@ -2,20 +2,45 @@
 
 import argparse
 import csv
+import json
 import math
-from datetime import datetime
+import os
+import re
+import unicodedata
+from datetime import datetime, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_CSV = PROJECT_ROOT / "data" / "odds.csv"
 OUTPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
+ALIASES_JSON = PROJECT_ROOT / "data" / "team_aliases.json"
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
 
-# SportteryAPI (Johnserf-Seed/SportteryAPI) 使用的上游公开接口。
-# had = 胜平负，h/d/a 分别为主胜/平/客胜。
-SPORTTERY_URL = "https://webapi.sporttery.cn/gateway/jc/football/getMatchCalculatorV1.qry"
+# 备用数据源：ESPN 公开 scoreboard，无需 key，海外 GitHub runner 可访问。
+ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
+ESPN_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+}
+
+# 竞彩公开接口：优先 uniform（GitHub Actions 等海外出口更常可用），
+# 失败再回退 jc（旧接口，部分网络会返回 567）。had = 胜平负。
+SPORTTERY_ENDPOINTS = (
+    (
+        "uniform",
+        "https://webapi.sporttery.cn/gateway/uniform/football/getMatchCalculatorV1.qry",
+        {"channel": "tycp"},
+    ),
+    (
+        "jc",
+        "https://webapi.sporttery.cn/gateway/jc/football/getMatchCalculatorV1.qry",
+        {"poolCode": "had", "channel": "c"},
+    ),
+)
 SPORTTERY_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) "
@@ -24,6 +49,11 @@ SPORTTERY_HEADERS = {
     "Referer": "https://m.sporttery.cn/",
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "zh-CN,zh;q=0.9",
+}
+
+# 默认直连；需要走系统代理时设 SPORTTERY_TRUST_ENV=1。
+TRUST_ENV = os.environ.get("SPORTTERY_TRUST_ENV", "0").strip().lower() in {
+    "1", "true", "yes", "on"
 }
 
 
@@ -60,23 +90,8 @@ def _match_num_date(date: str) -> str:
         return value
 
 
-def fetch_sporttery_odds(date: str) -> list[dict]:
-    """用 httpx 拉取指定日期的竞彩足球胜平负(had)赔率。
-
-    返回可直接交给 process_rows 的 list[dict]；任何失败都抛异常，由 main 回退本地 CSV。
-    """
-    import httpx  # 延迟导入：未安装 httpx 时也能走本地 CSV 回退
-
-    target = _match_num_date(date)
-    response = httpx.get(
-        SPORTTERY_URL,
-        params={"poolCode": "had", "channel": "c"},
-        headers=SPORTTERY_HEADERS,
-        timeout=20.0,
-        follow_redirects=True,
-    )
-    response.raise_for_status()
-    payload = response.json()
+def _parse_sporttery_payload(payload: dict, target: str) -> list[dict]:
+    """把竞彩 calculator JSON 解析成统一下注行。"""
     if not payload.get("success"):
         raise RuntimeError(f"上游返回失败：{payload.get('errorMessage', '未知错误')}")
 
@@ -100,16 +115,206 @@ def fetch_sporttery_odds(date: str) -> list[dict]:
                 "home_win": home_win,
                 "draw": draw,
                 "away_win": away_win,
+                "source": "sporttery",
             })
     if not rows:
-        raise RuntimeError(f"{date}({target}) 没有可用的胜平负赔率")
+        raise RuntimeError(f"{target} 没有可用的胜平负赔率")
     return rows
+
+
+def _espn_dates(date: str) -> list[str]:
+    value = (date or "today").strip().lower()
+    if value == "today":
+        base = datetime.now().date()
+    elif len(value) == 6 and value.isdigit():
+        base = datetime.strptime("20" + value, "%Y%m%d").date()
+    else:
+        base = datetime.strptime(value, "%Y-%m-%d").date()
+    # 竞彩“今天”的比赛可能在北京时间次日凌晨，ESPN 用 UTC 日期，两个都查。
+    return [(base + timedelta(days=offset)).strftime("%Y%m%d") for offset in (0, 1)]
+
+
+def _load_aliases() -> dict:
+    if not ALIASES_JSON.is_file():
+        return {}
+    with open(ALIASES_JSON, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _alias_values(name: str, aliases: dict) -> list[str]:
+    value = aliases.get(name)
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list) and value:
+        return [str(item) for item in value]
+    return [name]
+
+
+def _norm_name(value: str) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = text.encode("ascii", "ignore").decode("ascii").lower()
+    text = text.replace("&", " and ")
+    text = re.sub(r"\b(fc|cf|afc|sc|ac|club|de|futbol|football|the)\b", " ", text)
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _similarity(left: str, right: str) -> float:
+    a, b = _norm_name(left), _norm_name(right)
+    if not a or not b:
+        return 0.0
+    ratio = SequenceMatcher(None, a, b).ratio()
+    if a in b or b in a:
+        ratio = max(ratio, 0.9)
+    return ratio
+
+
+def _american_to_decimal(value) -> float | None:
+    try:
+        ml = float(str(value).strip().replace("+", ""))
+    except (TypeError, ValueError):
+        return None
+    if ml == 0:
+        return None
+    if 0 < ml < 10:
+        return ml  # 已经是小数赔率
+    return 1 + ml / 100 if ml > 0 else 1 + 100 / abs(ml)
+
+
+def _extract_espn_odds(event: dict) -> dict | None:
+    competitions = event.get("competitions") or []
+    if not competitions:
+        return None
+    for item in competitions[0].get("odds") or []:
+        if not isinstance(item, dict):
+            continue
+        moneyline = item.get("moneyline") or {}
+        home = ((moneyline.get("home") or {}).get("close") or {}).get("odds")
+        away = ((moneyline.get("away") or {}).get("close") or {}).get("odds")
+        draw = ((moneyline.get("draw") or {}).get("close") or {}).get("odds")
+        if draw is None:
+            draw = (item.get("drawOdds") or {}).get("moneyLine")
+        home_dec = _american_to_decimal(home)
+        draw_dec = _american_to_decimal(draw)
+        away_dec = _american_to_decimal(away)
+        if all(value and value > 1 for value in (home_dec, draw_dec, away_dec)):
+            return {
+                "home_win": round(home_dec, 4),
+                "draw": round(draw_dec, 4),
+                "away_win": round(away_dec, 4),
+            }
+    return None
+
+
+def fetch_espn_odds(target_rows: list[dict], date: str) -> list[dict]:
+    """用 ESPN 公开 scoreboard 作为海外备用赔率源（无需 key）。"""
+    import httpx
+
+    aliases = _load_aliases()
+    events = []
+    seen = set()
+    for espn_date in _espn_dates(date):
+        try:
+            response = httpx.get(
+                ESPN_SCOREBOARD,
+                params={"dates": espn_date},
+                headers=ESPN_HEADERS,
+                timeout=40.0,
+                follow_redirects=True,
+                trust_env=TRUST_ENV,
+            )
+            response.raise_for_status()
+            batch = response.json().get("events") or []
+        except Exception as exc:
+            print(f"警告：ESPN {espn_date} 请求失败：{exc}")
+            continue
+        for event in batch:
+            event_id = event.get("id")
+            if event_id in seen:
+                continue
+            seen.add(event_id)
+            events.append(event)
+        print(f"ESPN {espn_date} 赛程：{len(batch)} 场")
+    if not events:
+        raise RuntimeError("ESPN 没有返回任何赛程")
+
+    output = []
+    for row in target_rows:
+        best = None
+        for event in events:
+            competitions = event.get("competitions") or []
+            if not competitions:
+                continue
+            competitors = competitions[0].get("competitors") or []
+            home_name = away_name = ""
+            for competitor in competitors:
+                name = (competitor.get("team") or {}).get("displayName", "")
+                if competitor.get("homeAway") == "home":
+                    home_name = name
+                elif competitor.get("homeAway") == "away":
+                    away_name = name
+            if not home_name or not away_name:
+                continue
+            home_score = max(
+                _similarity(alias, home_name)
+                for alias in _alias_values(row.get("home", ""), aliases)
+            )
+            away_score = max(
+                _similarity(alias, away_name)
+                for alias in _alias_values(row.get("away", ""), aliases)
+            )
+            score = home_score + away_score
+            if best is None or score > best[0]:
+                odds = _extract_espn_odds(event)
+                if odds:
+                    best = (score, event.get("name", ""), odds)
+        if best and best[0] >= 1.2:
+            output.append({
+                **row,
+                **best[2],
+                "source": "espn",
+            })
+            print(f"ESPN 匹配：{row.get('home')} vs {row.get('away')} -> {best[1]}")
+        else:
+            print(f"警告：ESPN 未匹配 {row.get('home')} vs {row.get('away')}（相似度 {best[0] if best else 0:.2f}）")
+    if not output:
+        raise RuntimeError("ESPN 没有匹配到可用赔率")
+    return output
+
+
+def fetch_sporttery_odds(date: str) -> list[dict]:
+    """用 httpx 拉取指定日期的竞彩足球胜平负(had)赔率。
+
+    依次尝试多个公开接口；全部失败才抛异常，由 main 回退本地 CSV。
+    """
+    import httpx  # 延迟导入：未安装 httpx 时也能走本地 CSV 回退
+
+    target = _match_num_date(date)
+    errors = []
+    for name, url, params in SPORTTERY_ENDPOINTS:
+        try:
+            response = httpx.get(
+                url,
+                params=params,
+                headers=SPORTTERY_HEADERS,
+                timeout=20.0,
+                follow_redirects=True,
+                trust_env=TRUST_ENV,
+            )
+            response.raise_for_status()
+            return _parse_sporttery_payload(response.json(), target)
+        except Exception as exc:
+            errors.append(f"{name}: {exc}")
+
+    raise RuntimeError(
+        f"{date}({target}) 所有竞彩接口均失败：" + "；".join(errors)
+    )
 
 
 def write_odds(path, rows):
     """把抓取结果写入 data/odds.csv（覆盖旧内容）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = ["match_id", "home", "away", "home_win", "draw", "away_win"]
+    fieldnames = ["match_id", "home", "away", "home_win", "draw", "away_win", "source"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -143,6 +348,7 @@ def process_rows(rows):
             "away_win": odds[2],
             **probs,
             "overround": overround,
+            "source": row.get("source", "local_csv"),
         })
     return results, skipped
 
@@ -154,7 +360,7 @@ def write_probabilities(path, results):
         "match_id", "home", "away",
         "home_win", "draw", "away_win",
         "home_win_prob", "draw_prob", "away_win_prob",
-        "overround",
+        "overround", "source",
     ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -165,18 +371,55 @@ def write_probabilities(path, results):
 def main():
     parser = argparse.ArgumentParser(description="赔率去水管道")
     parser.add_argument("--date", default="today", help="目标日期：today / YYYY-MM-DD / YYMMDD")
+    parser.add_argument(
+        "--source",
+        choices=("auto", "sporttery", "espn"),
+        default="auto",
+        help="auto=先 Sporttery 再 ESPN；sporttery=只直连；espn=强制备用源",
+    )
     args = parser.parse_args()
-    print(f"日期：{args.date}")
-    try:
-        fetched = fetch_sporttery_odds(args.date)
-        write_odds(INPUT_CSV, fetched)
-        rows = fetched
-        print(f"已从 Sporttery 拉取 {len(rows)} 场真实赔率，写入 {INPUT_CSV}")
-    except Exception as exc:
-        print(f"警告：拉取 Sporttery 赔率失败（{exc}），回退读取本地 {INPUT_CSV}")
+    print(f"日期：{args.date}；数据源：{args.source}")
+
+    rows = None
+    errors = []
+
+    if args.source in ("auto", "sporttery"):
+        try:
+            fetched = fetch_sporttery_odds(args.date)
+            write_odds(INPUT_CSV, fetched)
+            rows = fetched
+            print(f"已从 Sporttery 拉取 {len(rows)} 场真实赔率，写入 {INPUT_CSV}")
+        except Exception as exc:
+            errors.append(f"Sporttery: {exc}")
+            print(f"警告：Sporttery 直连失败：{exc}")
+
+    if rows is None and args.source in ("auto", "espn"):
+        try:
+            base_rows = read_odds(INPUT_CSV)
+            rows = fetch_espn_odds(base_rows, args.date)
+            write_odds(INPUT_CSV, rows)
+            print(
+                f"已使用 ESPN 备用赔率 {len(rows)} 场，并写入 {INPUT_CSV}"
+            )
+        except Exception as exc:
+            errors.append(f"ESPN: {exc}")
+            print(f"警告：ESPN 备用源失败：{exc}")
+
+    if rows is None:
+        print("错误：所有在线赔率源均失败，回退本地 data/odds.csv。")
+        for error in errors:
+            print(f"  - {error}")
         rows = read_odds(INPUT_CSV)
+        for row in rows:
+            row.setdefault("source", "local_csv")
+
     results, skipped = process_rows(rows)
+    source_counts = {}
+    for row in results:
+        key = row.get("source", "unknown")
+        source_counts[key] = source_counts.get(key, 0) + 1
     print(f"读取 {len(rows)} 行，处理 {len(results)} 行，跳过 {len(skipped)} 行。")
+    print(f"赔率来源：{source_counts}")
     write_probabilities(OUTPUT_CSV, results)
     print(f"已写出：{OUTPUT_CSV}")
 

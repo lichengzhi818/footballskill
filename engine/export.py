@@ -1,6 +1,10 @@
 """把 output/probabilities.csv 转成 list[dict]，写入 web/public/data/today.json，
 并将当天数据备份到 web/public/data/history/YYYY-MM-DD.json。
 
+同时维护两个元数据文件（供网页展示数据新鲜度与可用日期）：
+- web/public/data/meta.json           当日数据生成时间、场次、平均返还率/水位
+- web/public/data/history/index.json  历史日期索引（日期、生成时间、场次）
+
 纯本地文件操作，不依赖数据库、不发起网络请求。
 """
 
@@ -8,6 +12,7 @@ import argparse
 import csv
 import json
 import math
+import statistics
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -16,10 +21,17 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kelly import ev, kelly_fraction  # noqa: E402
 
+DATA_DIR = PROJECT_ROOT / "web" / "public" / "data"
 INPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
-OUTPUT_JSON = PROJECT_ROOT / "web" / "public" / "data" / "today.json"
-HISTORY_DIR = PROJECT_ROOT / "web" / "public" / "data" / "history"
+OUTPUT_JSON = DATA_DIR / "today.json"
+META_JSON = DATA_DIR / "meta.json"
+HISTORY_DIR = DATA_DIR / "history"
+HISTORY_INDEX = HISTORY_DIR / "index.json"
 CN_TZ = timezone(timedelta(hours=8))
+
+DEFAULT_NARRATIVE = (
+    "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+)
 
 # (输出 key, 赔率列, 概率列)
 OUTCOMES = (
@@ -40,10 +52,17 @@ def _round6(value: float) -> float:
     return round(value, 6)
 
 
+def _iso_now() -> str:
+    """北京时间 ISO 时间戳（精确到秒）。"""
+    return datetime.now(CN_TZ).isoformat(timespec="seconds")
+
+
 def row_to_analysis(row: dict) -> dict:
     """把一行 CSV 转成与 api/models.py AnalysisResponse 对齐的 dict。
 
     EV 与 kelly_stake 使用 engine/kelly.py 的纯函数计算，与管道同源。
+    overround / payout_rate 用于诚实展示市场水位：乘法去水后三项 EV 恒等于
+    payout_rate - 1，因此网页不应把 EV 当作"优势"信号。
     """
     required = (
         "match_id", "home_win", "draw", "away_win",
@@ -69,10 +88,28 @@ def row_to_analysis(row: dict) -> dict:
         if bad:
             raise ValueError(f"match_id={match_id} 的{label}含非有限值：{bad}")
 
+    overround = None
+    raw_overround = row.get("overround")
+    if raw_overround not in (None, ""):
+        try:
+            overround = float(raw_overround)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"match_id={match_id} 的 overround 无法解析：{raw_overround}"
+            ) from exc
+        if not math.isfinite(overround) or overround <= -1:
+            raise ValueError(f"match_id={match_id} 的 overround 非法：{overround}")
+
     ev_values = {k: ev(probabilities[k], market_odds[k]) for k in probabilities}
     kelly_values = {
         k: kelly_fraction(probabilities[k], market_odds[k]) for k in probabilities
     }
+
+    # 乘法去水：Σ(1/o) = 1 + overround，返还率 = 1 / Σ(1/o)。
+    payout_rate = 1.0 / (1.0 + overround) if overround is not None else 1.0 + ev_values["home"]
+    if not math.isfinite(payout_rate):
+        raise ValueError(f"match_id={match_id} 的 payout_rate 非有限值")
+
     return {
         "match_id": match_id,
         "home_team": row.get("home") or f"主队-{match_id}",
@@ -81,14 +118,37 @@ def row_to_analysis(row: dict) -> dict:
         "market_odds": {k: _round6(v) for k, v in market_odds.items()},
         "ev": {k: _round6(v) for k, v in ev_values.items()},
         "kelly_stake": {k: _round6(v) for k, v in kelly_values.items()},
+        "overround": _round6(overround) if overround is not None else None,
+        "payout_rate": _round6(payout_rate),
+        "market_source": row.get("source") or "sporttery",
         "confidence": "中",
         "key_factors": ["赔率乘法去水概率"],
         "risk_flags": ["自动生成，未纳入伤停/新闻等定性信号"],
-        "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+        "narrative": DEFAULT_NARRATIVE,
+        "narrative_source": "auto",
     }
 
 
-def _write_json(records: list[dict], path: Path) -> None:
+def build_meta(records: list[dict], generated_at: str | None = None) -> dict:
+    """当日数据元信息：场次、生成时间、平均返还率/水位。"""
+    payout_rates = [
+        r["payout_rate"] for r in records if r.get("payout_rate") is not None
+    ]
+    overrounds = [
+        r["overround"] for r in records if r.get("overround") is not None
+    ]
+    return {
+        "generated_at": generated_at or _iso_now(),
+        "match_count": len(records),
+        "avg_payout_rate": _round6(statistics.fmean(payout_rates))
+        if payout_rates else None,
+        "avg_overround": _round6(statistics.fmean(overrounds))
+        if overrounds else None,
+        "timezone": "Asia/Shanghai",
+    }
+
+
+def _write_json(records: object, path: Path) -> None:
     """统一写出 JSON：UTF-8，ensure_ascii=False，indent=2，末尾换行。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -108,25 +168,94 @@ def backup_history(
     return path
 
 
+def _read_history_entries(path: Path) -> list[dict]:
+    """容错读取历史索引，返回规范化后的条目列表。"""
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    raw = data.get("dates") if isinstance(data, dict) else data
+    if not isinstance(raw, list):
+        return []
+
+    entries: list[dict] = []
+    for item in raw:
+        if isinstance(item, str) and item:
+            entries.append({"date": item})
+        elif isinstance(item, dict) and item.get("date"):
+            entries.append({
+                "date": str(item["date"]),
+                "generated_at": item.get("generated_at"),
+                "match_count": item.get("match_count"),
+            })
+    return entries
+
+
+def update_history_index(
+    day: date,
+    generated_at: str,
+    match_count: int,
+    history_dir: Path = HISTORY_DIR,
+) -> Path:
+    """更新 history/index.json：按日期倒序记录可用历史数据。"""
+    path = history_dir / "index.json"
+    entries = [
+        entry for entry in _read_history_entries(path)
+        if entry["date"] != day.isoformat()
+    ]
+    entries.append({
+        "date": day.isoformat(),
+        "generated_at": generated_at,
+        "match_count": match_count,
+    })
+    entries.sort(key=lambda item: item["date"], reverse=True)
+    _write_json({"updated_at": generated_at, "dates": entries}, path)
+    print(f"已更新索引：{path}（{len(entries)} 天）")
+    return path
+
+
+def write_meta(
+    records: list[dict],
+    path: Path = META_JSON,
+    generated_at: str | None = None,
+) -> Path:
+    """写出当日元信息文件。"""
+    meta = build_meta(records, generated_at=generated_at)
+    _write_json(meta, path)
+    print(f"已写出：{path}（生成于 {meta['generated_at']}）")
+    return path
+
+
 def export(
     path: Path = OUTPUT_JSON,
     history_dir: Path = HISTORY_DIR,
     day: date | None = None,
 ) -> list[dict]:
-    """写出 today.json 及历史备份，返回记录列表。"""
+    """写出 today.json、历史备份、meta.json 与历史索引，返回记录列表。"""
     records = [row_to_analysis(row) for row in read_rows()]
     match_ids = [record["match_id"] for record in records]
     if len(match_ids) != len(set(match_ids)):
         raise ValueError("probabilities.csv 中提取到重复的 match_id")
 
+    now = datetime.now(CN_TZ)
+    backup_day = day or now.date()
+    generated_at = now.isoformat(timespec="seconds")
+
     _write_json(records, path)
     print(f"已写出：{path}（{len(records)} 场）")
-    backup_history(records, day=day, history_dir=history_dir)
+    backup_history(records, day=backup_day, history_dir=history_dir)
+    write_meta(records, path=path.parent / "meta.json", generated_at=generated_at)
+    update_history_index(
+        backup_day, generated_at, len(records), history_dir=history_dir
+    )
     return records
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="导出今日数据与历史备份")
+    parser = argparse.ArgumentParser(description="导出今日数据、历史备份与元数据")
     parser.add_argument(
         "--date",
         help="备份日期 YYYY-MM-DD（默认北京时间当天）",

@@ -3,11 +3,22 @@
 /find-skills-wb/
 /football-odds-analyst/
 
+# 本地工具与临时克隆（可能含本机凭据，绝不入库）
+/.tools/
+/.dsh/
+
+# 本地生成的离线快照与回测图
+/football-dashboard.html
+/output/backtest_curve.png
+
 # Python 缓存与构建产物
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+
+# 测试/验证临时目录
+.tmp-*/
 
 # 本地环境与密钥
 .env
