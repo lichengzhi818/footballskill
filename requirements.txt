@@ -1,0 +1,7 @@
+# Sporttery 赔率抓取（engine/pipeline.py 的 fetch_sporttery_odds）
+httpx>=0.27,<1
+
+# 数据处理（CI 环境要求；当前 export.py 使用标准库 csv 即可，pandas 备数据处理扩展使用）
+pandas>=2.0,<3
+
+# 其余模块（export / kelly / mcp_server）仅使用 Python 标准库。
