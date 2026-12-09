@@ -1,0 +1,23 @@
+# 技能包体积较大，独立管理，不纳入本项目仓库
+/adspecs/
+/find-skills-wb/
+/football-odds-analyst/
+
+# Python 缓存与构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 本地环境与密钥
+.env
+.venv/
+venv/
+*.pem
+*.key
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
