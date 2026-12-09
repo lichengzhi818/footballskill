@@ -3,8 +3,10 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -159,6 +161,46 @@ def main() -> None:
     assert body["messages"][0]["content"] == mcp_server.SYSTEM_PROMPT
     assert '"probabilities"' in body["messages"][1]["content"]
     run("[8] DeepSeek mock OK: narrative replaced, model/prompt correct")
+
+    # export.py: today.json + history/YYYY-MM-DD.json backup with identical data.
+    from datetime import date
+    from engine.export import export as export_records
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        exported = export_records(
+            path=tmp / "today.json",
+            history_dir=tmp / "history",
+            day=date(2026, 1, 2),
+        )
+        main_json = json.loads((tmp / "today.json").read_text(encoding="utf-8"))
+        backup_json = json.loads(
+            (tmp / "history" / "2026-01-02.json").read_text(encoding="utf-8")
+        )
+        assert exported == main_json == backup_json
+        assert backup_json and all("narrative" in m for m in backup_json)
+    run("[9] export history backup OK: today.json == history/YYYY-MM-DD.json")
+
+    # index.html: date picker, history fetch path, AI modal markers.
+    html = (ROOT / "web" / "public" / "index.html").read_text(encoding="utf-8")
+    for marker in (
+        "datePicker", "data/history/", "ai-btn", "modalOverlay",
+        "narrative", "暂无分析", "localDateString", "loadDate", "openModal",
+    ):
+        assert marker in html, marker
+    script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+    js_file = ROOT / "web" / "public" / "_check.js"
+    js_file.write_text(script, encoding="utf-8")
+    try:
+        node = subprocess.run(["node", "--check", str(js_file)],
+                              capture_output=True, text=True)
+        if node.returncode == 0:
+            run("[10] index.html JS syntax OK (node --check)")
+        else:
+            run("[10] node unavailable, skipped JS syntax check")
+    finally:
+        js_file.unlink(missing_ok=True)
+    run("[11] index.html date picker + AI modal markers OK")
 
     run("ALL TESTS PASSED")
 

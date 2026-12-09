@@ -1,12 +1,15 @@
-"""把 output/probabilities.csv 转成 list[dict]，写入 web/public/data/today.json。
+"""把 output/probabilities.csv 转成 list[dict]，写入 web/public/data/today.json，
+并将当天数据备份到 web/public/data/history/YYYY-MM-DD.json。
 
 纯本地文件操作，不依赖数据库、不发起网络请求。
 """
 
+import argparse
 import csv
 import json
 import math
 import sys
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -15,6 +18,8 @@ from kelly import ev, kelly_fraction  # noqa: E402
 
 INPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
 OUTPUT_JSON = PROJECT_ROOT / "web" / "public" / "data" / "today.json"
+HISTORY_DIR = PROJECT_ROOT / "web" / "public" / "data" / "history"
+CN_TZ = timezone(timedelta(hours=8))
 
 # (输出 key, 赔率列, 概率列)
 OUTCOMES = (
@@ -83,20 +88,49 @@ def row_to_analysis(row: dict) -> dict:
     }
 
 
-def export(path: Path = OUTPUT_JSON) -> list[dict]:
-    """写出 today.json（UTF-8，ensure_ascii=False，indent=2，末尾换行）。"""
+def _write_json(records: list[dict], path: Path) -> None:
+    """统一写出 JSON：UTF-8，ensure_ascii=False，indent=2，末尾换行。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(records, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def backup_history(
+    records: list[dict], day: date | None = None, history_dir: Path = HISTORY_DIR
+) -> Path:
+    """把当天数据备份到 history/YYYY-MM-DD.json，返回备份文件路径。"""
+    if day is None:
+        day = datetime.now(CN_TZ).date()
+    path = history_dir / f"{day.isoformat()}.json"
+    _write_json(records, path)
+    print(f"已备份：{path}（{len(records)} 场）")
+    return path
+
+
+def export(
+    path: Path = OUTPUT_JSON,
+    history_dir: Path = HISTORY_DIR,
+    day: date | None = None,
+) -> list[dict]:
+    """写出 today.json 及历史备份，返回记录列表。"""
     records = [row_to_analysis(row) for row in read_rows()]
     match_ids = [record["match_id"] for record in records]
     if len(match_ids) != len(set(match_ids)):
         raise ValueError("probabilities.csv 中提取到重复的 match_id")
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(records, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    _write_json(records, path)
     print(f"已写出：{path}（{len(records)} 场）")
+    backup_history(records, day=day, history_dir=history_dir)
     return records
 
 
 if __name__ == "__main__":
-    export()
+    parser = argparse.ArgumentParser(description="导出今日数据与历史备份")
+    parser.add_argument(
+        "--date",
+        help="备份日期 YYYY-MM-DD（默认北京时间当天）",
+    )
+    args = parser.parse_args()
+    backup_day = date.fromisoformat(args.date) if args.date else None
+    export(day=backup_day)

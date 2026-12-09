@@ -33,14 +33,9 @@
       padding: 40px 20px;
     }
 
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1220px; margin: 0 auto; }
 
-    header {
-      margin-bottom: 28px;
-    }
+    header { margin-bottom: 24px; }
 
     h1 {
       margin: 0 0 8px;
@@ -52,10 +47,33 @@
       color: transparent;
     }
 
-    .updated {
+    .updated { color: var(--muted); font-size: 0.95rem; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
       color: var(--muted);
       font-size: 0.95rem;
     }
+
+    .toolbar label { display: flex; align-items: center; gap: 8px; }
+
+    #datePicker {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color-scheme: dark;
+      cursor: pointer;
+    }
+
+    #datePicker:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
     .panel {
       background: var(--panel);
@@ -101,7 +119,6 @@
     tbody td:nth-child(3) { text-align: left; }
 
     tbody tr:last-child td { border-bottom: none; }
-
     tbody tr:hover { filter: brightness(1.12); }
 
     tbody tr.ev-positive {
@@ -119,6 +136,23 @@
     .positive { color: #7ee787; }
     .negative { color: #ff7b72; }
 
+    .ai-btn {
+      background: rgba(88, 166, 255, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .ai-btn:hover {
+      background: rgba(88, 166, 255, 0.22);
+      border-color: var(--accent);
+    }
+
     .message {
       padding: 48px 20px;
       text-align: center;
@@ -132,6 +166,68 @@
       margin-top: 16px;
       color: var(--muted);
       font-size: 0.82rem;
+    }
+
+    /* 模态框 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: min(640px, 100%);
+      max-height: 80vh;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .modal-close {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .modal-close:hover { color: var(--text); }
+
+    .modal-body {
+      padding: 22px;
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+      max-height: calc(80vh - 140px);
     }
 
     @media (max-width: 720px) {
@@ -149,61 +245,117 @@
       <div class="updated" id="updated">数据更新于：加载中…</div>
     </header>
 
+    <div class="toolbar">
+      <label for="datePicker">查看日期：
+        <input type="date" id="datePicker" />
+      </label>
+    </div>
+
     <main class="panel" id="panel">
-      <div class="message">正在读取今日数据…</div>
+      <div class="message">正在读取数据…</div>
     </main>
 
     <footer>数据仅用于量化展示，不构成任何投注建议。</footer>
   </div>
 
-  <script>
-    const panel = document.getElementById("panel");
-    const updated = document.getElementById("updated");
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">AI 分析</h2>
+        <button type="button" class="modal-close" id="modalClose" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
 
-    updated.textContent = "数据更新于：" + new Date().toLocaleDateString("zh-CN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
+  <script>
+    var panel = document.getElementById("panel");
+    var updated = document.getElementById("updated");
+    var datePicker = document.getElementById("datePicker");
+    var modalOverlay = document.getElementById("modalOverlay");
+    var modalTitle = document.getElementById("modalTitle");
+    var modalBody = document.getElementById("modalBody");
+    var modalClose = document.getElementById("modalClose");
+
+    // 本地日期（YYYY-MM-DD），避免 toISOString 的 UTC 偏移
+    function localDateString(d) {
+      var y = d.getFullYear();
+      var m = String(d.getMonth() + 1).padStart(2, "0");
+      var day = String(d.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + day;
+    }
+
+    var todayStr = localDateString(new Date());
+    datePicker.value = todayStr;
+    updated.textContent = "数据更新于：" + todayStr;
 
     function pct(value) {
-      const n = Number(value);
+      var n = Number(value);
       return Number.isFinite(n) ? (n * 100).toFixed(2) + "%" : "-";
     }
 
     function fixed3(value) {
-      const n = Number(value);
+      var n = Number(value);
       return Number.isFinite(n) ? n.toFixed(3) : "-";
     }
 
-    function showMessage(text, icon = "📭") {
-      panel.innerHTML = '<div class="message"><span class="icon">' + icon +
-        '</span>' + text + "</div>";
+    function showMessage(text, icon) {
+      panel.innerHTML = '<div class="message"><span class="icon">' +
+        (icon || "📭") + '</span>' + text + "</div>";
     }
 
-    function render(matches) {
+    function dataUrlFor(dateStr) {
+      return dateStr === todayStr
+        ? "data/today.json"
+        : "data/history/" + dateStr + ".json";
+    }
+
+    function openModal(match) {
+      modalTitle.textContent = "AI 分析 · " +
+        ((match.home_team || "-") + " vs " + (match.away_team || "-"));
+      var narrative = match.narrative;
+      modalBody.textContent =
+        narrative && String(narrative).trim() ? String(narrative) : "暂无分析";
+      modalOverlay.classList.add("open");
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove("open");
+    }
+
+    modalClose.addEventListener("click", closeModal);
+    modalOverlay.addEventListener("click", function (e) {
+      if (e.target === modalOverlay) closeModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeModal();
+    });
+
+    function render(matches, dateStr) {
       if (!Array.isArray(matches) || matches.length === 0) {
-        showMessage("暂无今日数据，请等待定时任务更新");
+        showMessage("暂无该日期的数据，请等待定时任务更新");
         return;
       }
 
-      const head = [
+      updated.textContent = "数据更新于：" + dateStr;
+
+      var head = [
         "比赛 ID", "主队", "客队", "主胜概率", "平局概率", "客胜概率",
-        "主胜 EV", "凯利建议仓位",
+        "主胜 EV", "凯利建议仓位", "操作",
       ];
 
-      let html = '<div class="table-wrap"><table><thead><tr>' +
+      var html = '<div class="table-wrap"><table><thead><tr>' +
         head.map(function (h) { return "<th>" + h + "</th>"; }).join("") +
         "</tr></thead><tbody>";
 
-      matches.forEach(function (m) {
-        const probs = m.probabilities || {};
-        const ev = m.ev || {};
-        const kelly = m.kelly_stake || {};
-        const homeEv = Number(ev.home);
+      matches.forEach(function (m, index) {
+        var probs = m.probabilities || {};
+        var ev = m.ev || {};
+        var kelly = m.kelly_stake || {};
+        var homeEv = Number(ev.home);
 
-        let rowClass = "";
-        let evClass = "";
+        var rowClass = "";
+        var evClass = "";
         if (Number.isFinite(homeEv)) {
           if (homeEv > 0) {
             rowClass = ' class="ev-positive"';
@@ -223,22 +375,41 @@
           "<td>" + pct(probs.away) + "</td>" +
           '<td class="' + evClass + '">' + fixed3(ev.home) + "</td>" +
           "<td>" + fixed3(kelly.home) + "</td>" +
+          '<td><button type="button" class="ai-btn" data-index="' + index +
+          '">AI 分析</button></td>' +
           "</tr>";
       });
 
       html += "</tbody></table></div>";
       panel.innerHTML = html;
+
+      var buttons = panel.querySelectorAll(".ai-btn");
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = Number(btn.getAttribute("data-index"));
+          openModal(matches[idx]);
+        });
+      });
     }
 
-    fetch("data/today.json", { cache: "no-store" })
-      .then(function (response) {
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        return response.json();
-      })
-      .then(render)
-      .catch(function () {
-        showMessage("暂无今日数据，请等待定时任务更新");
-      });
+    function loadDate(dateStr) {
+      panel.innerHTML = '<div class="message">正在读取 ' + dateStr + ' 的数据…</div>';
+      fetch(dataUrlFor(dateStr), { cache: "no-store" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) { render(data, dateStr); })
+        .catch(function () {
+          showMessage("暂无该日期的数据，请等待定时任务更新");
+        });
+    }
+
+    datePicker.addEventListener("change", function () {
+      if (datePicker.value) loadDate(datePicker.value);
+    });
+
+    loadDate(todayStr);
   </script>
 </body>
 </html>
