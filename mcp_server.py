@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from engine.optimizer import generate_portfolio
+
 # __file__ follows the junction back to D:\footballskill, so the data path
 # resolves correctly whether the script is run from the workspace or D drive.
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -69,6 +71,44 @@ TOOLS: list[dict[str, Any]] = [
                 }
             },
             "required": ["match_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "generate_portfolio",
+        "description": (
+            "生成单关/串关资金分配方案：输入总预算、玩法，按模型概率与凯利权重分配，"
+            "每注最低 2 元；串关要求不同比赛，联合概率/赔率相乘。"
+            "只读计算，不涉及资金。matches 可选；不传时使用本地 today.json。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "budget": {
+                    "type": "number",
+                    "minimum": 2,
+                    "description": "总预算（元），最低 2 元",
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": ["单关", "串关"],
+                    "description": "单关或串关",
+                },
+                "parlay_type": {
+                    "type": "string",
+                    "enum": ["2串1", "3串1", "4串1"],
+                    "description": "串关玩法，mode=单关时可省略",
+                },
+                "matches": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": (
+                        "可选比赛数组，元素至少包含 match_id、home_team、away_team、"
+                        "probabilities、market_odds；传模型概率才能得到正 EV"
+                    ),
+                },
+            },
+            "required": ["budget", "mode"],
             "additionalProperties": False,
         },
     },
@@ -258,6 +298,21 @@ def dispatch(message: Any) -> dict[str, Any] | None:
             if name == "get_match_analysis":
                 return _result(
                     request_id, _tool_ok(get_match_analysis(args.get("match_id")))
+                )
+            if name == "generate_portfolio":
+                matches = args.get("matches")
+                if matches is None:
+                    matches = get_today_matches()
+                return _result(
+                    request_id,
+                    _tool_ok(
+                        generate_portfolio(
+                            matches,
+                            args.get("budget"),
+                            args.get("parlay_type") or "2串1",
+                            args.get("mode") or "单关",
+                        )
+                    ),
                 )
             # 未知工具属于协议错误，必须用 JSON-RPC error 返回，而不是 isError 结果。
             return _error(request_id, -32602, f"Unknown tool: {name}")

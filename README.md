@@ -44,6 +44,15 @@
 - 手动指定：`python engine/pipeline.py --source espn` 或 `--source sporttery`
 - 输出 `probabilities.csv` 会带 `source` 列，页面详情会标注“赔率来源”
 
+## 单关 / 串关资金方案
+
+- 页面表格上方输入“投资金额”，选择单关 / 2串1 / 3串1 / 4串1，点击“生成最优方案”
+- 单关：只取模型 EV > 0 的场次，按凯利权重分配预算，每注最低 2 元
+- 串关：不同比赛生成所有组合，联合概率/赔率相乘，取 EV 最高的前 5 组分配
+- Python 权威实现：`engine/optimizer.py`；MCP 工具：`generate_portfolio`
+- 前端是同一算法的浏览器版本（纯静态页面无法直接调用 Python）
+- 金额按整数元分配，预算不足时优先保留 EV 最高的方案
+
 ## 本地运行
 
 ```powershell

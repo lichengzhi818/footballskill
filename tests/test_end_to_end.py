@@ -92,7 +92,9 @@ def main() -> None:
     assert by_id[11]["result"] == {}  # ping must return an empty result
     assert by_id[12]["result"]["protocolVersion"] == "2025-06-18"  # version fallback
     tools = by_id[2]["result"]["tools"]
-    assert [t["name"] for t in tools] == ["get_today_matches", "get_match_analysis"]
+    assert [t["name"] for t in tools] == [
+        "get_today_matches", "get_match_analysis", "generate_portfolio"
+    ]
     assert all("只读" in t["description"] and "不涉及资金" in t["description"] for t in tools)
     assert json.loads(by_id[3]["result"]["content"][0]["text"]) == data
     for i, m in zip((4, 5, 6), data[:3]):
@@ -215,7 +217,8 @@ def main() -> None:
         "trapFocus", "kpiPayout", "embedded-data", "embeddedDates",
         "plannerKpis", "signalOverlay", "modelProbabilities", "planBets",
         "signalApply", "bankrollInput", "plannerBtn", "autoSignals",
-        "signals.json",
+        "signals.json", "portfolioBudget", "portfolioGenerate",
+        "portfolioResult", "generatePortfolioJS",
     ):
         assert marker in html, marker
     script = re.search(r"<script>(.*?)</script>", html, re.S).group(1)

@@ -123,7 +123,7 @@ def row_to_analysis(row: dict) -> dict:
         "market_source": row.get("source") or "sporttery",
         "confidence": "中",
         "key_factors": ["赔率乘法去水概率"],
-        "risk_flags": ["自动生成，未纳入伤停/新闻等定性信号"],
+        "risk_flags": [],
         "narrative": DEFAULT_NARRATIVE,
         "narrative_source": "auto",
     }
