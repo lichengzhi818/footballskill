@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALIASES_JSON = ROOT / "data" / "team_aliases.json"
 SIGNALS_JSON = ROOT / "web" / "public" / "data" / "signals.json"
 NEWS_JSON = ROOT / "web" / "public" / "data" / "news_signals.json"
+HISTORY_CSV = ROOT / "data" / "news_history.csv"
 CN_TZ = timezone(timedelta(hours=8))
 NEWS_PROXY = os.environ.get("NEWS_PROXY", "http://127.0.0.1:7890").strip()
 SEARCH_DAYS = 3
@@ -395,6 +396,42 @@ def main() -> int:
         time.sleep(DELAY)
     if args.dry_run:
         return 0
+    # 存档所有 AI 结果，供后续 confidence 校准。
+    import csv as _csv
+    history_fields = [
+        "date", "match_id", "home", "away", "confidence", "source",
+        "home_injury", "home_form", "home_motivation", "home_news",
+        "away_injury", "away_form", "away_motivation", "away_news", "actual_result",
+    ]
+    old = []
+    if HISTORY_CSV.is_file():
+        with HISTORY_CSV.open("r", encoding="utf-8-sig", newline="") as fh:
+            old = list(_csv.DictReader(fh))
+    indexed = {(row.get("date"), row.get("match_id")): row for row in old}
+    for row in rows:
+        match_id = str(row.get("match_id") or "")
+        item = output.get(match_id)
+        if not item:
+            continue
+        home = to_signal_fields(item["home"])
+        away = to_signal_fields(item["away"])
+        key = (row.get("match_date") or datetime.now(CN_TZ).date().isoformat(), match_id)
+        indexed[key] = {
+            "date": key[0], "match_id": match_id,
+            "home": row.get("home") or "", "away": row.get("away") or "",
+            "confidence": item.get("confidence", 0),
+            "source": item.get("source", ""),
+            "home_injury": home["injury"], "home_form": home["form"],
+            "home_motivation": home["motivation"], "home_news": home["news"],
+            "away_injury": away["injury"], "away_form": away["form"],
+            "away_motivation": away["motivation"], "away_news": away["news"],
+            "actual_result": "",
+        }
+    HISTORY_CSV.parent.mkdir(parents=True, exist_ok=True)
+    with HISTORY_CSV.open("w", encoding="utf-8", newline="") as fh:
+        writer = _csv.DictWriter(fh, fieldnames=history_fields)
+        writer.writeheader()
+        writer.writerows(sorted(indexed.values(), key=lambda row: (row["date"], row["match_id"])))
     existing = _load(SIGNALS_JSON, {"matches": {}})
     existing.setdefault("matches", {})
     merged = 0

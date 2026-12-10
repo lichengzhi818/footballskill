@@ -482,6 +482,17 @@
     .portfolio-result { margin-top: 14px; }
     .portfolio-result:empty { display: none; }
 
+    .gate-banner {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--red-border);
+      background: rgba(248, 81, 73, 0.08);
+      color: var(--red);
+      border-radius: var(--radius);
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+
     .portfolio-summary {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -860,12 +871,13 @@
       <span class="hint" id="resultHint" role="status" aria-live="polite"></span>
     </div>
 
+    <div class="gate-banner" id="gateBanner" hidden></div>
+
     <section class="portfolio-bar" aria-label="资金方案生成">
       <div class="portfolio-bar-title">
         <strong>资金方案</strong>
         <span>统一引擎：与下方资金规划共用同一份方案</span>
-      </div>
-      <label for="portfolioBudget">投资金额
+      </div>      <label for="portfolioBudget">投资金额
         <input type="number" id="portfolioBudget" min="2" step="1"
                placeholder="请输入计划投资金额，如 10" />
       </label>
@@ -999,6 +1011,7 @@
       var portfolioMode = document.getElementById("portfolioMode");
       var portfolioGenerate = document.getElementById("portfolioGenerate");
       var portfolioResult = document.getElementById("portfolioResult");
+      var gateBanner = document.getElementById("gateBanner");
       var signalOverlay = document.getElementById("signalOverlay");
       var signalModal = document.getElementById("signalModal");
       var signalTitle = document.getElementById("signalTitle");
@@ -1052,6 +1065,7 @@
         ledger: null,
         audit: null,
         auditSummary: null,
+        gate: null,
         plan: null,
         portfolio: null,
         portfolioDate: "",
@@ -1372,6 +1386,16 @@
           sig.news * 0.04;
       }
 
+      function confidenceScale(value) {
+        var n = Number(value);
+        if (!Number.isFinite(n)) n = 1;
+        n = Math.max(0, Math.min(1, n));
+        if (n < 0.30) return 0;
+        if (n < 0.50) return 0.5;
+        if (n < 0.70) return 0.8;
+        return 1;
+      }
+
       function injuryLabel(value) {
         return ["无/完整", "轻微/轮换", "核心缺阵", "多名核心缺阵"][value] || "无/完整";
       }
@@ -1407,7 +1431,7 @@
         // 新闻 Agent 已经在 pipeline/export 中调整过时，不再重复叠加自动信号；
         // 人工修改仍允许覆盖。
         var applySignals = !match.news_applied || sig.manual;
-        var signalScale = sig.manual ? 1 : sig.confidence;
+        var signalScale = sig.manual ? 1 : confidenceScale(sig.confidence);
         var dh = applySignals ? teamDelta(sig.home) * signalScale : 0;
         var da = applySignals ? teamDelta(sig.away) * signalScale : 0;
 
@@ -1984,6 +2008,18 @@
       }
 
       function generateUnifiedPlan(save) {
+        if (state.gate && state.gate.active) {
+          var blocked = {
+            ok: false,
+            error: "当前为模型观察模式，暂不生成资金方案：" +
+              (state.gate.reasons || []).join("；")
+          };
+          state.portfolio = blocked;
+          state.plan = null;
+          renderPortfolio(blocked);
+          renderPlanner();
+          return blocked;
+        }
         var raw = portfolioBudget.value.trim();
         if (!raw) {
           var missing = { ok: false, error: "请输入计划投资金额，例如 10" };
@@ -2643,7 +2679,8 @@
           fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/ledger.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/filter_audit.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
-          fetchJson(freshUrl("data/filter_audit_summary.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
+          fetchJson(freshUrl("data/filter_audit_summary.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/gate.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
         ]).then(function (results) {
           if (mySeq !== loadSeq) return;
           if (results[0].error && results[0].error.name === "AbortError") return;
@@ -2667,6 +2704,7 @@
           state.ledger = results[5];
           state.audit = results[6];
           state.auditSummary = results[7];
+          state.gate = results[8];
           state.liveError = results[0].ok ? null : (results[0].error || null);
 
           if (results[0].ok && results[0].rows.length) {
@@ -2861,12 +2899,26 @@
         }
       }
 
+      function renderGate() {
+        if (!gateBanner) return;
+        var gate = state.gate;
+        if (!gate || !gate.active) {
+          gateBanner.hidden = true;
+          gateBanner.textContent = "";
+          return;
+        }
+        gateBanner.hidden = false;
+        gateBanner.textContent = "模型观察模式：暂不生成资金方案。" +
+          "原因：" + (gate.reasons || []).join("；");
+      }
+
       function render() {
         syncChips();
         updateKpis();
         updateStamp();
         renderLedger();
         renderAudit();
+        renderGate();
         if (state.portfolio && state.portfolioDate === state.date) {
           renderPortfolio(state.portfolio);
         } else {

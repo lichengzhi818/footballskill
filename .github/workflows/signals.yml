@@ -54,7 +54,7 @@ jobs:
             echo "signals.json not generated"
             exit 1
           fi
-          git add web/public/data/signals.json web/public/data/news_signals.json
+          git add web/public/data/signals.json web/public/data/news_signals.json data/news_history.csv
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No signals change."

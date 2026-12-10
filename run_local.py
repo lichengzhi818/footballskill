@@ -55,6 +55,8 @@ def main() -> int:
     run([sys.executable, "engine/update_closing.py"])
     run([sys.executable, "engine/settle_results.py"])
     run([sys.executable, "engine/settlement.py"])
+    run([sys.executable, "engine/confidence_calibration.py"])
+    run([sys.executable, "engine/gate.py"])
 
     try:
         rows = json.loads(TODAY_JSON.read_text(encoding="utf-8"))

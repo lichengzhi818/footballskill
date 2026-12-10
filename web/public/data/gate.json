@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-10T17:10:43+08:00",
+  "active": true,
+  "mode": "observation",
+  "reasons": [
+    "候选审计 ROI -0.060416 未转正",
+    "正 CLV 比例 0.418776 低于 55%",
+    "融合 Brier 0.5977 明显差于市场 0.5834"
+  ],
+  "metrics": {
+    "samples": 4532,
+    "candidate_n": 948,
+    "candidate_roi": -0.060416,
+    "positive_clv_rate": 0.418776,
+    "blend_brier": 0.597653,
+    "market_brier": 0.583413
+  },
+  "thresholds": {
+    "min_samples": 100,
+    "min_positive_clv": 0.55,
+    "max_brier_gap": 0.005
+  }
+}

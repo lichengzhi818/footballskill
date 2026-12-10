@@ -297,6 +297,18 @@ def predict_dixon_coles(
     }
 
 
+def confidence_scale(confidence: float) -> float:
+    """置信度分桶缩放：低置信度不放大模型。"""
+    value = max(0.0, min(1.0, _num(confidence, 0.0)))
+    if value < 0.30:
+        return 0.0
+    if value < 0.50:
+        return 0.5
+    if value < 0.70:
+        return 0.8
+    return 1.0
+
+
 def adjust_for_news(
     probabilities: dict,
     home: dict,
@@ -324,7 +336,7 @@ def adjust_for_news(
         )
 
     dh, da = delta(home), delta(away)
-    scale = max(0.0, min(1.0, _num(confidence, 1.0)))
+    scale = confidence_scale(confidence)
     dh *= scale
     da *= scale
     if dh < 0 and da < 0:

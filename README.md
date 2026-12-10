@@ -40,6 +40,30 @@
 - 单场测试：`python engine/news_agent.py --match-id 2043351 --dry-run`
 - 全量：`python engine/news_agent.py`，或 `python engine/pipeline.py --predict --news`
 
+## 交易闸门
+
+- `python engine/gate.py` 根据验证集和过滤审计决定是否允许生成资金方案
+- 门槛：
+  - 候选审计 ROI > 0
+  - 正 CLV 比例 ≥ 55%
+  - 融合 Brier 不明显差于市场（差距 ≤0.005）
+  - 验证样本 ≥100
+- 不达标时页面显示“观察模式”，只展示数据，不生成资金方案
+- 当前线上结果未达标，因此处于观察模式
+
+## 置信度校准
+
+- `python engine/confidence_calibration.py`
+- 默认分桶：`<0.3 -> 0`、`0.3-0.5 -> 0.5`、`0.5-0.7 -> 0.8`、`0.7-1.0 -> 1.0`
+- 新闻 Agent 每次运行会归档到 `data/news_history.csv`
+- 积累实际赛果后可按 bucket 的命中率自动调整缩放
+
+## 单场收盘快照
+
+- `run_snapshot.bat` 在赛前 60/30/10 分钟运行
+- `scripts/install_snapshot_tasks.ps1` 可注册 Windows 任务计划
+- 只有 `is_closing=1` 的快照用于 CLV
+
 ## 时间衰减与事件重置
 
 - 球队近期状态按时间衰减，默认半衰期 90 天：`weight = 0.5 ** (days_ago / 90)`
@@ -187,6 +211,8 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ```powershell
 python tests/test_pipeline_date.py
 python tests/test_predictor.py
+python tests/test_news.py
+python tests/test_gate.py
 python tests/test_history.py
 python tests/test_optimizer.py
 python tests/test_audit.py
