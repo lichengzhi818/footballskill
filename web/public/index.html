@@ -2318,7 +2318,18 @@
       }
 
       function schemeResultJS(key, name, level, budget, bets, note, cashReason) {
-        var result = portfolioSummary(bets, budget, "单关", "单关", {});
+        var types = bets.map(function (bet) { return bet.type; }).filter(Boolean);
+        var unique = types.filter(function (value, index, array) { return array.indexOf(value) === index; });
+        var parlayType = "单关";
+        var mode = "单关";
+        if (unique.length && unique.every(function (value) { return value.indexOf("串1") >= 0; })) {
+          mode = "串关";
+          parlayType = unique[0];
+        } else if (unique.indexOf("单关") >= 0 && unique.length > 1) {
+          mode = "混合";
+          parlayType = "混合";
+        }
+        var result = portfolioSummary(bets, budget, mode, parlayType, {});
         result.key = key;
         result.name = name;
         result.level = level;

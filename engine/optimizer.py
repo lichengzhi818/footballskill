@@ -792,7 +792,14 @@ def _scheme_result(
     note: str,
     cash_reason: str,
 ) -> dict:
-    result = _result("单关", "单关", amount, bets, note)
+    types = {bet.get("type") for bet in bets}
+    if types and types <= {"2串1", "3串1", "4串1"}:
+        mode, parlay_type = "串关", next(iter(types))
+    elif types and "单关" in types and len(types) > 1:
+        mode, parlay_type = "混合", "混合"
+    else:
+        mode, parlay_type = "单关", "单关"
+    result = _result(mode, parlay_type, amount, bets, note)
     result.update({
         "key": key,
         "name": name,
