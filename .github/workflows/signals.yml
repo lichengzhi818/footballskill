@@ -36,6 +36,15 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python engine/fetch_signals.py
 
+      - name: Generate news signals
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: deepseek-flash
+          NEWS_PROXY: ""
+        run: |
+          python -m pip install --quiet duckduckgo-search || echo "DuckDuckGo optional install failed; using Google News/ESPN fallback"
+          python engine/news_agent.py --limit 9
+
       - name: Commit and push signals
         id: commit
         run: |
@@ -45,7 +54,7 @@ jobs:
             echo "signals.json not generated"
             exit 1
           fi
-          git add web/public/data/signals.json
+          git add web/public/data/signals.json web/public/data/news_signals.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No signals change."
