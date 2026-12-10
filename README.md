@@ -43,7 +43,8 @@
 ## 日期与数据源一致性
 
 - `pipeline.py --date today`、`export.py`、`fetch_signals.py` 统一按北京时间（Asia/Shanghai）
-- `meta.json` 同时记录 `generated_at`、`match_date`、`source_counts`
+- `meta.json` 同时记录 `generated_at`、`match_date`、`fixture_count`、`unpriced_count`、`source_counts`
+- 未开售胜平负的场次不会伪造概率：仍计入赛程数，但页面会标注“未开售胜平负”
 - `today.json` 每条记录带 `match_date`
 - 页面顶部显示比赛日、生成时间和赔率来源分布（sporttery / espn / local_csv）
 - 自动情报只接受与当前比赛日一致的 `match_date`，避免跨日把旧伤停套到新比赛

@@ -16,10 +16,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_CSV = PROJECT_ROOT / "data" / "odds.csv"
 OUTPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
 ALIASES_JSON = PROJECT_ROOT / "data" / "team_aliases.json"
+PIPELINE_META = PROJECT_ROOT / "data" / "pipeline_meta.json"
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
 CN_TZ = timezone(timedelta(hours=8))
 EARLY_CUTOFF = "08:00:00"
+LAST_WINDOW_META: dict = {}
 
 # 备用数据源：ESPN 公开 scoreboard，无需 key，海外 GitHub runner 可访问。
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
@@ -158,6 +160,14 @@ def _parse_sporttery_payload(payload: dict, target_date: str) -> list[dict]:
         f"业务日窗口 {target_date} 赛程 {window_count} 场，"
         f"开售胜平负 {len(rows)} 场，未开售 {len(skipped_no_odds)} 场"
     )
+    global LAST_WINDOW_META
+    LAST_WINDOW_META = {
+        "target_date": target_date,
+        "fixture_count": window_count,
+        "match_count": len(rows),
+        "unpriced_count": len(skipped_no_odds),
+        "unpriced_ids": skipped_no_odds,
+    }
     if not rows:
         raise RuntimeError(f"{target_date} 没有可用的胜平负赔率")
     return rows
@@ -464,6 +474,20 @@ def main():
     print(f"赔率来源：{source_counts}")
     write_probabilities(OUTPUT_CSV, results)
     print(f"已写出：{OUTPUT_CSV}")
+    pipeline_meta = dict(LAST_WINDOW_META) or {
+        "target_date": _target_calendar_date(args.date),
+        "fixture_count": len(rows),
+        "match_count": len(results),
+        "unpriced_count": 0,
+        "unpriced_ids": [],
+    }
+    pipeline_meta["source_counts"] = source_counts
+    pipeline_meta["generated_at"] = datetime.now(CN_TZ).isoformat(timespec="seconds")
+    PIPELINE_META.parent.mkdir(parents=True, exist_ok=True)
+    with open(PIPELINE_META, "w", encoding="utf-8") as fh:
+        json.dump(pipeline_meta, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    print(f"已写出：{PIPELINE_META}")
 
 
 if __name__ == "__main__":

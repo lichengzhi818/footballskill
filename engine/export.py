@@ -27,6 +27,7 @@ OUTPUT_JSON = DATA_DIR / "today.json"
 META_JSON = DATA_DIR / "meta.json"
 HISTORY_DIR = DATA_DIR / "history"
 HISTORY_INDEX = HISTORY_DIR / "index.json"
+PIPELINE_META = PROJECT_ROOT / "data" / "pipeline_meta.json"
 CN_TZ = timezone(timedelta(hours=8))
 
 DEFAULT_NARRATIVE = (
@@ -145,10 +146,19 @@ def build_meta(
     for record in records:
         source = str(record.get("market_source") or "unknown")
         sources[source] = sources.get(source, 0) + 1
+    pipeline_meta = {}
+    if PIPELINE_META.is_file():
+        try:
+            pipeline_meta = json.loads(PIPELINE_META.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pipeline_meta = {}
     return {
         "generated_at": generated_at or _iso_now(),
         "match_date": match_date or datetime.now(CN_TZ).date().isoformat(),
         "match_count": len(records),
+        "fixture_count": pipeline_meta.get("fixture_count", len(records)),
+        "unpriced_count": pipeline_meta.get("unpriced_count", 0),
+        "unpriced_ids": pipeline_meta.get("unpriced_ids", []),
         "source_counts": sources,
         "avg_payout_rate": _round6(statistics.fmean(payout_rates))
         if payout_rates else None,

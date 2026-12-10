@@ -220,27 +220,27 @@
     "home_team": "勒沃库森",
     "away_team": "贝西克塔",
     "probabilities": {
-      "home": 0.64581,
-      "draw": 0.193033,
-      "away": 0.161156
+      "home": 0.669807,
+      "draw": 0.183951,
+      "away": 0.146241
     },
     "market_odds": {
-      "home": 1.36,
-      "draw": 4.55,
-      "away": 5.45
+      "home": 1.31,
+      "draw": 4.77,
+      "away": 6.0
     },
     "ev": {
-      "home": -0.121698,
-      "draw": -0.121698,
-      "away": -0.121698
+      "home": -0.122552,
+      "draw": -0.122552,
+      "away": -0.122552
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138561,
-    "payout_rate": 0.878302,
+    "overround": 0.139669,
+    "payout_rate": 0.877448,
     "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [

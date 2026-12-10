@@ -2840,6 +2840,12 @@
             return key + " " + sources[key];
           }).join(" / ");
         }
+        var fixtureCount = state.meta && Number(state.meta.fixture_count);
+        var unpricedCount = state.meta && Number(state.meta.unpriced_count);
+        if (fixtureCount && fixtureCount > state.matches.length) {
+          sourceLabel += " · 赛程 " + fixtureCount + " 场" +
+            (unpricedCount ? "（" + unpricedCount + " 场未开售胜平负）" : "");
+        }
 
         if (iso) {
           dataStamp.textContent = dateLabel + " · 生成于 " + formatStamp(iso) + "（北京时间）" + sourceLabel;

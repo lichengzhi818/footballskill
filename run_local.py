@@ -71,6 +71,7 @@ def main() -> int:
         "web/public/data",
         "data/odds.csv",
         "data/ledger.csv",
+        "data/pipeline_meta.json",
         "output/probabilities.csv",
     ]
     run([git, "add", *paths])
