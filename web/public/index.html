@@ -493,6 +493,15 @@
       line-height: 1.6;
     }
 
+    .budget-mode-hint {
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .budget-mode-hint.is-small { color: var(--good); }
+    .budget-mode-hint.is-risk { color: var(--accent); }
+
     .portfolio-summary {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -878,6 +887,7 @@
     </div>
 
     <div class="gate-banner" id="gateBanner" hidden></div>
+    <div class="budget-mode-hint is-small" id="budgetModeHint">🟢 小资金模式：已关闭单注限额，集中资金打精品。</div>
 
     <section class="portfolio-bar" aria-label="资金方案生成">
       <div class="portfolio-bar-title">
@@ -1018,6 +1028,7 @@
       var portfolioGenerate = document.getElementById("portfolioGenerate");
       var portfolioResult = document.getElementById("portfolioResult");
       var gateBanner = document.getElementById("gateBanner");
+      var budgetModeHint = document.getElementById("budgetModeHint");
       var signalOverlay = document.getElementById("signalOverlay");
       var signalModal = document.getElementById("signalModal");
       var signalTitle = document.getElementById("signalTitle");
@@ -2103,6 +2114,64 @@
         return selected;
       }
 
+      function smallPortfolioJS(matches, budget, cfg, meta) {
+        var candidates = [];
+        matches.forEach(function (match) {
+          var legs = optimizerLegs(match, cfg.minEdge, false).filter(function (leg) {
+            return leg.probability >= 0.40;
+          });
+          if (legs.length) candidates.push(legs[0]);
+        });
+        var usedFallback = false;
+        if (!candidates.length) {
+          usedFallback = true;
+          matches.forEach(function (match) {
+            var legs = optimizerLegs(match, 0, true).filter(function (leg) {
+              return leg.probability >= 0.40 && leg.high_risk;
+            });
+            if (legs.length) candidates.push(legs[0]);
+          });
+        }
+        candidates.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
+        var units = Math.floor(budget / 2);
+        var count = Math.min(3, candidates.length, units);
+        if (!count) return portfolioError("没有胜率≥40%且正 EV 的比赛，无法集中资金", meta);
+        var chosen = candidates.slice(0, count);
+        var stakes = [];
+        if (count === 1) {
+          stakes = [budget];
+        } else {
+          var base = count; // 每场先分 1 个单位（2 元）
+          var remaining = units - base;
+          var weights = chosen.map(function (leg) { return Math.max(0.01, leg.ev); });
+          var totalWeight = weights.reduce(function (sum, value) { return sum + value; }, 0);
+          var shares = weights.map(function (weight) { return remaining * weight / totalWeight; });
+          var extra = shares.map(function (share) { return Math.floor(share); });
+          var left = remaining - extra.reduce(function (sum, value) { return sum + value; }, 0);
+          var order = shares.map(function (share, index) {
+            return { index: index, fraction: share - extra[index] };
+          }).sort(function (a, b) { return b.fraction - a.fraction; });
+          for (var i = 0; i < left; i++) extra[order[i].index] += 1;
+          stakes = chosen.map(function (leg, index) {
+            return (1 + extra[index]) * 2;
+          });
+        }
+        var bets = chosen.map(function (leg, index) {
+          return Object.assign({}, leg, {
+            type: "单关", stake: stakes[index], high_risk: Boolean(leg.high_risk),
+            risk_label: leg.high_risk ? "高风险凑单" : ""
+          });
+        });
+        var result = portfolioSummary(bets, budget, "单关", "单关", meta);
+        result.smallMode = true;
+        result.usageRate = 1;
+        result.highRiskStake = bets.filter(function (bet) { return bet.high_risk; })
+          .reduce(function (sum, bet) { return sum + bet.stake; }, 0);
+        result.fallbackUsed = usedFallback;
+        result.note = "小资金模式：已关闭单注限额，集中资金打 1~3 场精品；预算全部花完。";
+        return result;
+      }
+
       function generatePortfolioJS(matches, budget, mode, parlayType, options) {
         options = options || {};
         var risk = options.risk || state.risk || "balanced";
@@ -2133,6 +2202,9 @@
         if (circuit.active) {
           return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), meta);
         }
+        if (requested <= 50) {
+          return smallPortfolioJS(matches, budget, cfg, meta);
+        }
         var size = mode === "单关" ? 2 : (parseInt(parlayType, 10) || 2);
         if (size < 2) return portfolioError("串关至少 2 场", meta);
         var tickets = buildHardTickets(matches, cfg, size, mode);
@@ -2147,6 +2219,19 @@
         var units = Math.floor(budget / 2);
         var selected = tickets.safe.length ? solveHardTickets(tickets.safe, units) : null;
         if (selected === null) selected = solveHardTickets(tickets.safe.concat(tickets.risky), units);
+        if (selected !== null) {
+          var selectedMatches = {};
+          selected.forEach(function (item) {
+            (item.ticket.legs || []).forEach(function (leg) { selectedMatches[leg.match_id] = true; });
+          });
+          if (Object.keys(selectedMatches).length < 3) {
+            var singles = tickets.safe.concat(tickets.risky).filter(function (ticket) {
+              return ticket.type === "单关";
+            });
+            var retry = solveHardTickets(singles, units);
+            if (retry !== null) selected = retry;
+          }
+        }
         if (selected === null) {
           return portfolioError(
             "在单注不超过 " + maxStake + " 元的前提下，无法把 " + budget + " 元全部花完",
@@ -2160,6 +2245,13 @@
             risk_label: item.ticket.high_risk ? "高风险凑单" : ""
           });
         });
+        var distinct = {};
+        bets.forEach(function (bet) {
+          (bet.legs || []).forEach(function (leg) { distinct[leg.match_id] = true; });
+        });
+        if (Object.keys(distinct).length < 3) {
+          return portfolioError("风控模式要求至少分散到 3 场不同比赛；当前候选不足", meta);
+        }
         bets.sort(function (a, b) {
           return (a.high_risk - b.high_risk) || (b.stake - a.stake) || (b.ev - a.ev);
         });
@@ -3108,6 +3200,16 @@
         }
       }
 
+      function updateBudgetModeHint() {
+        if (!budgetModeHint) return;
+        var value = Number(portfolioBudget && portfolioBudget.value);
+        var small = !Number.isFinite(value) || value <= 50;
+        budgetModeHint.className = "budget-mode-hint " + (small ? "is-small" : "is-risk");
+        budgetModeHint.textContent = small
+          ? "🟢 小资金模式：已关闭单注限额，集中资金打精品。"
+          : "🔵 风控模式：单注限额 40%，强制分散投资。";
+      }
+
       function renderGate() {
         if (!gateBanner) return;
         var gate = state.gate;
@@ -3123,6 +3225,7 @@
 
       function render() {
         syncChips();
+        updateBudgetModeHint();
         updateKpis();
         updateStamp();
         renderLedger();
@@ -3877,6 +3980,7 @@
       });
 
       portfolioBudget.addEventListener("input", function () {
+        updateBudgetModeHint();
         var budget = Number(portfolioBudget.value);
         state.savedPortfolio = {
           budget: Number.isFinite(budget) ? budget : 0,

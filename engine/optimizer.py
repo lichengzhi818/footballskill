@@ -25,6 +25,7 @@ except ModuleNotFoundError:  # 支持从 engine/ 目录直接运行
 OUTCOME_KEYS = ("home", "draw", "away")
 OUTCOME_LABELS = {"home": "主胜", "draw": "平局", "away": "客胜"}
 MIN_STAKE = 2
+SMALL_BUDGET_LIMIT = 50
 MAX_KELLY = 0.25
 MIN_KELLY = 0.02
 MAX_BETS = 3
@@ -558,6 +559,69 @@ def _solve_exact(tickets: list[dict], units: int) -> list[tuple[dict, int]] | No
     return selected
 
 
+def _small_allocation(matches: list[dict], amount: int, cfg: dict) -> dict:
+    """<=50 元：取消单注限额，集中到 1~3 场，必须正好花完。"""
+    candidates = []
+    for match in matches:
+        options = [
+            leg for leg in _legs_for_match(match, float(cfg["min_ev"]))
+            if leg["probability"] >= 0.40
+        ]
+        if options:
+            candidates.append(options[0])
+    used_fallback = False
+    if not candidates:
+        used_fallback = True
+        for match in matches:
+            options = [
+                leg for leg in _legs_for_match(match, 0.0, include_risky=True)
+                if leg["probability"] >= 0.40 and leg["high_risk"]
+            ]
+            if options:
+                candidates.append(options[0])
+    candidates.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    units = amount // MIN_STAKE
+    if not candidates:
+        return _error("没有胜率≥40%且正 EV 的比赛，无法集中资金", "单关", "单关", amount)
+    count = min(3, len(candidates), units)
+    chosen = candidates[:count]
+    if count == 1:
+        stakes = [amount]
+    else:
+        base = [MIN_STAKE] * count
+        remaining_units = units - count
+        weights = [max(0.01, leg["ev"]) for leg in chosen]
+        total_weight = sum(weights)
+        shares = [remaining_units * weight / total_weight for weight in weights]
+        extra = [int(math.floor(share)) for share in shares]
+        left = remaining_units - sum(extra)
+        order = sorted(range(count), key=lambda index: shares[index] - extra[index], reverse=True)
+        for index in order[:left]:
+            extra[index] += 1
+        stakes = [base[index] + extra[index] * MIN_STAKE for index in range(count)]
+    bets = []
+    for leg, stake in zip(chosen, stakes):
+        bet = dict(leg)
+        bet.update({
+            "type": "单关", "stake": stake, "high_risk": bool(leg.get("high_risk")),
+            "risk_label": "高风险凑单" if leg.get("high_risk") else "",
+            "label": f"{leg['home_team']} {leg['outcome_label']}",
+        })
+        bets.append(bet)
+    result = _result(
+        "单关",
+        "单关",
+        amount,
+        bets,
+        "小资金模式：已关闭单注限额，集中资金打 1~3 场精品；预算全部花完。",
+    )
+    result["small_mode"] = True
+    result["usage_rate"] = 1.0
+    result["high_risk_stake"] = sum(bet["stake"] for bet in bets if bet["high_risk"])
+    result["fallback_used"] = used_fallback
+    return result
+
+
 def _hard_allocation(
     matches: list[dict],
     amount: int,
@@ -565,7 +629,10 @@ def _hard_allocation(
     mode: str,
     cfg: dict,
     bankroll_cap: int | None = None,
+    small_mode: bool = False,
 ) -> dict:
+    if small_mode:
+        return _small_allocation(matches, amount, cfg)
     units = amount // MIN_STAKE
     max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
     if bankroll_cap is not None:
@@ -578,6 +645,19 @@ def _hard_allocation(
     if selected is None:
         selected = _solve_exact(safe_tickets + risky_tickets, units)
         used_risk = True
+    if selected is not None:
+        distinct = {
+            leg["match_id"] for ticket, _ in selected for leg in ticket["legs"]
+        }
+        if len(distinct) < 3:
+            # 只使用单关重试，保证风控模式至少 3 场不同比赛。
+            singles = [
+                ticket for ticket in safe_tickets + risky_tickets
+                if ticket["type"] == "单关"
+            ]
+            retry = _solve_exact(singles, units) if singles else None
+            if retry is not None:
+                selected = retry
     if selected is None:
         return _error(
             f"在单注不超过 {max_stake} 元的前提下，无法把 {amount} 元全部花完",
@@ -592,6 +672,16 @@ def _hard_allocation(
         bet["high_risk"] = bool(ticket["high_risk"])
         bet["risk_label"] = "高风险凑单" if bet["high_risk"] else ""
         bets.append(bet)
+    distinct_matches = {
+        leg["match_id"] for bet in bets for leg in bet.get("legs", [])
+    }
+    if len(distinct_matches) < 3:
+        return _error(
+            "风控模式要求至少分散到 3 场不同比赛；当前候选不足",
+            mode,
+            f"{size}串1" if mode != "单关" else "单关",
+            amount,
+        )
     bets.sort(key=lambda item: (item["high_risk"], -item["stake"], -item["ev"]))
     result = _result(
         mode,
@@ -669,7 +759,10 @@ def generate_portfolio(
     except ValueError as exc:
         return _error(str(exc), normalized_mode, parlay_type, amount)
 
-    result = _hard_allocation(matches, amount, size, normalized_mode, cfg, bankroll_cap)
+    result = _hard_allocation(
+        matches, amount, size, normalized_mode, cfg, bankroll_cap,
+        small_mode=requested <= SMALL_BUDGET_LIMIT,
+    )
     result.update({
         "risk": risk,
         "circuit": circuit,
