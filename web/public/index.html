@@ -2460,6 +2460,7 @@
             if (!(prob > 0 && prob < 1 && price > 1) || prob < minProb) return;
             var marketProb = Number(market[key]) || 0;
             var ev = prob * price - 1;
+            if (ev < -0.10) return;
             if (ev > MODEL_MAX_EV) return;
             if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) return;
             if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;

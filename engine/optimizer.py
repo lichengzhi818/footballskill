@@ -910,6 +910,7 @@ def _high_prob_legs(
     matches: list[dict],
     cfg: dict,
     min_prob: float = 0.45,
+    min_ev: float = -0.10,
 ) -> list[dict]:
     """只保留非异常、模型概率达标的腿；允许 EV 为 0/微负。"""
     legs = []
@@ -935,6 +936,8 @@ def _high_prob_legs(
                 continue
             market_prob = _number(market.get(key)) or 0.0
             ev = prob * price - 1
+            if ev < min_ev:
+                continue
             reasons = _guard_reasons(prob, market_prob, price, ev)
             if reasons:
                 continue
