@@ -6,6 +6,8 @@ import json
 import math
 import os
 import re
+import subprocess
+import sys
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
@@ -443,6 +445,11 @@ def main():
         action="store_true",
         help="抓取基本面并追加 Dixon-Coles 模型概率（本地运行使用）",
     )
+    parser.add_argument(
+        "--news",
+        action="store_true",
+        help="运行赛前新闻 Agent（DuckDuckGo/Google News/ESPN + DeepSeek）",
+    )
     args = parser.parse_args()
     print(f"日期：{args.date}；数据源：{args.source}")
 
@@ -501,6 +508,16 @@ def main():
             print(f"Dixon-Coles 已接入：{model_count}/{len(results)} 场有模型概率")
         except Exception as exc:
             print(f"警告：预测模型接入失败，保留市场概率：{exc}")
+
+    if args.news:
+        try:
+            subprocess.run(
+                [sys.executable, str(PROJECT_ROOT / "engine" / "news_agent.py"),
+                 "--input", str(INPUT_CSV)],
+                cwd=PROJECT_ROOT, check=False,
+            )
+        except Exception as exc:
+            print(f"警告：新闻 Agent 失败，不影响赔率：{exc}")
 
     pipeline_meta = dict(LAST_WINDOW_META) or {
         "target_date": _target_calendar_date(args.date),

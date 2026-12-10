@@ -20,6 +20,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kelly import ev, kelly_fraction  # noqa: E402
+from predictor import adjust_for_news  # noqa: E402
 
 DATA_DIR = PROJECT_ROOT / "web" / "public" / "data"
 INPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
@@ -28,6 +29,7 @@ META_JSON = DATA_DIR / "meta.json"
 HISTORY_DIR = DATA_DIR / "history"
 HISTORY_INDEX = HISTORY_DIR / "index.json"
 PIPELINE_META = PROJECT_ROOT / "data" / "pipeline_meta.json"
+NEWS_JSON = DATA_DIR / "news_signals.json"
 CN_TZ = timezone(timedelta(hours=8))
 
 DEFAULT_NARRATIVE = (
@@ -75,7 +77,7 @@ def _outcome_probabilities(row: dict, prefix: str) -> dict | None:
     return {key: value / total for key, value in values.items()}
 
 
-def row_to_analysis(row: dict) -> dict:
+def row_to_analysis(row: dict, news: dict | None = None) -> dict:
     """把一行 CSV 转成与 api/models.py AnalysisResponse 对齐的 dict。
 
     EV 与 kelly_stake 使用 engine/kelly.py 的纯函数计算，与管道同源。
@@ -141,6 +143,19 @@ def row_to_analysis(row: dict) -> dict:
     if not math.isfinite(payout_rate):
         raise ValueError(f"match_id={match_id} 的 payout_rate 非有限值")
 
+    news_item = (news or {}).get(match_id) if isinstance(news, dict) else None
+    news_adjusted = None
+    if (
+        isinstance(news_item, dict)
+        and news_item.get("source") == "deepseek"
+        and isinstance(news_item.get("home"), dict)
+        and isinstance(news_item.get("away"), dict)
+    ):
+        base_for_news = blended_probabilities or model_probabilities or probabilities
+        news_adjusted = adjust_for_news(
+            base_for_news, news_item["home"], news_item["away"]
+        )
+
     return {
         "match_id": match_id,
         "home_team": row.get("home") or f"主队-{match_id}",
@@ -166,6 +181,9 @@ def row_to_analysis(row: dict) -> dict:
         "model_edge": model_edge,
         "model_pick": model_pick,
         "model_meta": model_meta,
+        "news_adjusted_probabilities": news_adjusted,
+        "news_applied": news_adjusted is not None,
+        "news_signal": news_item if news_adjusted else None,
     }
 
 
@@ -289,13 +307,24 @@ def write_meta(
     return path
 
 
+def _load_news() -> dict:
+    if not NEWS_JSON.is_file():
+        return {}
+    try:
+        payload = json.loads(NEWS_JSON.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return payload.get("matches", payload) if isinstance(payload, dict) else {}
+
+
 def export(
     path: Path = OUTPUT_JSON,
     history_dir: Path = HISTORY_DIR,
     day: date | None = None,
 ) -> list[dict]:
     """写出 today.json、历史备份、meta.json 与历史索引，返回记录列表。"""
-    records = [row_to_analysis(row) for row in read_rows()]
+    news = _load_news()
+    records = [row_to_analysis(row, news=news) for row in read_rows()]
     match_ids = [record["match_id"] for record in records]
     if len(match_ids) != len(set(match_ids)):
         raise ValueError("probabilities.csv 中提取到重复的 match_id")

@@ -297,6 +297,46 @@ def predict_dixon_coles(
     }
 
 
+def adjust_for_news(
+    probabilities: dict,
+    home: dict,
+    away: dict,
+) -> dict[str, float]:
+    """按网页约定权重调整 AI 情报后的概率。
+
+    伤停：none/minor/core/multiple -> 0/5/12/20%
+    近况：up/stable/down -> +5/0/-5%
+    动机：high/medium/low -> +6/0/-6%
+    新闻：positive/neutral/negative -> +4/0/-4%
+    """
+    injury_penalty = {"none": 0.0, "minor": 0.05, "core": 0.12, "multiple": 0.20}
+    form_delta = {"up": 0.05, "stable": 0.0, "down": -0.05}
+    motivation_delta = {"high": 0.06, "medium": 0.0, "low": -0.06}
+    news_delta = {"positive": 0.04, "neutral": 0.0, "negative": -0.04}
+
+    def delta(item: dict) -> float:
+        return (
+            -injury_penalty.get(str(item.get("injury_impact") or "none"), 0.0)
+            + form_delta.get(str(item.get("form_trend") or "stable"), 0.0)
+            + motivation_delta.get(str(item.get("motivation") or "medium"), 0.0)
+            + news_delta.get(str(item.get("news_sentiment") or "neutral"), 0.0)
+        )
+
+    dh, da = delta(home), delta(away)
+    if dh < 0 and da < 0:
+        common = (dh + da) / 2
+        dh -= common
+        da -= common
+    values = {key: max(1e-6, _num(probabilities.get(key))) for key in ("home", "draw", "away")}
+    logs = {"home": math.log(values["home"]) + dh,
+            "draw": math.log(values["draw"]),
+            "away": math.log(values["away"]) + da}
+    top = max(logs.values())
+    exp = {key: math.exp(value - top) for key, value in logs.items()}
+    total = sum(exp.values())
+    return {key: exp[key] / total for key in ("home", "draw", "away")}
+
+
 def blend_probabilities(
     model: dict,
     market: dict,

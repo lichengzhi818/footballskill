@@ -10,4 +10,6 @@ pydantic>=2,<3
 # 本地回测资金曲线绘图（engine/backtest.py）
 matplotlib>=3.8,<4
 
-# 其余模块（export / kelly / mcp_server）仅使用 Python 标准库或 httpx。
+# 赛前新闻搜索（可选；未安装时自动回退 Google News RSS/ESPN）
+duckduckgo-search>=8,<9
+

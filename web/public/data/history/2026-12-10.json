@@ -64,6 +64,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -131,6 +134,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -198,6 +204,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -265,6 +274,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -332,6 +344,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -399,6 +414,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -466,6 +484,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -533,6 +554,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   },
   {
@@ -600,6 +624,9 @@
       "weight_market": 0.4,
       "edge_threshold": 0.05
     },
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
     "match_date": "2026-12-10"
   }
 ]

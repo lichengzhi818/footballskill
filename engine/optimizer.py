@@ -56,7 +56,8 @@ def _score(leg: dict) -> float:
 def _legs_for_match(match: dict, min_ev: float = 0.0) -> list[dict]:
     """一场比赛里所有 EV 超过档位阈值的可考虑方向。"""
     model_probs = (
-        match.get("blended_probabilities")
+        match.get("news_adjusted_probabilities")
+        or match.get("blended_probabilities")
         or match.get("model_probabilities")
         or match.get("probabilities")
         or {}

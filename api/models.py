@@ -55,6 +55,11 @@ class AnalysisResponse(BaseModel):
     model_edge: float | None = Field(default=None, description="模型与市场的最大偏差")
     model_pick: str | None = Field(default=None, description="高置信方向")
     model_meta: dict | None = Field(default=None, description="lambda、攻防、H2H 等")
+    news_adjusted_probabilities: OutcomeDict | None = Field(
+        default=None, description="叠加赛前 AI 情报后的概率"
+    )
+    news_applied: bool = Field(default=False, description="是否已应用 AI 情报")
+    news_signal: dict | None = Field(default=None, description="AI 情报原始结构化信号")
 
 
 class MatchSummary(BaseModel):

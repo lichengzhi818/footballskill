@@ -48,7 +48,8 @@ def build_audit(matches: list[dict], match_date: str | None = None) -> list[dict
     for match in matches:
         market = match.get("probabilities") or {}
         model = (
-            match.get("blended_probabilities")
+            match.get("news_adjusted_probabilities")
+            or match.get("blended_probabilities")
             or match.get("model_probabilities")
             or market
         )

@@ -29,6 +29,17 @@
 - 每场只取模型 EV 最高的一个方向；模拟假设各场独立
 - 信号权重是经验值，尚未用历史数据校准；不构成投注建议
 
+## 赛前 AI 情报
+
+- [engine/news_agent.py](engine/news_agent.py) 搜索最近 3 天新闻：DuckDuckGo（可选）、Google News RSS、ESPN 兜底
+- 调用 DeepSeek，严格输出 `injury_impact / form_trend / motivation / news_sentiment` JSON
+- 本地需要设置 `DEEPSEEK_API_KEY`；国内访问可设置 `NEWS_PROXY=http://127.0.0.1:7890`
+- 没有 key 时只生成 heuristic，不覆盖 API-Football 的伤停数据，避免把模型带偏
+- 网页权重：伤停 5/12/20%，近况每级 5%，动机 6%，新闻 4%
+- 输出 `web/public/data/news_signals.json`；DeepSeek 结果会写入 `signals.json` 并参与模型调整
+- 单场测试：`python engine/news_agent.py --match-id 2043351 --dry-run`
+- 全量：`python engine/news_agent.py`，或 `python engine/pipeline.py --predict --news`
+
 ## 时间衰减与事件重置
 
 - 球队近期状态按时间衰减，默认半衰期 90 天：`weight = 0.5 ** (days_ago / 90)`

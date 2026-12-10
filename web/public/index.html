@@ -1386,8 +1386,9 @@
       }
 
       function modelProbabilities(match) {
-        // 优先使用 Dixon-Coles 60/40 融合概率；没有模型时才退回市场去水。
-        var source = match.blended_probabilities || match.model_probabilities;
+        // 优先使用 AI 情报调整后的概率，其次 Dixon-Coles 60/40 融合，最后市场。
+        var source = match.news_adjusted_probabilities ||
+          match.blended_probabilities || match.model_probabilities;
         if (!source || !(Number(source.home) > 0 && Number(source.draw) > 0 && Number(source.away) > 0)) {
           source = match.probabilities || {};
         }
@@ -1400,8 +1401,11 @@
         }
 
         var sig = signalOf(match);
-        var dh = teamDelta(sig.home);
-        var da = teamDelta(sig.away);
+        // 新闻 Agent 已经在 pipeline/export 中调整过时，不再重复叠加自动信号；
+        // 人工修改仍允许覆盖。
+        var applySignals = !match.news_applied || sig.manual;
+        var dh = applySignals ? teamDelta(sig.home) : 0;
+        var da = applySignals ? teamDelta(sig.away) : 0;
 
         // 平局校正：双方同时被降权时，去掉“共同变弱”的对称分量，
         // 避免平局 logit 不动、主客 logit 同时下降导致平局概率被动抬高。
@@ -1506,6 +1510,9 @@
             "预测引擎：" + match.model_source + "，最终概率 = 模型 60% + 市场 40%；" +
             "模型与市场偏差 ≥5% 才视为高置信机会"
           );
+        }
+        if (match.news_applied) {
+          flags.push("已叠加赛前 AI 情报（伤停/近况/动机/新闻），权重按网页约定执行");
         }
         var guard = modelGuardReasons(match);
         if (guard.length) {
@@ -3272,6 +3279,13 @@
             ["主胜", pct(match.blended_probabilities.home)],
             ["平局", pct(match.blended_probabilities.draw)],
             ["客胜", pct(match.blended_probabilities.away)]
+          ]);
+        }
+        if (match.news_adjusted_probabilities) {
+          addDetailSection("赛前 AI 情报调整后", [
+            ["主胜", pct(match.news_adjusted_probabilities.home)],
+            ["平局", pct(match.news_adjusted_probabilities.draw)],
+            ["客胜", pct(match.news_adjusted_probabilities.away)]
           ]);
         }
         if (match.model_meta) {
