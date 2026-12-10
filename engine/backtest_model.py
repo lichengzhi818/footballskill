@@ -23,14 +23,22 @@ from predictor import (
     blend_probabilities,
     log_loss,
     predict_dixon_coles,
+    value_pick,
     weighted_team_features,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "data" / "backtest_matches.csv"
+HISTORY = ROOT / "data" / "history_matches.csv"
 EVENTS = ROOT / "data" / "team_events.csv"
 OUTCOMES = ("home", "draw", "away")
 HALF_LIFE_DAYS = 90.0
+
+
+def _probabilities(odds: dict) -> dict:
+    raw = {key: 1.0 / float(odds[key]) for key in OUTCOMES}
+    total = sum(raw.values())
+    return {key: raw[key] / total for key in OUTCOMES}
 
 
 def _load_events() -> list[dict]:
@@ -81,22 +89,46 @@ def outcome(row: dict) -> str:
 
 
 def read_rows() -> list[dict]:
-    with SAMPLE.open("r", encoding="utf-8-sig", newline="") as fh:
+    path = HISTORY if HISTORY.is_file() else SAMPLE
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
         rows = []
         for row in csv.DictReader(fh):
+            if not row.get("date"):
+                continue
+            history = "open_home" in row
+            if history:
+                open_odds = {
+                    "home": float(row["open_home"]),
+                    "draw": float(row["open_draw"]),
+                    "away": float(row["open_away"]),
+                }
+                close_odds = {
+                    "home": float(row["close_home"]),
+                    "draw": float(row["close_draw"]),
+                    "away": float(row["close_away"]),
+                }
+                market = _probabilities(open_odds)
+            else:
+                market = {
+                    "home": float(row["market_home"]),
+                    "draw": float(row["market_draw"]),
+                    "away": float(row["market_away"]),
+                }
+                open_odds = {key: 1.0 / market[key] for key in OUTCOMES}
+                close_odds = dict(open_odds)
             rows.append({
                 "date": row["date"],
                 "home": row["home"],
                 "away": row["away"],
                 "home_goals": int(row["home_goals"]),
                 "away_goals": int(row["away_goals"]),
-                "market": {
-                    "home": float(row["market_home"]),
-                    "draw": float(row["market_draw"]),
-                    "away": float(row["market_away"]),
-                },
+                "market": market,
+                "open_odds": open_odds,
+                "close_odds": close_odds,
+                "event_id": row.get("event_id") or "",
+                "league": row.get("league") or "",
             })
-    return sorted(rows, key=lambda item: item["date"])
+    return sorted(rows, key=lambda item: (item["date"], item["event_id"]))
 
 
 def main() -> None:
@@ -112,6 +144,13 @@ def main() -> None:
             model = prediction["probabilities"]
             blended = blend_probabilities(model, row["market"])
             actual = outcome(row)
+            pick = value_pick(blended, row["market"], row["open_odds"])
+            clv = None
+            if pick:
+                bet_odds = row["open_odds"][pick["key"]]
+                close_odds = row["close_odds"][pick["key"]]
+                if close_odds > 1:
+                    clv = bet_odds / close_odds - 1
             records.append({
                 "date": row["date"],
                 "match": row["home"] + " vs " + row["away"],
@@ -124,6 +163,8 @@ def main() -> None:
                     home_features.get("effective_matches", 0),
                     away_features.get("effective_matches", 0),
                 ),
+                "pick": pick["key"] if pick else None,
+                "clv": clv,
             })
         history.append(row)
 
@@ -164,6 +205,12 @@ def main() -> None:
         brier, loss, accuracy = metrics(key)
         print(f"{label:<12} Brier {brier:.4f}   LogLoss {loss:.4f}   Acc {accuracy:.1%}")
 
+    clvs = [record["clv"] for record in records if record["clv"] is not None]
+    if clvs:
+        print(f"CLV        平均 {statistics.fmean(clvs) * 100:+.2f}%   "
+              f"正 CLV {sum(1 for value in clvs if value > 0) / len(clvs):.1%}   "
+              f"样本 {len(clvs)}")
+
     if records:
         latest = max(date.fromisoformat(record["date"]) for record in records)
         recent = [
@@ -177,7 +224,7 @@ def main() -> None:
                 brier, loss, accuracy = metrics(key, recent)
                 print(f"{label:<12} Brier {brier:.4f}   LogLoss {loss:.4f}   Acc {accuracy:.1%}")
     print("-" * 78)
-    print("注：这是小样本示例数据，结论只用于验证管线；真实结论需要完整历史赛季。")
+    print("注：使用 ESPN 真实赛果与开盘/收盘赔率；单联赛单赛季仍有限，需扩展到多联赛/多赛季。")
 
 
 if __name__ == "__main__":

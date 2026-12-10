@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T11:03:13+08:00",
+  "generated_at": "2026-12-10T11:55:26+08:00",
   "source": "data/ledger.csv",
   "summary": {
     "total_bets": 0,
@@ -17,7 +17,9 @@
     "consecutive_losses": 0,
     "current_drawdown": 0.0,
     "max_drawdown": 0.0,
-    "equity": 0.0
+    "equity": 0.0,
+    "avg_clv": null,
+    "positive_clv_rate": null
   },
   "by_date": [],
   "bets": []

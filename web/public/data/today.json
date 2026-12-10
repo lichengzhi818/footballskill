@@ -58,6 +58,8 @@
       "home_conceded": 1.2938,
       "away_scored": 0.8323,
       "away_conceded": 1.5556,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -123,6 +125,8 @@
       "home_conceded": 1.5171,
       "away_scored": 1.1657,
       "away_conceded": 1.8631,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -188,6 +192,8 @@
       "home_conceded": 0.7504,
       "away_scored": 1.0036,
       "away_conceded": 1.482,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -253,6 +259,8 @@
       "home_conceded": 1.3425,
       "away_scored": 1.0101,
       "away_conceded": 1.3027,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -318,6 +326,8 @@
       "home_conceded": 1.1492,
       "away_scored": 1.4312,
       "away_conceded": 0.9002,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -329,27 +339,27 @@
     "home_team": "AC米兰",
     "away_team": "桑德兰",
     "probabilities": {
-      "home": 0.56301,
-      "draw": 0.237377,
-      "away": 0.199613
+      "home": 0.573405,
+      "draw": 0.237111,
+      "away": 0.189484
     },
     "market_odds": {
-      "home": 1.56,
+      "home": 1.53,
       "draw": 3.7,
-      "away": 4.4
+      "away": 4.63
     },
     "ev": {
-      "home": -0.121704,
-      "draw": -0.121704,
-      "away": -0.121704
+      "home": -0.12269,
+      "draw": -0.12269,
+      "away": -0.12269
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138569,
-    "payout_rate": 0.878296,
+    "overround": 0.139848,
+    "payout_rate": 0.87731,
     "market_source": "sporttery",
     "confidence": "高",
     "key_factors": [
@@ -365,12 +375,12 @@
       "away": 0.1643161643161643
     },
     "blended_probabilities": {
-      "home": 0.599859,
-      "draw": 0.221706,
-      "away": 0.178435
+      "home": 0.604017604017604,
+      "draw": 0.22159922159922157,
+      "away": 0.17438317438317438
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.061415,
+    "model_edge": 0.05102,
     "model_pick": null,
     "model_meta": {
       "lambda_home": 2.1841,
@@ -383,6 +393,8 @@
       "home_conceded": 1.1337,
       "away_scored": 1.0184,
       "away_conceded": 1.4981,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -448,6 +460,8 @@
       "home_conceded": 0.8952,
       "away_scored": 1.6642,
       "away_conceded": 1.0115,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -513,6 +527,8 @@
       "home_conceded": 1.0897,
       "away_scored": 1.4491,
       "away_conceded": 1.5974,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -578,6 +594,8 @@
       "home_conceded": 1.4281,
       "away_scored": 1.8617,
       "away_conceded": 1.2539,
+      "home_reset": null,
+      "away_reset": null,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05

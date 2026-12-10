@@ -42,6 +42,8 @@ def main() -> int:
 
     run([sys.executable, "engine/pipeline.py", "--date", "today", "--predict"])
     run([sys.executable, "engine/export.py"])
+    run([sys.executable, "engine/audit_filters.py"])
+    run([sys.executable, "engine/settle_results.py"])
     run([sys.executable, "engine/settlement.py"])
 
     try:
@@ -72,6 +74,8 @@ def main() -> int:
         "data/odds.csv",
         "data/ledger.csv",
         "data/pipeline_meta.json",
+        "data/filter_audit.csv",
+        "web/public/data/filter_audit.json",
         "output/probabilities.csv",
     ]
     run([git, "add", *paths])

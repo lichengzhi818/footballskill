@@ -55,9 +55,11 @@ date,team,event_type,detail
 - `engine/fetch_fundamentals.py` 使用 ESPN 公开球队赛程抓取基本面，写入 `web/public/data/fundamentals.json`
 - `pipeline.py --predict` 会把模型列写进 `probabilities.csv`，再由 `export.py` 写入 `today.json`
 - 当前环境没有安装 XGBoost/LightGBM；先落地 Dixon-Coles。后续装好后可在同一接口增加 ML 概率
-- 回测：`python engine/backtest_model.py`（示例数据在 `data/backtest_matches.csv`）
-- 当前小样本：Dixon-Coles 命中率 70% / Brier 0.5035；60/40 融合 70% / 0.4654；市场 60% / 0.4500
-- 回测结论必须看 Brier/LogLoss，不只看命中率；小样本不能证明稳定 Alpha
+- 回测：`python engine/backtest_model.py`（优先读取 `data/history_matches.csv`，没有时退回示例）
+- 真实历史抓取：`python engine/fetch_history.py --league eng.1 --from 2024-08-16 --to 2024-12-31`
+- 当前真实样本：176 场，Dixon-Coles Brier 0.6174 / Acc 45.5%；60/40 融合 Brier 0.6024 / Acc 48.9%；市场 Brier 0.6051 / Acc 47.7%
+- 融合模型当前 CLV 平均 +1.08%，正 CLV 45.5%；仍需多联赛/多赛季验证
+- 回测结论必须看 Brier/LogLoss/CLV，不只看命中率；小样本不能证明稳定 Alpha
 
 ## 自动情报
 
@@ -111,12 +113,25 @@ date,team,event_type,detail
 
 ## 赛果结算与 ROI
 
-- 实际下注写入 `data/ledger.csv`：`date,match_id,home_team,away_team,outcome,odds,stake,result,source,mode,note`
+- 实际下注写入 `data/ledger.csv`：`date,match_id,home_team,away_team,outcome,odds,stake,result,source,mode,note,closing_odds`
 - `result` 支持 `win / loss / void / pending`
 - 运行 `python engine/settlement.py` 生成 `web/public/data/ledger.json`
-- 页面显示已结算笔数、ROI、盈亏、胜率、当前回撤、连败
+- 页面显示已结算笔数、ROI、盈亏、胜率、当前回撤、连败、CLV
 - 熔断读取该账本；没有已结算记录时不会触发
 - 可直接追加：`python engine/settlement.py --add 2026-12-09 2043342 home 2.40 20 win`
+
+## 过滤审计与自动结算
+
+- `python engine/audit_filters.py` 生成 `data/filter_audit.csv` 和 `web/public/data/filter_audit.json`
+- 记录每个方向的模型/市场概率、EV、Edge、过滤原因、下注赔率
+- `python engine/settle_results.py` 自动从 ESPN 拉赛果，回填：
+  - `actual_result`
+  - `closing_odds`
+  - `clv`
+- 被过滤单和候选单都会保留，便于回看阈值是否误杀
+- 页面“过滤审计”面板显示候选/过滤数量、已结算命中数、CLV 平均
+- 自动结算也支持 `data/ledger.csv` 中 `pending` 的真实下注
+- 运行 `python run_local.py` 时会自动执行审计与结算步骤
 
 ## 本地运行
 
@@ -156,6 +171,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 python tests/test_pipeline_date.py
 python tests/test_predictor.py
 python tests/test_optimizer.py
+python tests/test_audit.py
 python tests/test_settlement.py
 python tests/test_signals.py
 python tests/test_end_to_end.py

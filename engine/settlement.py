@@ -29,7 +29,7 @@ OUTPUT_JSON = ROOT / "web" / "public" / "data" / "ledger.json"
 CN_TZ = timezone(timedelta(hours=8))
 FIELDS = [
     "date", "match_id", "home_team", "away_team", "outcome",
-    "odds", "stake", "result", "source", "mode", "note",
+    "odds", "stake", "result", "source", "mode", "note", "closing_odds",
 ]
 OUTCOMES = {"home", "draw", "away"}
 RESULTS = {"win", "loss", "void", "pending"}
@@ -93,6 +93,7 @@ def append_bet(
         "source": source,
         "mode": mode,
         "note": note,
+        "closing_odds": "",
     }
     rows = read_rows()
     rows.append(row)
@@ -126,6 +127,13 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
             continue
 
         pnl = 0.0
+        clv = None
+        try:
+            closing = float(row.get("closing_odds") or 0)
+            if closing > 1 and odds > 1:
+                clv = odds / closing - 1
+        except (TypeError, ValueError):
+            clv = None
         if result == "win":
             pnl = stake * (odds - 1.0)
             wins += 1
@@ -163,6 +171,8 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
             "stake": round(stake, 2),
             "result": result,
             "pnl": round(pnl, 2),
+            "closing_odds": round(float(row["closing_odds"]), 4) if row.get("closing_odds") else None,
+            "clv": round(clv, 6) if clv is not None else None,
             "source": row.get("source") or "",
             "mode": row.get("mode") or "",
             "note": row.get("note") or "",
@@ -181,6 +191,7 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
             break
 
     settled = wins + losses
+    clvs = [bet["clv"] for bet in bets if bet.get("clv") is not None]
     return {
         "generated_at": datetime.now(CN_TZ).isoformat(timespec="seconds"),
         "source": "data/ledger.csv",
@@ -201,6 +212,10 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
             "current_drawdown": round(peak - equity, 2),
             "max_drawdown": round(max_drawdown, 2),
             "equity": round(equity, 2),
+            "avg_clv": round(sum(clvs) / len(clvs), 6) if clvs else None,
+            "positive_clv_rate": round(
+                sum(1 for value in clvs if value > 0) / len(clvs), 6
+            ) if clvs else None,
         },
         "by_date": [
             {

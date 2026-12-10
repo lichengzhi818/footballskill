@@ -912,6 +912,7 @@
       </div>
       <div class="planner-kpis" id="plannerKpis"></div>
       <div class="ledger-panel" id="ledgerPanel" aria-live="polite"></div>
+      <div class="ledger-panel" id="auditPanel" aria-live="polite"></div>
       <div class="planner-body">
         <div class="bet-panel" id="betPanel"></div>
         <div class="sim-panel" id="simPanel"></div>
@@ -989,6 +990,7 @@
       var modalClose = document.getElementById("modalClose");
       var plannerKpis = document.getElementById("plannerKpis");
       var ledgerPanel = document.getElementById("ledgerPanel");
+      var auditPanel = document.getElementById("auditPanel");
       var betPanel = document.getElementById("betPanel");
       var simPanel = document.getElementById("simPanel");
       var bankrollInput = document.getElementById("bankrollInput");
@@ -1048,6 +1050,7 @@
         bankroll: 1000,
         risk: "balanced",
         ledger: null,
+        audit: null,
         plan: null,
         portfolio: null,
         portfolioDate: "",
@@ -2626,7 +2629,8 @@
           fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
-          fetchJson(freshUrl("data/ledger.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
+          fetchJson(freshUrl("data/ledger.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/filter_audit.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
         ]).then(function (results) {
           if (mySeq !== loadSeq) return;
           if (results[0].error && results[0].error.name === "AbortError") return;
@@ -2648,6 +2652,7 @@
             : {};
           state.autoMismatch = dateStr === todayStr && !dateMatches;
           state.ledger = results[5];
+          state.audit = results[6];
           state.liveError = results[0].ok ? null : (results[0].error || null);
 
           if (results[0].ok && results[0].rows.length) {
@@ -2782,7 +2787,10 @@
           " · 盈亏 " + (summary.total_pnl >= 0 ? "+" : "") + money(summary.total_pnl) +
           " · 胜率 " + pct(summary.win_rate) +
           " · 当前回撤 " + money(summary.current_drawdown) +
-          " · 连败 " + summary.consecutive_losses;
+          " · 连败 " + summary.consecutive_losses +
+          (summary.avg_clv !== null && summary.avg_clv !== undefined
+            ? " · CLV 平均 " + signedPct(summary.avg_clv)
+            : "");
         ledgerPanel.textContent = text;
         if (summary.total_pnl < 0) ledgerPanel.classList.add("is-warn");
         else ledgerPanel.classList.add("is-good");
@@ -2800,11 +2808,40 @@
         }
       }
 
+      function renderAudit() {
+        if (!auditPanel) return;
+        auditPanel.textContent = "";
+        var rows = state.audit && state.audit.rows;
+        if (!rows || !rows.length) {
+          auditPanel.textContent = "过滤审计：暂无记录。运行 engine/audit_filters.py 生成。";
+          return;
+        }
+        var candidates = rows.filter(function (row) { return row.status === "candidate"; });
+        var filtered = rows.filter(function (row) { return row.status === "filtered"; });
+        var settled = rows.filter(function (row) { return row.actual_result; });
+        var candHits = candidates.filter(function (row) { return row.actual_result === row.outcome; }).length;
+        var filteredHits = filtered.filter(function (row) { return row.actual_result === row.outcome; }).length;
+        var text = "过滤审计：" + candidates.length + " 个候选 / " + filtered.length +
+          " 个过滤 · 已结算 " + settled.length + " 条";
+        if (settled.length) {
+          text += " · 候选命中 " + candHits + "/" + candidates.length +
+            " · 过滤命中 " + filteredHits + "/" + filtered.length;
+        }
+        var clvs = rows.map(function (row) { return Number(row.clv); })
+          .filter(function (value) { return Number.isFinite(value); });
+        if (clvs.length) {
+          var avg = clvs.reduce(function (sum, value) { return sum + value; }, 0) / clvs.length;
+          text += " · CLV 平均 " + signedPct(avg);
+        }
+        auditPanel.textContent = text;
+      }
+
       function render() {
         syncChips();
         updateKpis();
         updateStamp();
         renderLedger();
+        renderAudit();
         if (state.portfolio && state.portfolioDate === state.date) {
           renderPortfolio(state.portfolio);
         } else {

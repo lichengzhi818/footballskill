@@ -1,0 +1,187 @@
+date,league,event_id,home,away,home_goals,away_goals,open_home,open_draw,open_away,close_home,close_draw,close_away
+2024-08-16,eng.1,704279,Manchester United,Fulham,1,0,1.63,4.1,4.5,1.667,4.0,4.8
+2024-08-17,eng.1,704280,Ipswich Town,Liverpool,0,2,6.75,5.25,1.36,7.5,5.75,1.323
+2024-08-17,eng.1,704281,Arsenal,Wolverhampton Wanderers,2,0,1.24,6.0,10.0,1.143,8.0,14.0
+2024-08-17,eng.1,704282,Everton,Brighton & Hove Albion,0,3,2.5,3.35,2.6,3.1,3.2,2.35
+2024-08-17,eng.1,704283,Newcastle United,Southampton,1,0,1.43,4.75,6.0,1.417,5.0,6.5
+2024-08-17,eng.1,704284,Nottingham Forest,AFC Bournemouth,1,1,2.55,3.45,2.5,2.2,3.4,3.25
+2024-08-17,eng.1,704285,West Ham United,Aston Villa,1,2,2.45,3.4,2.65,2.45,3.4,2.75
+2024-08-18,eng.1,704286,Brentford,Crystal Palace,2,1,2.4,3.35,2.75,2.75,3.2,2.55
+2024-08-18,eng.1,704287,Chelsea,Manchester City,0,2,4.1,3.8,1.74,3.6,3.8,1.909
+2024-08-19,eng.1,704288,Leicester City,Tottenham Hotspur,1,1,4.75,4.1,1.59,4.4,4.1,1.69
+2024-08-24,eng.1,704289,Aston Villa,Arsenal,0,2,4.1,3.8,1.741,4.6,3.8,1.714
+2024-08-24,eng.1,704291,Brighton & Hove Albion,Manchester United,2,1,2.5,3.6,2.45,2.4,3.7,2.7
+2024-08-24,eng.1,704292,Crystal Palace,West Ham United,0,2,2.15,3.55,3.15,1.909,3.8,3.7
+2024-08-24,eng.1,704293,Fulham,Leicester City,2,1,1.8,3.7,4.0,1.833,3.6,4.1
+2024-08-24,eng.1,704295,Manchester City,Ipswich Town,4,1,1.111,9.5,16.0,1.08,10.5,20.0
+2024-08-24,eng.1,704296,Southampton,Nottingham Forest,0,1,2.45,3.35,2.7,2.3,3.5,3.0
+2024-08-24,eng.1,704297,Tottenham Hotspur,Everton,4,0,1.476,4.5,5.5,1.37,5.5,7.0
+2024-08-25,eng.1,704290,AFC Bournemouth,Newcastle United,1,1,2.95,3.6,2.2,2.45,3.6,2.65
+2024-08-25,eng.1,704294,Liverpool,Brentford,2,0,1.256,6.0,9.0,1.222,6.5,9.0
+2024-08-25,eng.1,704298,Wolverhampton Wanderers,Chelsea,2,6,4.1,3.8,1.714,3.7,3.8,1.909
+2024-08-31,eng.1,704299,Arsenal,Brighton & Hove Albion,1,1,1.303,5.5,8.0,1.323,5.5,8.0
+2024-08-31,eng.1,704300,Brentford,Southampton,3,1,1.769,3.8,3.9,1.8,3.7,4.33
+2024-08-31,eng.1,704302,Everton,AFC Bournemouth,2,3,2.25,3.4,2.95,3.05,3.25,2.35
+2024-08-31,eng.1,704303,Nottingham Forest,Wolverhampton Wanderers,1,1,2.0,3.5,3.5,1.952,3.5,3.7
+2024-08-31,eng.1,704304,Leicester City,Aston Villa,1,2,4.1,3.7,1.769,3.9,3.6,1.87
+2024-08-31,eng.1,704307,West Ham United,Manchester City,1,3,7.0,5.5,1.333,6.5,5.0,1.435
+2024-08-31,eng.1,704308,Ipswich Town,Fulham,1,1,2.75,3.45,2.35,2.95,3.25,2.4
+2024-09-01,eng.1,704301,Chelsea,Crystal Palace,1,1,1.769,3.8,4.0,1.645,4.33,4.5
+2024-09-01,eng.1,704305,Manchester United,Liverpool,0,3,3.8,4.0,1.769,3.5,3.9,1.909
+2024-09-01,eng.1,704306,Newcastle United,Tottenham Hotspur,2,1,2.0,3.9,3.1,2.4,3.8,2.6
+2024-09-14,eng.1,704309,Aston Villa,Everton,3,2,1.5,4.4,5.75,1.625,3.8,5.5
+2024-09-14,eng.1,704310,AFC Bournemouth,Chelsea,0,1,3.3,3.7,2.0,3.1,3.6,2.2
+2024-09-14,eng.1,704311,Brighton & Hove Albion,Ipswich Town,0,0,1.37,4.75,7.0,1.5,4.5,5.75
+2024-09-14,eng.1,704313,Fulham,West Ham United,1,1,2.45,3.25,2.75,2.3,3.2,3.1
+2024-09-14,eng.1,704314,Liverpool,Nottingham Forest,0,1,1.235,6.25,9.5,1.222,6.5,9.5
+2024-09-14,eng.1,704315,Manchester City,Brentford,2,1,1.2,6.75,10.5,1.2,7.5,9.5
+2024-09-14,eng.1,704316,Southampton,Manchester United,0,3,4.4,3.7,1.714,4.0,3.9,1.8
+2024-09-15,eng.1,704317,Tottenham Hotspur,Arsenal,0,1,3.55,3.65,1.952,2.7,3.4,2.55
+2024-09-15,eng.1,704318,Wolverhampton Wanderers,Newcastle United,1,2,3.15,3.45,2.15,3.5,3.5,2.05
+2024-09-21,eng.1,704319,Aston Villa,Wolverhampton Wanderers,3,1,1.526,4.4,5.25,1.667,4.0,5.0
+2024-09-21,eng.1,704321,Crystal Palace,Manchester United,0,0,2.7,3.55,2.35,2.9,3.5,2.35
+2024-09-21,eng.1,704322,Fulham,Newcastle United,3,1,2.8,3.45,2.35,2.75,3.4,2.45
+2024-09-21,eng.1,704323,Leicester City,Everton,1,1,2.4,3.4,2.75,2.1,3.35,3.5
+2024-09-21,eng.1,704324,Liverpool,AFC Bournemouth,3,0,1.256,6.0,8.5,1.235,6.5,9.0
+2024-09-21,eng.1,704327,Tottenham Hotspur,Brentford,3,1,1.513,4.5,5.25,1.476,5.0,5.5
+2024-09-21,eng.1,704328,West Ham United,Chelsea,0,3,3.1,3.7,2.1,3.4,3.8,1.952
+2024-09-22,eng.1,704320,Brighton & Hove Albion,Nottingham Forest,2,2,1.741,3.7,4.33,1.833,3.7,4.1
+2024-09-22,eng.1,704325,Manchester City,Arsenal,2,2,1.741,3.65,4.4,1.8,3.4,4.8
+2024-09-28,eng.1,704329,Arsenal,Leicester City,4,2,1.174,7.0,13.0,1.182,7.0,12.0
+2024-09-28,eng.1,704331,Brentford,West Ham United,1,1,2.25,3.4,3.0,2.2,3.5,3.1
+2024-09-28,eng.1,704332,Chelsea,Brighton & Hove Albion,4,2,1.741,3.75,4.1,1.769,4.1,4.0
+2024-09-28,eng.1,704333,Nottingham Forest,Fulham,0,1,2.2,3.35,3.05,2.55,2.95,3.05
+2024-09-28,eng.1,704336,Newcastle United,Manchester City,1,1,4.5,4.1,1.606,4.5,4.1,1.667
+2024-09-28,eng.1,704337,Wolverhampton Wanderers,Liverpool,1,2,5.75,4.5,1.465,7.5,5.75,1.313
+2024-09-28,eng.1,704338,Everton,Crystal Palace,2,1,2.55,3.35,2.55,2.7,3.25,2.6
+2024-09-29,eng.1,704334,Ipswich Town,Aston Villa,2,2,3.8,3.65,1.833,3.5,3.5,2.05
+2024-09-29,eng.1,704335,Manchester United,Tottenham Hotspur,0,3,2.25,3.6,2.8,2.05,3.9,3.1
+2024-09-30,eng.1,704330,AFC Bournemouth,Southampton,3,1,1.69,3.8,4.5,1.5,4.5,5.5
+2024-10-05,eng.1,704339,Leicester City,AFC Bournemouth,1,0,3.0,3.55,2.15,3.5,3.7,1.952
+2024-10-05,eng.1,704340,Everton,Newcastle United,0,0,3.1,3.55,2.15,3.7,3.6,1.952
+2024-10-05,eng.1,704343,Arsenal,Southampton,3,1,1.174,7.5,12.0,1.167,7.5,12.0
+2024-10-05,eng.1,704344,West Ham United,Ipswich Town,4,1,1.741,3.8,4.25,1.909,3.6,3.9
+2024-10-05,eng.1,704345,Crystal Palace,Liverpool,0,1,5.5,4.5,1.488,4.6,4.1,1.667
+2024-10-05,eng.1,704346,Brentford,Wolverhampton Wanderers,5,3,1.952,3.6,3.6,2.05,3.5,3.5
+2024-10-05,eng.1,704348,Manchester City,Fulham,3,2,1.25,6.0,9.5,1.263,6.0,8.5
+2024-10-06,eng.1,704341,Brighton & Hove Albion,Tottenham Hotspur,3,2,2.7,3.9,2.2,2.85,3.9,2.2
+2024-10-06,eng.1,704342,Chelsea,Nottingham Forest,1,1,1.5,4.4,5.5,1.5,4.5,5.75
+2024-10-06,eng.1,704347,Aston Villa,Manchester United,0,0,2.35,3.6,2.7,2.1,3.8,3.1
+2024-10-19,eng.1,704349,Southampton,Leicester City,2,3,2.35,3.4,2.85,2.15,3.5,3.2
+2024-10-19,eng.1,704351,AFC Bournemouth,Arsenal,2,0,5.0,4.25,1.571,4.6,3.7,1.741
+2024-10-19,eng.1,704352,Manchester United,Brentford,2,1,1.588,4.25,4.75,1.667,4.33,4.5
+2024-10-19,eng.1,704353,Tottenham Hotspur,West Ham United,4,1,1.513,4.5,5.25,1.444,5.25,5.5
+2024-10-19,eng.1,704355,Ipswich Town,Everton,0,2,2.35,3.25,2.9,2.4,3.3,2.95
+2024-10-19,eng.1,704356,Fulham,Aston Villa,1,3,2.3,3.4,2.9,2.4,3.4,2.9
+2024-10-19,eng.1,704357,Newcastle United,Brighton & Hove Albion,0,1,2.0,3.7,3.35,1.714,4.0,4.5
+2024-10-20,eng.1,704354,Liverpool,Chelsea,2,1,1.606,4.33,4.5,1.69,4.4,4.33
+2024-10-20,eng.1,704358,Wolverhampton Wanderers,Manchester City,1,2,7.0,5.5,1.323,6.5,5.25,1.385
+2024-10-21,eng.1,704350,Nottingham Forest,Crystal Palace,1,0,2.25,3.3,3.0,2.35,3.05,3.25
+2024-10-25,eng.1,704362,Leicester City,Nottingham Forest,1,3,2.7,3.3,2.45,2.95,3.3,2.4
+2024-10-26,eng.1,704361,Everton,Fulham,1,1,2.65,3.2,2.55,2.65,3.25,2.7
+2024-10-26,eng.1,704363,Manchester City,Southampton,1,0,1.118,9.0,15.0,1.1,9.0,15.0
+2024-10-26,eng.1,704364,Brentford,Ipswich Town,4,3,1.769,3.9,3.9,1.667,4.0,4.8
+2024-10-26,eng.1,704365,Brighton & Hove Albion,Wolverhampton Wanderers,2,2,1.541,4.33,5.25,1.571,4.33,5.25
+2024-10-26,eng.1,704368,Aston Villa,AFC Bournemouth,1,1,1.833,3.75,3.7,1.769,3.8,4.1
+2024-10-27,eng.1,704359,Chelsea,Newcastle United,2,1,1.833,3.9,3.6,1.769,4.0,4.1
+2024-10-27,eng.1,704360,Crystal Palace,Tottenham Hotspur,1,0,3.4,3.65,1.952,3.5,3.9,1.909
+2024-10-27,eng.1,704366,West Ham United,Manchester United,2,1,2.75,3.6,2.3,3.25,3.7,2.05
+2024-10-27,eng.1,704367,Arsenal,Liverpool,2,2,2.15,3.4,3.15,2.25,3.2,3.2
+2024-11-02,eng.1,704370,Southampton,Everton,1,0,2.45,3.35,2.7,2.65,3.2,2.7
+2024-11-02,eng.1,704371,Nottingham Forest,West Ham United,3,0,2.2,3.4,3.05,2.0,3.4,3.7
+2024-11-02,eng.1,704372,Newcastle United,Arsenal,1,0,3.45,3.65,1.952,3.9,3.6,1.909
+2024-11-02,eng.1,704373,Wolverhampton Wanderers,Crystal Palace,2,2,2.6,3.25,2.6,2.4,3.3,2.95
+2024-11-02,eng.1,704374,Liverpool,Brighton & Hove Albion,2,1,1.426,4.75,6.0,1.37,5.5,6.5
+2024-11-02,eng.1,704375,Ipswich Town,Leicester City,1,1,2.15,3.45,3.15,2.3,3.5,2.95
+2024-11-02,eng.1,704377,AFC Bournemouth,Manchester City,2,1,5.25,4.25,1.541,5.25,4.33,1.571
+2024-11-03,eng.1,704369,Tottenham Hotspur,Aston Villa,4,1,1.87,4.0,3.5,1.952,3.9,3.5
+2024-11-03,eng.1,704378,Manchester United,Chelsea,1,1,2.4,3.5,2.6,2.6,3.6,2.5
+2024-11-04,eng.1,704376,Fulham,Brentford,2,1,2.05,3.5,3.35,1.952,3.7,3.5
+2024-11-09,eng.1,704379,Crystal Palace,Fulham,0,2,2.2,3.4,3.05,3.3,3.2,2.25
+2024-11-09,eng.1,704381,Brighton & Hove Albion,Manchester City,2,1,4.5,4.1,1.625,3.9,4.1,1.769
+2024-11-09,eng.1,704382,Brentford,AFC Bournemouth,3,2,2.25,3.6,2.8,2.55,3.5,2.6
+2024-11-09,eng.1,704384,West Ham United,Everton,0,0,1.909,3.55,3.7,2.1,3.3,3.5
+2024-11-09,eng.1,704385,Wolverhampton Wanderers,Southampton,2,0,1.952,3.7,3.5,1.909,3.7,3.7
+2024-11-09,eng.1,704388,Liverpool,Aston Villa,2,0,1.476,4.75,5.25,1.5,4.6,5.5
+2024-11-10,eng.1,704380,Chelsea,Arsenal,1,1,2.75,3.5,2.35,2.9,3.25,2.45
+2024-11-10,eng.1,704383,Tottenham Hotspur,Ipswich Town,1,2,1.294,5.75,7.5,1.222,6.5,8.5
+2024-11-10,eng.1,704386,Manchester United,Leicester City,3,0,1.385,5.0,6.25,1.303,5.5,8.0
+2024-11-10,eng.1,704387,Nottingham Forest,Newcastle United,1,3,2.6,3.35,2.5,2.7,3.3,2.6
+2024-11-23,eng.1,704390,Fulham,Wolverhampton Wanderers,1,4,1.714,3.8,4.4,1.541,4.4,5.5
+2024-11-23,eng.1,704391,Everton,Brentford,0,0,2.3,3.45,2.85,2.3,3.4,3.0
+2024-11-23,eng.1,704392,Leicester City,Chelsea,1,2,4.5,4.1,1.625,6.0,4.6,1.455
+2024-11-23,eng.1,704393,Arsenal,Nottingham Forest,3,0,1.345,5.0,8.0,1.385,4.8,7.5
+2024-11-23,eng.1,704394,Aston Villa,Crystal Palace,2,2,1.69,3.9,4.5,1.741,3.7,4.6
+2024-11-23,eng.1,704395,AFC Bournemouth,Brighton & Hove Albion,1,2,2.25,3.45,2.95,2.4,3.5,2.75
+2024-11-23,eng.1,704396,Manchester City,Tottenham Hotspur,0,4,1.513,4.5,5.0,1.435,5.25,6.0
+2024-11-24,eng.1,704389,Ipswich Town,Manchester United,1,1,4.4,4.0,1.645,5.0,3.9,1.667
+2024-11-24,eng.1,704397,Southampton,Liverpool,2,3,7.5,5.5,1.323,7.0,5.75,1.313
+2024-11-25,eng.1,704398,Newcastle United,West Ham United,0,2,1.526,4.33,5.25,1.488,4.6,6.0
+2024-11-29,eng.1,704408,Brighton & Hove Albion,Southampton,1,1,1.455,4.5,5.75,1.385,5.5,6.5
+2024-11-30,eng.1,704399,Nottingham Forest,Ipswich Town,1,0,1.625,3.9,4.75,1.69,3.9,4.6
+2024-11-30,eng.1,704400,West Ham United,Arsenal,2,5,5.5,4.33,1.526,6.5,4.6,1.444
+2024-11-30,eng.1,704402,Brentford,Leicester City,4,1,1.69,4.1,4.33,1.625,4.1,5.0
+2024-11-30,eng.1,704403,Wolverhampton Wanderers,AFC Bournemouth,2,4,2.6,3.65,2.4,2.65,3.5,2.55
+2024-11-30,eng.1,704405,Crystal Palace,Newcastle United,1,1,2.8,3.55,2.3,3.2,3.4,2.2
+2024-12-01,eng.1,704401,Tottenham Hotspur,Fulham,1,1,1.625,4.25,4.4,1.909,4.0,3.4
+2024-12-01,eng.1,704404,Chelsea,Aston Villa,3,0,1.741,4.0,3.9,1.714,4.1,4.4
+2024-12-01,eng.1,704406,Liverpool,Manchester City,2,0,2.1,3.55,3.15,2.0,3.7,3.4
+2024-12-01,eng.1,704407,Manchester United,Everton,4,0,1.5,4.33,5.75,1.588,4.1,5.25
+2024-12-03,eng.1,704411,Leicester City,West Ham United,3,1,2.7,3.3,2.45,2.95,3.4,2.35
+2024-12-03,eng.1,704412,Ipswich Town,Crystal Palace,0,1,2.7,3.3,2.45,3.25,3.25,2.25
+2024-12-04,eng.1,704409,Aston Villa,Brentford,3,1,1.69,3.8,4.5,1.667,4.1,4.5
+2024-12-04,eng.1,704410,Arsenal,Manchester United,2,0,1.526,4.33,5.5,1.476,4.5,6.0
+2024-12-04,eng.1,704415,Everton,Wolverhampton Wanderers,4,0,2.1,3.35,3.4,2.1,3.35,3.5
+2024-12-04,eng.1,704416,Manchester City,Nottingham Forest,3,0,1.303,5.5,8.0,1.294,5.75,8.0
+2024-12-04,eng.1,704417,Newcastle United,Liverpool,3,3,3.5,3.7,1.952,3.5,3.7,2.0
+2024-12-04,eng.1,704418,Southampton,Chelsea,1,5,5.5,4.33,1.526,7.5,5.75,1.303
+2024-12-05,eng.1,704413,Fulham,Brighton & Hove Albion,3,1,2.25,3.55,2.85,2.55,3.5,2.6
+2024-12-05,eng.1,704414,AFC Bournemouth,Tottenham Hotspur,1,0,2.9,3.65,2.2,2.15,3.8,3.0
+2024-12-07,eng.1,704419,Manchester United,Nottingham Forest,2,3,1.714,3.8,4.4,1.69,3.7,5.25
+2024-12-07,eng.1,704422,Aston Villa,Southampton,1,0,1.408,4.75,6.25,1.303,5.75,8.0
+2024-12-07,eng.1,704423,Brentford,Newcastle United,4,2,2.9,3.55,2.25,2.95,3.5,2.3
+2024-12-07,eng.1,704424,Crystal Palace,Manchester City,2,2,5.5,4.33,1.513,4.5,3.8,1.741
+2024-12-08,eng.1,704420,Tottenham Hotspur,Chelsea,3,4,2.2,3.6,2.9,2.8,4.0,2.2
+2024-12-08,eng.1,704421,Fulham,Arsenal,1,1,4.75,4.0,1.606,5.0,4.1,1.625
+2024-12-08,eng.1,704427,Ipswich Town,AFC Bournemouth,1,2,2.95,3.65,2.2,3.6,3.7,1.909
+2024-12-08,eng.1,704428,Leicester City,Brighton & Hove Albion,2,2,4.4,4.25,1.606,4.6,4.1,1.667
+2024-12-09,eng.1,704426,West Ham United,Wolverhampton Wanderers,2,1,1.909,3.7,3.6,1.8,3.8,4.0
+2024-12-14,eng.1,704429,Arsenal,Everton,0,0,1.278,5.5,9.5,1.235,6.0,9.0
+2024-12-14,eng.1,704433,Wolverhampton Wanderers,Ipswich Town,1,2,1.8,3.75,3.8,1.909,3.6,3.7
+2024-12-14,eng.1,704435,Newcastle United,Leicester City,4,0,1.323,5.5,7.5,1.263,6.0,8.0
+2024-12-14,eng.1,704436,Nottingham Forest,Aston Villa,2,1,2.5,3.35,2.6,2.65,3.2,2.7
+2024-12-14,eng.1,704438,Liverpool,Fulham,2,2,1.294,5.75,8.0,1.263,6.0,8.0
+2024-12-15,eng.1,704431,Brighton & Hove Albion,Crystal Palace,1,3,1.769,3.75,4.0,1.909,3.6,3.8
+2024-12-15,eng.1,704432,Chelsea,Brentford,2,1,1.435,4.75,5.75,1.313,5.75,7.0
+2024-12-15,eng.1,704434,Manchester City,Manchester United,1,2,1.541,4.4,5.0,1.526,4.6,5.25
+2024-12-15,eng.1,704437,Southampton,Tottenham Hotspur,0,5,4.33,4.25,1.645,3.7,4.4,1.769
+2024-12-16,eng.1,704430,AFC Bournemouth,West Ham United,1,1,1.69,4.1,4.25,1.741,3.9,4.33
+2024-12-21,eng.1,704442,Ipswich Town,Newcastle United,0,4,3.9,3.75,1.8,4.4,4.0,1.714
+2024-12-21,eng.1,704443,West Ham United,Brighton & Hove Albion,1,1,2.95,3.55,2.2,2.75,3.6,2.4
+2024-12-21,eng.1,704444,Aston Villa,Manchester City,2,1,3.4,3.75,1.952,3.1,3.5,2.2
+2024-12-21,eng.1,704445,Brentford,Nottingham Forest,0,2,2.15,3.55,3.0,2.45,3.6,2.7
+2024-12-21,eng.1,704446,Crystal Palace,Arsenal,1,5,5.25,4.0,1.571,6.5,4.4,1.488
+2024-12-22,eng.1,704439,Tottenham Hotspur,Liverpool,3,6,3.65,4.0,1.8,4.33,4.6,1.645
+2024-12-22,eng.1,704440,Manchester United,AFC Bournemouth,0,3,1.87,3.75,3.7,1.833,3.8,4.0
+2024-12-22,eng.1,704441,Leicester City,Wolverhampton Wanderers,0,3,2.55,3.35,2.6,2.95,3.4,2.35
+2024-12-22,eng.1,704447,Everton,Chelsea,0,0,5.25,4.1,1.556,4.6,4.1,1.667
+2024-12-22,eng.1,704448,Fulham,Southampton,0,0,1.526,4.33,5.5,1.526,4.4,5.75
+2024-12-26,eng.1,704449,Chelsea,Fulham,1,2,1.435,4.75,6.0,1.476,5.0,5.75
+2024-12-26,eng.1,704451,Manchester City,Everton,1,1,1.286,5.5,9.0,1.333,5.5,7.5
+2024-12-26,eng.1,704452,Newcastle United,Aston Villa,3,0,1.952,3.65,3.55,1.909,3.7,3.7
+2024-12-26,eng.1,704453,Nottingham Forest,Tottenham Hotspur,1,0,2.65,3.55,2.4,2.1,3.8,3.05
+2024-12-26,eng.1,704454,Southampton,West Ham United,0,1,3.2,3.6,2.05,3.05,3.5,2.25
+2024-12-26,eng.1,704455,Wolverhampton Wanderers,Manchester United,2,0,4.33,3.8,1.714,4.33,3.7,1.8
+2024-12-26,eng.1,704456,Liverpool,Leicester City,3,1,1.125,9.0,14.0,1.071,11.0,18.0
+2024-12-26,eng.1,704458,AFC Bournemouth,Crystal Palace,0,0,1.833,3.7,3.8,2.05,3.6,3.4
+2024-12-27,eng.1,704450,Brighton & Hove Albion,Brentford,0,0,1.741,4.1,3.9,1.625,4.4,4.5
+2024-12-27,eng.1,704457,Arsenal,Ipswich Town,1,0,1.167,7.5,14.0,1.143,8.0,13.0
+2024-12-29,eng.1,704460,Fulham,AFC Bournemouth,2,2,2.3,3.55,2.8,2.2,3.4,3.2
+2024-12-29,eng.1,704462,Leicester City,Manchester City,0,2,7.0,5.75,1.313,8.0,6.0,1.25
+2024-12-29,eng.1,704463,Tottenham Hotspur,Wolverhampton Wanderers,2,2,1.408,5.25,5.75,1.667,4.4,4.4
+2024-12-29,eng.1,704464,West Ham United,Liverpool,0,5,5.25,4.4,1.526,6.5,5.25,1.385
+2024-12-29,eng.1,704465,Everton,Nottingham Forest,0,2,2.55,3.25,2.65,2.6,3.0,2.95
+2024-12-29,eng.1,704466,Crystal Palace,Southampton,2,1,1.588,4.0,5.25,1.526,4.4,5.5
+2024-12-30,eng.1,704459,Aston Villa,Brighton & Hove Albion,2,2,1.909,3.7,3.5,1.833,3.8,3.9
+2024-12-30,eng.1,704461,Ipswich Town,Chelsea,2,0,5.75,4.75,1.455,6.5,5.25,1.417
+2024-12-30,eng.1,704468,Manchester United,Newcastle United,0,2,2.0,3.65,3.25,2.75,3.25,2.55

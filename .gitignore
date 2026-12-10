@@ -11,7 +11,8 @@
 /football-dashboard.html
 /output/backtest_curve.png
 
-# Python 缓存与构建产物
+# 本地生成缓存
+/data/cache/
 __pycache__/
 *.py[cod]
 *.egg-info/
