@@ -40,6 +40,15 @@
 - 单场测试：`python engine/news_agent.py --match-id 2043351 --dry-run`
 - 全量：`python engine/news_agent.py`，或 `python engine/pipeline.py --predict --news`
 
+## 单关/串关规则
+
+- `engine/pipeline.py` 从竞彩 HAD 玩法读取 `single`：1 支持单关，0 仅限串关
+- 前端表格显示“支持单关”或“仅限串关”标签
+- 优化器不会给 `single=0` 的比赛生成单关
+- 当日全部比赛仅限串关时，自动切换为 2串1，并提示：
+  - 今日无可单关赛事，已为您自动切换至 2串1 模式
+- 串关仍必须满足 EV、胜率、单注上限和预算约束
+
 ## 资金分配（多方案 + 保留现金）
 
 - [engine/optimizer.py](engine/optimizer.py) 的 `generate_portfolios()` 同时输出三种方案：
@@ -221,6 +230,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 
 ```powershell
 python tests/test_pipeline_date.py
+python tests/test_single.py
 python tests/test_predictor.py
 python tests/test_news.py
 python tests/test_gate.py

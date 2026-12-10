@@ -638,8 +638,29 @@ def _cash_allocation(
             if leg["probability"] >= 0.40
         ]
         if options:
-            candidates.append(options[0])
+            best = options[0]
+            best["single_supported"] = _supports_single(match)
+            candidates.append(best)
     candidates.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    single_candidates = [leg for leg in candidates if leg.get("single_supported")]
+    if not single_candidates and len(candidates) >= 2:
+        bets, remaining = _parlay_cash(candidates, amount, cfg, bankroll_cap, size=2)
+        result = _result(
+            "单关", "2串1", amount, bets,
+            "今日无可单关赛事，已自动切换 2串1；单注≤40%；不强行花完。",
+        )
+        result.update({
+            "small_mode": False,
+            "usage_rate": round(result["total_stake"] / amount, 6) if amount else 0,
+            "high_risk_stake": 0,
+            "fallback_used": False,
+            "auto_switch_parlay": True,
+            "cash_reason": (
+                "无可单关赛事，剩余资金保留。" if remaining > 0 else ""
+            ),
+        })
+        return result
+    candidates = single_candidates
 
     max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
     if bankroll_cap is not None:
@@ -686,6 +707,48 @@ def _cash_allocation(
         result["cash_reason"] = "当前没有胜率≥40%且正 EV 的优质比赛，建议保留全部资金。"
         result["note"] = "当前没有胜率≥40%且正 EV 的优质比赛；建议保留全部资金。"
     return result
+
+
+def _supports_single(match: dict) -> bool:
+    value = match.get("single_supported")
+    if value is None:
+        value = match.get("single")
+    if value is None:
+        return True
+    return str(value).strip().lower() not in {"0", "false", ""}
+
+
+def _parlay_cash(
+    candidates: list[dict],
+    amount: int,
+    cfg: dict,
+    bankroll_cap: int | None = None,
+    size: int = 2,
+) -> tuple[list[dict], int]:
+    tickets = []
+    for combo in itertools.combinations(candidates, size):
+        if len({leg["match_id"] for leg in combo}) < size:
+            continue
+        ticket = _ticket(f"{size}串1", list(combo), high_risk=any(leg.get("high_risk") for leg in combo))
+        if ticket["ev"] > 0:
+            tickets.append(ticket)
+    tickets.sort(key=lambda item: item["ev"], reverse=True)
+    tickets = tickets[:80]
+    max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
+    if bankroll_cap is not None:
+        max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
+    for ticket in tickets:
+        ticket["max_units"] = max(1, max_stake // MIN_STAKE)
+    chosen = _solve_up_to(tickets, amount // MIN_STAKE, require_single=False)
+    bets = []
+    for ticket, stake_units in chosen:
+        bet = dict(ticket)
+        bet["stake"] = stake_units * MIN_STAKE
+        bet["high_risk"] = bool(ticket["high_risk"])
+        bet["risk_label"] = "高风险" if bet["high_risk"] else ""
+        bets.append(bet)
+    bets.sort(key=lambda item: (-item["stake"], -item["ev"]))
+    return bets, amount - sum(bet["stake"] for bet in bets)
 
 
 def _cash_from_candidates(
@@ -805,9 +868,12 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
             if leg["probability"] >= 0.40
         ]
         if legs:
-            safe.append(legs[0])
+            best = legs[0]
+            best["single_supported"] = _supports_single(match)
+            safe.append(best)
     safe.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
-    tickets = [_ticket("单关", [leg]) for leg in safe]
+    singles = [leg for leg in safe if leg.get("single_supported")]
+    tickets = [_ticket("单关", [leg]) for leg in singles]
     for combo in itertools.combinations(safe, 2):
         if len({leg["match_id"] for leg in combo}) < 2:
             continue
@@ -821,7 +887,7 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
         max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
     for ticket in tickets:
         ticket["max_units"] = max(1, max_stake // MIN_STAKE)
-    selected = _solve_up_to(tickets, amount // MIN_STAKE, require_single=bool(safe))
+    selected = _solve_up_to(tickets, amount // MIN_STAKE, require_single=bool(singles))
     bets = []
     for ticket, stake_units in selected:
         bet = dict(ticket)
@@ -832,8 +898,12 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
     bets.sort(key=lambda item: (-item["stake"], -item["ev"]))
     used = sum(bet["stake"] for bet in bets)
     note = "均衡型：胜率≥40%；单关保底 + 2串1；单注≤40%；不强行花完。"
+    if not singles:
+        note = "均衡型：今日无单关，已自动切换 2串1；胜率≥40%，单注≤40%。"
     cash = "基于单注≤40%与可选比赛数量，剩余资金保留。" if used < amount else ""
-    return _scheme_result("balanced", "⚖️ 均衡型", "medium", amount, bets, note, cash)
+    result = _scheme_result("balanced", "⚖️ 均衡型", "medium", amount, bets, note, cash)
+    result["auto_switch_parlay"] = not bool(singles)
+    return result
 
 
 def generate_portfolios(
@@ -877,14 +947,23 @@ def generate_portfolios(
     safe_high = []
     safe_mid = []
     aggressive = []
+    single_supported_count = 0
     for match in matches:
         if not isinstance(match, dict):
             continue
+        supports_single = _supports_single(match)
+        if supports_single:
+            single_supported_count += 1
         legs = _legs_for_match(match, float(cfg["min_ev"]))
+        for leg in legs:
+            leg["single_supported"] = supports_single
         aggressive.extend(
             leg for leg in _legs_for_match(match, 0.0, include_risky=True)
             if leg["probability"] >= 0.35
         )
+        for leg in aggressive:
+            if leg.get("match_id") == str(match.get("match_id")):
+                leg["single_supported"] = supports_single
         if not legs:
             continue
         best = legs[0]
@@ -899,23 +978,40 @@ def generate_portfolios(
         reverse=True,
     )
 
-    stable_bets, stable_remaining = _cash_from_candidates(
-        safe_high, amount, cfg, bankroll_cap, max_bets=3
-    )
+    stable_single = [leg for leg in safe_high if leg.get("single_supported")]
+    if stable_single:
+        stable_bets, stable_remaining = _cash_from_candidates(
+            stable_single, amount, cfg, bankroll_cap, max_bets=3
+        )
+        stable_note = "稳健型：仅胜率≥50%、无异常过滤；单注≤40%；不足则保留现金。"
+    else:
+        stable_bets, stable_remaining = _parlay_cash(
+            safe_high, amount, cfg, bankroll_cap, size=2
+        )
+        stable_note = "稳健型：今日无单关，已自动切换 2串1；胜率≥50%，单注≤40%。"
     stable = _scheme_result(
         "conservative", "🛡️ 稳健型", "low", amount, stable_bets,
-        "稳健型：仅胜率≥50%、无异常过滤；单注≤40%；不足则保留现金。",
+        stable_note,
         "优质比赛不足，保留资金。",
     )
+    stable["auto_switch_parlay"] = not bool(stable_single)
     balanced = _balanced_scheme(matches, amount, cfg, bankroll_cap)
-    aggr_bets, aggr_remaining = _cash_from_candidates(
-        aggressive, amount, cfg, bankroll_cap, max_bets=3
-    )
+    balanced["auto_switch_parlay"] = balanced.get("auto_switch_parlay", False)
+    aggressive_single = [leg for leg in aggressive if leg.get("single_supported")]
+    if aggressive_single:
+        aggr_bets, aggr_remaining = _cash_from_candidates(
+            aggressive_single, amount, cfg, bankroll_cap, max_bets=3
+        )
+    else:
+        aggr_bets, aggr_remaining = _parlay_cash(
+            aggressive, amount, cfg, bankroll_cap, size=2
+        )
     aggressive_result = _scheme_result(
         "aggressive", "🎲 激进型", "high", amount, aggr_bets,
         "激进型：允许异常过滤/高赔率方向，风险更高；单注≤40%。",
         "高风险机会不足，保留资金。",
     )
+    aggressive_result["auto_switch_parlay"] = not bool(aggressive_single)
     return {
         "ok": True,
         "budget": amount,
@@ -923,6 +1019,8 @@ def generate_portfolios(
         "budget_capped": capped,
         "risk": risk,
         "circuit": circuit,
+        "single_supported_count": single_supported_count,
+        "auto_switch_parlay": single_supported_count == 0,
         "portfolios": [stable, balanced, aggressive_result],
     }
 

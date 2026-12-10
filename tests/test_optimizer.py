@@ -180,6 +180,23 @@ def test_three_schemes() -> None:
     check(aggressive["high_risk_stake"] > 0, "激进型包含高风险资金")
 
 
+def test_no_single_matches() -> None:
+    print("[仅限串关] 自动切换 2串1，不生成单关")
+    only_parlay = []
+    for match in MATCHES[:4]:
+        item = dict(match)
+        item["single"] = 0
+        item["single_supported"] = False
+        only_parlay.append(item)
+    result = generate_portfolios(only_parlay, 100)
+    check(result["auto_switch_parlay"] is True, "标记自动切换")
+    check(result["single_supported_count"] == 0, "单关场次为 0")
+    for portfolio in result["portfolios"]:
+        check(all(bet["type"] == "2串1" for bet in portfolio["bets"]),
+              f"{portfolio['name']} 不含单关")
+        check(portfolio["total_stake"] <= 100, "不超预算")
+
+
 def main() -> None:
     test_single_match()
     test_multiple_matches()
@@ -187,6 +204,7 @@ def main() -> None:
     test_invalid_budget()
     test_risk_profile()
     test_three_schemes()
+    test_no_single_matches()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

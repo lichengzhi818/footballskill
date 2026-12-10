@@ -41,6 +41,8 @@ class AnalysisResponse(BaseModel):
     market_source: str | None = Field(
         default=None, description="赔率来源：sporttery / espn / local_csv"
     )
+    single: int = Field(default=0, description="竞彩是否支持单关：1 支持，0 不支持")
+    single_supported: bool = Field(default=False, description="是否允许单关")
     confidence: Literal["低", "中", "高"]
     key_factors: list[str]
     risk_flags: list[str]

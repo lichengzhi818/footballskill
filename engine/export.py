@@ -168,6 +168,8 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
         "overround": _round6(overround) if overround is not None else None,
         "payout_rate": _round6(payout_rate),
         "market_source": row.get("source") or "sporttery",
+        "single": int(row.get("single") or 0),
+        "single_supported": str(row.get("single", "1")) not in {"0", "False", "false", ""},
         "confidence": "高" if model_significant else "中",
         "key_factors": (
             ["Dixon-Coles 基本面模型", "市场去水融合 60/40"]

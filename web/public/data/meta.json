@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T17:10:41+08:00",
+  "generated_at": "2026-12-10T20:14:27+08:00",
   "match_date": "2026-12-10",
   "match_count": 9,
   "fixture_count": 10,
@@ -10,7 +10,7 @@
   "source_counts": {
     "sporttery": 9
   },
-  "avg_payout_rate": 0.87798,
-  "avg_overround": 0.138978,
+  "avg_payout_rate": 0.877621,
+  "avg_overround": 0.139445,
   "timezone": "Asia/Shanghai"
 }
