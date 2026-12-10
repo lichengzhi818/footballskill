@@ -906,6 +906,182 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
     return result
 
 
+def _best_legs(
+    matches: list[dict],
+    cfg: dict,
+    min_prob: float,
+    include_risky: bool = False,
+) -> list[dict]:
+    legs = []
+    for match in matches:
+        if not isinstance(match, dict):
+            continue
+        options = [
+            leg for leg in _legs_for_match(
+                match, float(cfg["min_ev"]), include_risky=include_risky
+            )
+            if leg["probability"] >= min_prob
+            and (include_risky or not leg.get("high_risk"))
+        ]
+        if options:
+            best = options[0]
+            best["single_supported"] = _supports_single(match)
+            legs.append(best)
+    legs.sort(key=lambda item: (item["probability"], item["ev"]), reverse=True)
+    return legs
+
+
+def _ticket_bet(ticket: dict, stake: int) -> dict:
+    bet = dict(ticket)
+    bet.update({
+        "stake": stake,
+        "high_risk": bool(ticket.get("high_risk")),
+        "risk_label": "高风险" if ticket.get("high_risk") else "",
+    })
+    return bet
+
+
+def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
+    legs = _best_legs(matches, cfg, 0.40, include_risky=False)
+    if len(legs) < 2:
+        result = _scheme_result(
+            "conservative", "🛡️ 稳健型", "low", amount, [],
+            "稳健型：需要至少 2 场胜率≥40%、EV 为正的比赛；今日空仓。",
+            "今日赛事质量差，建议空仓。",
+        )
+        result["no_quality"] = True
+        return result
+    ticket = _ticket("2串1", legs[:2])
+    bet = _ticket_bet(ticket, amount)
+    result = _scheme_result(
+        "conservative", "🛡️ 稳健型", "low", amount, [bet],
+        "稳健型：胜率最高的 2 场组成 2串1，预算全部投入。",
+        "",
+    )
+    result["auto_switch_parlay"] = True
+    return result
+
+
+def _balanced_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
+    legs = _best_legs(matches, cfg, 0.40, include_risky=True)
+    if len(legs) < 2:
+        result = _scheme_result(
+            "balanced", "⚖️ 均衡型", "medium", amount, [],
+            "均衡型：需要至少 2 场胜率≥40%的比赛；今日空仓。",
+            "今日赛事质量差，建议空仓。",
+        )
+        result["no_quality"] = True
+        return result
+    top = legs[:3]
+    combos = []
+    for i in range(len(top)):
+        for j in range(i + 1, len(top)):
+            combos.append(_ticket("2串1", [top[i], top[j]]))
+    target = max(2, _even_floor(amount * 0.60))
+    max_tickets = max(1, min(len(combos), target // MIN_STAKE))
+    combos = combos[:max_tickets]
+    per_ticket = max(MIN_STAKE, _even_floor(target / len(combos)))
+    bets = [_ticket_bet(ticket, per_ticket) for ticket in combos]
+    result = _scheme_result(
+        "balanced", "⚖️ 均衡型", "medium", amount, bets,
+        "均衡型：胜率最高 3 场的 2串1 覆盖；2 场打出即可中一注；"
+        f"按 60% 预算分配（约 {target} 元）。",
+        "均衡型保留 40% 现金作为缓冲。",
+    )
+    result["auto_switch_parlay"] = True
+    return result
+
+
+def _aggressive_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
+    all_legs = _best_legs(matches, cfg, 0.35, include_risky=True)
+    quality = [leg for leg in all_legs if leg["probability"] >= 0.40]
+    if len(quality) < 2:
+        result = _scheme_result(
+            "aggressive", "🎲 激进型", "high", amount, [],
+            "激进型：至少需要 2 场胜率≥40%的比赛；今日空仓。",
+            "今日赛事质量差，建议空仓。",
+        )
+        result["no_quality"] = True
+        return result
+    parlay_legs = sorted(
+        quality,
+        key=lambda item: (bool(item.get("high_risk")), item["ev"]),
+        reverse=True,
+    )[:2]
+    parlay = _ticket(
+        "2串1", parlay_legs,
+        high_risk=any(leg.get("high_risk") for leg in parlay_legs),
+    )
+    single_leg = next(
+        (leg for leg in sorted(all_legs, key=lambda item: item["ev"], reverse=True)
+         if leg.get("single_supported")),
+        None,
+    )
+    bets = []
+    if single_leg and amount >= 4:
+        bets.append(_ticket_bet(_ticket("单关", [single_leg]), 2))
+        bets.append(_ticket_bet(parlay, amount - 2))
+    else:
+        bets.append(_ticket_bet(parlay, amount))
+    result = _scheme_result(
+        "aggressive", "🎲 激进型", "high", amount, bets,
+        "激进型：高赔/异常方向单场博冷，剩余资金用 2串1 兜底；高风险。",
+        "激进型保留少量现金。" if sum(b["stake"] for b in bets) < amount else "",
+    )
+    result["auto_switch_parlay"] = single_leg is None
+    return result
+
+
+def _generate_cover(
+    matches: list[dict],
+    amount: int,
+    requested: int,
+    capped: bool,
+    risk: str,
+    cfg: dict,
+    circuit: dict,
+) -> dict:
+    all_quality = _best_legs(matches, cfg, 0.40, include_risky=True)
+    no_quality = len(all_quality) < 2
+    if no_quality:
+        empty = [
+            _scheme_result(key, name, level, amount, [],
+                           "今日赛事质量差，建议空仓。",
+                           "今日赛事质量差，建议空仓。")
+            for key, name, level in (
+                ("conservative", "🛡️ 稳健型", "low"),
+                ("balanced", "⚖️ 均衡型", "medium"),
+                ("aggressive", "🎲 激进型", "high"),
+            )
+        ]
+        for item in empty:
+            item["no_quality"] = True
+        return {
+            "ok": True, "budget": amount, "budget_requested": requested,
+            "budget_capped": capped, "risk": risk, "circuit": circuit,
+            "no_quality": True, "auto_switch_parlay": True,
+            "single_supported_count": sum(
+                1 for match in matches if isinstance(match, dict) and _supports_single(match)
+            ),
+            "portfolios": empty,
+        }
+    stable = _stable_cover(matches, amount, cfg)
+    balanced = _balanced_cover(matches, amount, cfg)
+    aggressive = _aggressive_cover(matches, amount, cfg)
+    return {
+        "ok": True, "budget": amount, "budget_requested": requested,
+        "budget_capped": capped, "risk": risk, "circuit": circuit,
+        "no_quality": False,
+        "auto_switch_parlay": sum(
+            1 for match in matches if isinstance(match, dict) and _supports_single(match)
+        ) == 0,
+        "single_supported_count": sum(
+            1 for match in matches if isinstance(match, dict) and _supports_single(match)
+        ),
+        "portfolios": [stable, balanced, aggressive],
+    }
+
+
 def generate_portfolios(
     matches: list[dict],
     budget: Any,
@@ -942,6 +1118,9 @@ def generate_portfolios(
     bankroll_cap = (
         _even_floor(bankroll_value * float(cfg["max_single"]))
         if bankroll_value else None
+    )
+    return _generate_cover(
+        matches, amount, requested, capped, risk, cfg, circuit
     )
 
     safe_high = []

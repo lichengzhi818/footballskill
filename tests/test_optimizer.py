@@ -1,4 +1,4 @@
-"""现金保留模式：按凯利+40%上限分配，不强行花完。"""
+"""高胜率 2串1 覆盖 + 单关规则测试。"""
 
 from __future__ import annotations
 
@@ -10,32 +10,36 @@ sys.path.insert(0, str(ROOT))
 
 from engine.optimizer import generate_portfolio, generate_portfolios  # noqa: E402
 
-
 MATCHES = [
     {
         "match_id": "A", "home_team": "A队", "away_team": "A客",
         "probabilities": {"home": 0.60, "draw": 0.22, "away": 0.18},
         "market_odds": {"home": 2.00, "draw": 3.30, "away": 4.20},
+        "single": 1,
     },
     {
         "match_id": "B", "home_team": "B队", "away_team": "B客",
         "probabilities": {"home": 0.55, "draw": 0.25, "away": 0.20},
         "market_odds": {"home": 2.10, "draw": 3.20, "away": 3.60},
+        "single": 1,
     },
     {
         "match_id": "C", "home_team": "C队", "away_team": "C客",
         "probabilities": {"home": 0.50, "draw": 0.25, "away": 0.25},
         "market_odds": {"home": 2.20, "draw": 3.10, "away": 3.30},
+        "single": 1,
     },
     {
         "match_id": "D", "home_team": "D队", "away_team": "D客",
         "probabilities": {"home": 0.50, "draw": 0.25, "away": 0.25},
         "market_odds": {"home": 1.90, "draw": 3.20, "away": 3.80},
+        "single": 1,
     },
     {
         "match_id": "E", "home_team": "E队", "away_team": "E客",
         "probabilities": {"home": 0.45, "draw": 0.25, "away": 0.30},
         "market_odds": {"home": 2.40, "draw": 3.10, "away": 2.80},
+        "single": 1,
     },
 ]
 
@@ -44,6 +48,7 @@ RISKY = {
     "blended_probabilities": {"home": 0.50, "draw": 0.25, "away": 0.25},
     "market_probabilities": {"home": 0.30, "draw": 0.35, "away": 0.35},
     "market_odds": {"home": 2.50, "draw": 3.10, "away": 3.20},
+    "single": 0,
 }
 
 
@@ -57,154 +62,107 @@ def even(value: int) -> bool:
     return value >= 2 and value % 2 == 0
 
 
-def assert_cash(result: dict, budget: int) -> None:
-    check(result["ok"], f"{budget} 元正常返回，不报错")
+def assert_scheme(result: dict, budget: int) -> None:
+    check(result["ok"], "组合接口 ok")
     check(result["total_stake"] <= budget, "总投入不超过预算")
-    check(result["remaining"] == budget - result["total_stake"], "剩余资金等于预算减投入")
-    check(result.get("usage_rate") is not None, "返回资金使用率")
-    check(all(even(bet["stake"]) for bet in result["bets"]), "每注是 2 元整数倍")
-    cap = max(2, (budget * 2 // 5) // 2 * 2)
-    check(all(bet["stake"] <= cap for bet in result["bets"]), f"单注不超过 40%（{cap} 元）")
-    expected = sum(bet["stake"] * bet["ev"] for bet in result["bets"])
-    check(abs(result["expected_profit"] - expected) < 0.02, "总 EV 等于各注之和")
+    check(result["remaining"] == budget - result["total_stake"], "剩余资金正确")
+    check(all(even(bet["stake"]) for bet in result["bets"]), "每注 2 元整数倍")
 
 
-def test_single_match() -> None:
-    print("[100 元一场] 买 40，留 60")
-    result = generate_portfolio(MATCHES[:1], 100, "2串1", "单关")
-    assert_cash(result, 100)
-    check(len(result["bets"]) == 1, "只买一场")
-    check(result["bets"][0]["stake"] == 40, "单注 40 元")
-    check(result["remaining"] == 60, "保留 60 元")
-    check("剩余资金" in result["cash_reason"], "返回保留现金原因")
+def test_10_budget() -> None:
+    print("[10 元] 稳健 10，均衡 6，激进 2 单关 + 8 串关")
+    aggregate = generate_portfolios(MATCHES, 10)
+    check(aggregate["ok"] and len(aggregate["portfolios"]) == 3, "三档同时输出")
+    stable, balanced, aggressive = aggregate["portfolios"]
+    for scheme in (stable, balanced, aggressive):
+        assert_scheme(scheme, 10)
 
-    print("[10 元一场] 买 4，留 6")
-    result = generate_portfolio(MATCHES[:1], 10, "2串1", "单关")
-    assert_cash(result, 10)
-    check(result["bets"][0]["stake"] == 4 and result["remaining"] == 6, "4 + 6")
+    check(stable["total_stake"] == 10, "稳健型打满 10")
+    check(stable["bets"][0]["type"] == "2串1", "稳健型是 2串1")
+    check([leg["match_id"] for leg in stable["bets"][0]["legs"]] == ["A", "B"], "稳健选胜率前二")
 
-    print("[1000 元一场] 买 400，留 600")
-    result = generate_portfolio(MATCHES[:1], 1000, "2串1", "单关")
-    assert_cash(result, 1000)
-    check(result["bets"][0]["stake"] == 400 and result["remaining"] == 600, "400 + 600")
+    check(balanced["total_stake"] == 6, "均衡型用 60% = 6 元")
+    check(len(balanced["bets"]) == 3, "均衡型 3 个 2串1")
+    check(all(bet["stake"] == 2 for bet in balanced["bets"]), "均衡每注 2 元")
 
-
-def test_multiple_matches() -> None:
-    print("[100 元两场] 40 + 40，留 20")
-    result = generate_portfolio(MATCHES[:2], 100, "2串1", "单关")
-    assert_cash(result, 100)
-    check([bet["stake"] for bet in result["bets"]] == [40, 40], "两场各 40")
-    check(result["remaining"] == 20, "保留 20")
-
-    print("[100 元五场] 最多分配 3 场，剩余保留")
-    result = generate_portfolio(MATCHES, 100, "2串1", "单关")
-    assert_cash(result, 100)
-    check(len(result["bets"]) == 3, "最多 3 场")
-    check(result["remaining"] >= 0, "剩余可为 0 或正数")
-
-    print("[50 元两场] 20 + 20，留 10")
-    result = generate_portfolio(MATCHES[:2], 50, "2串1", "单关")
-    assert_cash(result, 50)
-    check([bet["stake"] for bet in result["bets"]] == [20, 20], "两场各 20")
-    check(result["remaining"] == 10, "保留 10")
+    check(aggressive["total_stake"] == 10, "激进型花完 10")
+    check([bet["type"] for bet in aggressive["bets"]] == ["单关", "2串1"], "激进 单关 + 2串1")
+    check(aggressive["bets"][0]["stake"] == 2, "单关博冷 2 元")
+    check(aggressive["bets"][1]["stake"] == 8, "2串1 兜底 8 元")
 
 
-def test_no_candidates() -> None:
-    print("[无优质比赛] 不报错，保留全部")
-    result = generate_portfolio([], 100, "2串1", "单关")
-    assert_cash(result, 100)
-    check(result["bets"] == [], "不出注")
-    check(result["remaining"] == 100, "保留 100")
-
-    print("[低于 40%] 不买")
-    crazy = [{
-        "match_id": "H", "home_team": "H", "away_team": "A",
-        "blended_probabilities": {"home": 0.38, "draw": 0.30, "away": 0.32},
-        "market_probabilities": {"home": 0.18, "draw": 0.30, "away": 0.52},
-        "market_odds": {"home": 4.70, "draw": 3.20, "away": 1.75},
-    }]
-    result = generate_portfolio(crazy, 100, "2串1", "单关")
-    check(result["ok"] and not result["bets"], "38% 被 40% 门槛拒绝，保留现金")
+def test_20_budget() -> None:
+    print("[20 元] 稳健 20，均衡 12，激进 2 + 18")
+    aggregate = generate_portfolios(MATCHES, 20)
+    stable, balanced, aggressive = aggregate["portfolios"]
+    check(stable["total_stake"] == 20 and stable["bets"][0]["stake"] == 20, "稳健 2串1 20")
+    check(balanced["total_stake"] == 12, "均衡总投入 12")
+    check([bet["stake"] for bet in balanced["bets"]] == [4, 4, 4], "均衡三注各 4")
+    check(aggressive["total_stake"] == 20 and aggressive["bets"][0]["stake"] == 2,
+          "激进 2 + 18")
 
 
-def test_invalid_budget() -> None:
-    print("[非法预算] 仍要求 2 元整数倍")
-    check(not generate_portfolio(MATCHES, 11, "2串1", "单关")["ok"], "11 元拒绝")
-    check(not generate_portfolio(MATCHES, 1, "2串1", "单关")["ok"], "低于 2 元拒绝")
+def test_two_matches() -> None:
+    print("[只有两场] 三档都必须有数字")
+    aggregate = generate_portfolios(MATCHES[:2], 10)
+    check(not aggregate["no_quality"], "两场仍算有质量")
+    for portfolio in aggregate["portfolios"]:
+        check(portfolio["total_stake"] > 0, f"{portfolio['name']} 有投入")
+    check(aggregate["portfolios"][0]["total_stake"] == 10, "稳健两场 10")
+
+    print("[只有一场] 空仓")
+    aggregate = generate_portfolios(MATCHES[:1], 10)
+    check(aggregate["no_quality"] is True, "标记质量不足")
+    check(all(not p["bets"] for p in aggregate["portfolios"]), "三档都不出注")
 
 
-def test_risk_profile() -> None:
-    print("[风险档位] 本金上限压缩单注，但不再报错")
-    result = generate_portfolio(
-        MATCHES, 100, "2串1", "单关", risk="conservative", bankroll=100
-    )
-    assert_cash(result, 14)
-    check(result["budget_capped"] is True, "预算压缩到 14")
-    check(all(bet["stake"] <= 4 for bet in result["bets"]), "单注不超过 14 的 40%")
-
-    ledger = {
-        "summary": {
-            "today_pnl": -60,
-            "current_drawdown": 130,
-            "consecutive_losses": 3,
-        }
-    }
-    result = generate_portfolio(
-        MATCHES, 100, "2串1", "单关", risk="balanced", bankroll=1000, ledger=ledger
-    )
-    check(not result["ok"], "熔断时仍拒绝生成")
-    check(result["circuit"]["active"] is True, "返回熔断原因")
-
-
-def test_three_schemes() -> None:
-    print("[多方案] 同时输出稳健/均衡/激进")
-    result = generate_portfolios(MATCHES, 100)
-    check(result["ok"], "组合接口返回 ok")
-    check(len(result["portfolios"]) == 3, "输出 3 个方案")
-    names = [item["name"] for item in result["portfolios"]]
-    check("🛡️ 稳健型" in names and "⚖️ 均衡型" in names and "🎲 激进型" in names,
-          "三个策略名称正确")
-    for item in result["portfolios"]:
-        check(item["total_stake"] <= 100, f"{item['name']} 不超预算")
-        check(item["remaining"] >= 0, f"{item['name']} 剩余不为负")
-
-    one = generate_portfolios(MATCHES[:1], 100)
-    stable = one["portfolios"][0]
-    check(stable["total_stake"] == 40 and stable["remaining"] == 60, "稳健型单场 40 + 60")
-
-    balanced = generate_portfolios(MATCHES, 10)["portfolios"][1]
-    types = {bet["type"] for bet in balanced["bets"]}
-    check("单关" in types and "2串1" in types, "均衡型同时包含单关和 2串1")
-
-    aggressive = generate_portfolios(MATCHES[:2] + [RISKY], 60)["portfolios"][2]
-    check(aggressive["high_risk_stake"] > 0, "激进型包含高风险资金")
-
-
-def test_no_single_matches() -> None:
-    print("[仅限串关] 自动切换 2串1，不生成单关")
+def test_no_single() -> None:
+    print("[全部仅限串关] 不出单关，自动 2串1")
     only_parlay = []
-    for match in MATCHES[:4]:
+    for match in MATCHES[:3]:
         item = dict(match)
         item["single"] = 0
         item["single_supported"] = False
         only_parlay.append(item)
-    result = generate_portfolios(only_parlay, 100)
-    check(result["auto_switch_parlay"] is True, "标记自动切换")
-    check(result["single_supported_count"] == 0, "单关场次为 0")
-    for portfolio in result["portfolios"]:
+    aggregate = generate_portfolios(only_parlay, 10)
+    check(aggregate["auto_switch_parlay"] is True, "标记自动切换")
+    check(aggregate["single_supported_count"] == 0, "单关场次 0")
+    for portfolio in aggregate["portfolios"]:
         check(all(bet["type"] == "2串1" for bet in portfolio["bets"]),
               f"{portfolio['name']} 不含单关")
-        check(portfolio["total_stake"] <= 100, "不超预算")
+
+
+def test_aggressive_risk_and_guard() -> None:
+    print("[激进型] 高风险可进入")
+    aggregate = generate_portfolios(MATCHES[:2] + [RISKY], 10)
+    aggressive = aggregate["portfolios"][2]
+    check(aggressive["high_risk_stake"] > 0, "激进型有高风险资金")
+
+    print("[非法预算]")
+    check(not generate_portfolios(MATCHES, 11)["ok"], "11 元拒绝")
+    check(not generate_portfolios(MATCHES, 1)["ok"], "1 元拒绝")
+
+
+def test_legacy_single_api() -> None:
+    print("[旧接口] 无单关时自动切换 2串1")
+    only_parlay = []
+    for match in MATCHES[:3]:
+        item = dict(match)
+        item["single"] = 0
+        item["single_supported"] = False
+        only_parlay.append(item)
+    result = generate_portfolio(only_parlay, 10, "2串1", "单关")
+    check(result["ok"], "旧接口返回 ok")
+    check(all(bet["type"] == "2串1" for bet in result["bets"]), "旧接口不出单关")
 
 
 def main() -> None:
-    test_single_match()
-    test_multiple_matches()
-    test_no_candidates()
-    test_invalid_budget()
-    test_risk_profile()
-    test_three_schemes()
-    test_no_single_matches()
+    test_10_budget()
+    test_20_budget()
+    test_two_matches()
+    test_no_single()
+    test_aggressive_risk_and_guard()
+    test_legacy_single_api()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

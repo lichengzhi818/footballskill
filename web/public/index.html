@@ -1178,8 +1178,9 @@
         auditSummary: null,
         gate: null,
         portfolios: null,
-        activePortfolio: "conservative",
+        activePortfolio: "balanced",
         autoSwitch: false,
+        noQuality: false,
         plan: null,
         portfolio: null,
         portfolioDate: "",
@@ -2445,6 +2446,159 @@
         return selected;
       }
 
+      function bestCoverLegs(matches, cfg, minProb, includeRisky) {
+        var legs = [];
+        matches.forEach(function (match) {
+          var options = optimizerLegs(match, cfg.minEdge, includeRisky).filter(function (leg) {
+            return leg.probability >= minProb && (includeRisky || !leg.high_risk);
+          });
+          if (options.length) {
+            var best = options[0];
+            best.single_supported = match.single_supported !== false &&
+              String(match.single || "1") !== "0";
+            legs.push(best);
+          }
+        });
+        legs.sort(function (a, b) { return (b.probability - a.probability) || (b.ev - a.ev); });
+        return legs;
+      }
+
+      function ticketBetJS(ticket, stake) {
+        return Object.assign({}, ticket, {
+          stake: stake,
+          high_risk: Boolean(ticket.high_risk),
+          risk_label: ticket.high_risk ? "高风险" : ""
+        });
+      }
+
+      function coverStableJS(matches, budget, cfg, meta) {
+        var legs = bestCoverLegs(matches, cfg, 0.40, false);
+        if (legs.length < 2) {
+          var empty = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget, [],
+            "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
+          empty.no_quality = true;
+          return empty;
+        }
+        var result = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget,
+          [ticketBetJS(makeTicket("2串1", legs.slice(0, 2), false), budget)],
+          "稳健型：胜率最高的 2 场组成 2串1，预算全部投入。", "");
+        result.auto_switch_parlay = true;
+        return result;
+      }
+
+      function coverBalancedJS(matches, budget, cfg, meta) {
+        var legs = bestCoverLegs(matches, cfg, 0.40, true);
+        if (legs.length < 2) {
+          var empty = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, [],
+            "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
+          empty.no_quality = true;
+          return empty;
+        }
+        var top = legs.slice(0, 3);
+        var combos = [];
+        for (var i = 0; i < top.length; i++) {
+          for (var j = i + 1; j < top.length; j++) {
+            combos.push(makeTicket("2串1", [top[i], top[j]], false));
+          }
+        }
+        var target = Math.max(2, evenFloor(budget * 0.60));
+        var maxTickets = Math.max(1, Math.min(combos.length, Math.floor(target / 2)));
+        combos = combos.slice(0, maxTickets);
+        var per = Math.max(2, evenFloor(target / combos.length));
+        var result = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget,
+          combos.map(function (ticket) { return ticketBetJS(ticket, per); }),
+          "均衡型：胜率最高 3 场的 2串1 覆盖；2 场打出即可中一注；按约 60% 预算分配。",
+          "均衡型保留约 40% 现金作为缓冲。");
+        result.auto_switch_parlay = true;
+        return result;
+      }
+
+      function coverAggressiveJS(matches, budget, cfg, meta) {
+        var all = bestCoverLegs(matches, cfg, 0.35, true);
+        var quality = all.filter(function (leg) { return leg.probability >= 0.40; });
+        if (quality.length < 2) {
+          var empty = schemeResultJS("aggressive", "🎲 激进型", "high", budget, [],
+            "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
+          empty.no_quality = true;
+          return empty;
+        }
+        var parlayLegs = quality.slice().sort(function (a, b) {
+          return (Number(b.high_risk) - Number(a.high_risk)) || (b.ev - a.ev);
+        }).slice(0, 2);
+        var parlay = makeTicket("2串1", parlayLegs, parlayLegs.some(function (leg) { return leg.high_risk; }));
+        var singleLeg = all.slice().sort(function (a, b) { return b.ev - a.ev; })
+          .filter(function (leg) { return leg.single_supported; })[0];
+        var bets = [];
+        if (singleLeg && budget >= 4) {
+          bets.push(ticketBetJS(makeTicket("单关", [singleLeg], Boolean(singleLeg.high_risk)), 2));
+          bets.push(ticketBetJS(parlay, budget - 2));
+        } else {
+          bets.push(ticketBetJS(parlay, budget));
+        }
+        var result = schemeResultJS("aggressive", "🎲 激进型", "high", budget, bets,
+          "激进型：高赔/异常方向单场博冷，剩余资金用 2串1 兜底；高风险。",
+          "激进型保留现金。");
+        result.auto_switch_parlay = !singleLeg;
+        return result;
+      }
+
+      function generateCoverPortfoliosJS(matches, budget, options) {
+        options = options || {};
+        var risk = options.risk || state.risk || "balanced";
+        var cfg = RISK_PROFILES[risk] || RISK_PROFILES.balanced;
+        var bankroll = Number(options.bankroll || state.bankroll || 0);
+        var ledger = options.ledger || state.ledger || null;
+        budget = Math.floor(Number(budget));
+        if (!Number.isFinite(budget) || budget < 2) {
+          return portfolioError("投资金额至少 2 元", { risk: risk });
+        }
+        if (budget % 2 !== 0) {
+          return portfolioError("投资金额必须是 2 元的整数倍", { risk: risk });
+        }
+        var requested = budget;
+        var budgetCapped = false;
+        if (bankroll > 0) {
+          var riskCap = evenFloor(bankroll * cfg.maxTotal);
+          if (riskCap >= 2 && budget > riskCap) {
+            budget = riskCap;
+            budgetCapped = true;
+          }
+        }
+        var circuit = circuitStatus(cfg, bankroll, ledger);
+        if (circuit.active) {
+          return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), { circuit: circuit });
+        }
+        var all = bestCoverLegs(matches, cfg, 0.40, true);
+        var noQuality = all.length < 2;
+        var singleCount = matches.filter(function (match) {
+          return match.single_supported !== false && String(match.single || "1") !== "0";
+        }).length;
+        var emptyMessage = "今日赛事质量差，建议空仓。";
+        var portfolios;
+        if (noQuality) {
+          portfolios = [
+            schemeResultJS("conservative", "🛡️ 稳健型", "low", budget, [], emptyMessage, emptyMessage),
+            schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, [], emptyMessage, emptyMessage),
+            schemeResultJS("aggressive", "🎲 激进型", "high", budget, [], emptyMessage, emptyMessage)
+          ];
+          portfolios.forEach(function (p) { p.no_quality = true; });
+        } else {
+          portfolios = [
+            coverStableJS(matches, budget, cfg, {}),
+            coverBalancedJS(matches, budget, cfg, {}),
+            coverAggressiveJS(matches, budget, cfg, {})
+          ];
+        }
+        return {
+          ok: true, budget: budget, budgetRequested: requested,
+          budgetCapped: budgetCapped, risk: risk, bankroll: bankroll,
+          circuit: circuit, no_quality: noQuality,
+          auto_switch_parlay: singleCount === 0,
+          single_supported_count: singleCount,
+          portfolios: portfolios
+        };
+      }
+
       function generatePortfoliosJS(matches, budget, options) {
         options = options || {};
         var risk = options.risk || state.risk || "balanced";
@@ -2702,10 +2856,17 @@
         if (portfolioAutoNote) portfolioAutoNote.hidden = true;
         state.portfolios = null;
         state.autoSwitch = false;
+        state.noQuality = false;
       }
 
       function updateAutoSwitchNote() {
         if (!portfolioAutoNote) return;
+        if (state.noQuality) {
+          portfolioAutoNote.hidden = false;
+          portfolioAutoNote.textContent = "今日赛事质量差，建议空仓。";
+          return;
+        }
+        portfolioAutoNote.textContent = "今日无可单关赛事，已为您自动切换至 2串1 模式。";
         portfolioAutoNote.hidden = !state.autoSwitch;
       }
 
@@ -2788,7 +2949,7 @@
         }
 
         var selectedMode = currentPortfolioMode();
-        var aggregate = generatePortfoliosJS(
+        var aggregate = generateCoverPortfoliosJS(
           state.matches,
           budget,
           { risk: state.risk, bankroll: state.bankroll, ledger: state.ledger }
@@ -2803,6 +2964,7 @@
         }
         state.portfolios = aggregate.portfolios;
         state.autoSwitch = Boolean(aggregate.auto_switch_parlay);
+        state.noQuality = Boolean(aggregate.no_quality);
         updateAutoSwitchNote();
         var keys = aggregate.portfolios.map(function (item) { return item.key; });
         if (keys.indexOf(state.activePortfolio) === -1) state.activePortfolio = keys[0];
@@ -2815,6 +2977,11 @@
         var selected = aggregate.portfolios.filter(function (item) {
           return item.key === state.activePortfolio;
         })[0] || aggregate.portfolios[0];
+        if (!selected.bets.length) {
+          var withBets = aggregate.portfolios.filter(function (item) { return item.bets.length; })[0];
+          if (withBets) selected = withBets;
+        }
+        state.activePortfolio = selected.key;
         state.portfolio = selected;
         state.portfolioDate = state.date;
         state.plan = plannerFromPortfolio(selected);
@@ -3697,8 +3864,8 @@
         var small = !Number.isFinite(value) || value <= 50;
         budgetModeHint.className = "budget-mode-hint " + (small ? "is-small" : "is-risk");
         budgetModeHint.textContent = small
-          ? "🟢 小资金模式：单注≤40%，按凯利分配，剩余保留现金。"
-          : "🔵 风控模式：单注≤40%，优先分配优质比赛，剩余保留现金。";
+          ? "🟢 小资金模式：高胜率 2串1 覆盖，允许保留现金。"
+          : "🔵 风控模式：高胜率 2串1 覆盖，允许保留现金。";
       }
 
       function renderGate() {
