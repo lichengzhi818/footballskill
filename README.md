@@ -57,9 +57,10 @@ date,team,event_type,detail
 - 当前环境没有安装 XGBoost/LightGBM；先落地 Dixon-Coles。后续装好后可在同一接口增加 ML 概率
 - 回测：`python engine/backtest_model.py`（优先读取 `data/history_matches.csv`，没有时退回示例）
 - 真实历史抓取：`python engine/fetch_history.py --league eng.1 --from 2024-08-16 --to 2024-12-31`
-- 当前真实样本：176 场，Dixon-Coles Brier 0.6174 / Acc 45.5%；60/40 融合 Brier 0.6024 / Acc 48.9%；市场 Brier 0.6051 / Acc 47.7%
-- 融合模型当前 CLV 平均 +1.08%，正 CLV 45.5%；仍需多联赛/多赛季验证
-- 回测结论必须看 Brier/LogLoss/CLV，不只看命中率；小样本不能证明稳定 Alpha
+- 当前真实样本：五大联赛三赛季 5,516 场，事件重置后有效验证 4,532 场
+- 融合模型 Brier 0.5977 / Acc 51.6%；市场 Brier 0.5834 / Acc 52.7%；Brier 差 +0.0142，95% CI [+0.0110, +0.0175]
+- 融合 CLV 平均 +0.78%，95% CI [+0.26%, +1.30%]；但候选单历史 ROI 仍为 -6.0%
+- 回测结论必须看 Brier/LogLoss/CLV/ROI，不能只看命中率
 
 ## 自动情报
 
