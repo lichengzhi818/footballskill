@@ -1,332 +1,254 @@
 [
   {
-    "match_id": "2043360",
-    "home_team": "帕梅拉斯",
-    "away_team": "托卢卡",
+    "match_id": "2043351",
+    "home_team": "马赛",
+    "away_team": "塞尔塔",
     "probabilities": {
-      "home": 0.487827,
-      "draw": 0.276128,
-      "away": 0.236045
+      "home": 0.454802,
+      "draw": 0.272599,
+      "away": 0.272599
     },
     "market_odds": {
-      "home": 1.8,
-      "draw": 3.18,
-      "away": 3.72
+      "home": 1.93,
+      "draw": 3.22,
+      "away": 3.22
     },
     "ev": {
-      "home": -0.121912,
-      "draw": -0.121912,
-      "away": -0.121912
+      "home": -0.122232,
+      "draw": -0.122232,
+      "away": -0.122232
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.139253,
+    "payout_rate": 0.877768,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043342",
-    "home_team": "贝蒂斯",
-    "away_team": "科莫",
+    "match_id": "2043352",
+    "home_team": "比亚韦",
+    "away_team": "水晶宫",
     "probabilities": {
-      "home": 0.366127,
-      "draw": 0.26467,
-      "away": 0.369203
+      "home": 0.186686,
+      "draw": 0.220459,
+      "away": 0.592855
     },
     "market_odds": {
-      "home": 2.4,
-      "draw": 3.32,
-      "away": 2.38
+      "home": 4.7,
+      "draw": 3.98,
+      "away": 1.48
     },
     "ev": {
-      "home": -0.121296,
-      "draw": -0.121296,
-      "away": -0.121296
+      "home": -0.122575,
+      "draw": -0.122575,
+      "away": -0.122575
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.139698,
+    "payout_rate": 0.877425,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043343",
-    "home_team": "林肯城",
-    "away_team": "斯托克城",
+    "match_id": "2043353",
+    "home_team": "安德莱",
+    "away_team": "霍芬海姆",
     "probabilities": {
-      "home": 0.263443,
-      "draw": 0.269927,
-      "away": 0.46663
+      "home": 0.355439,
+      "draw": 0.247305,
+      "away": 0.397255
     },
     "market_odds": {
-      "home": 3.33,
-      "draw": 3.25,
-      "away": 1.88
+      "home": 2.47,
+      "draw": 3.55,
+      "away": 2.21
     },
     "ev": {
-      "home": -0.122736,
-      "draw": -0.122736,
-      "away": -0.122736
+      "home": -0.122065,
+      "draw": -0.122065,
+      "away": -0.122065
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.139037,
+    "payout_rate": 0.877935,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043344",
-    "home_team": "埃因霍温",
-    "away_team": "马竞",
+    "match_id": "2043354",
+    "home_team": "阿尔克马",
+    "away_team": "格风暴",
     "probabilities": {
-      "home": 0.222207,
-      "draw": 0.204121,
-      "away": 0.573672
+      "home": 0.702237,
+      "draw": 0.179142,
+      "away": 0.118621
     },
     "market_odds": {
-      "home": 3.95,
-      "draw": 4.3,
-      "away": 1.53
+      "home": 1.25,
+      "draw": 4.9,
+      "away": 7.4
     },
     "ev": {
-      "home": -0.122282,
-      "draw": -0.122282,
-      "away": -0.122282
+      "home": -0.122204,
+      "draw": -0.122204,
+      "away": -0.122204
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.139217,
+    "payout_rate": 0.877796,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043345",
-    "home_team": "LASK林茨",
-    "away_team": "费内巴切",
+    "match_id": "2043356",
+    "home_team": "AC米兰",
+    "away_team": "桑德兰",
     "probabilities": {
-      "home": 0.300659,
-      "draw": 0.237277,
-      "away": 0.462065
+      "home": 0.56301,
+      "draw": 0.237377,
+      "away": 0.199613
     },
     "market_odds": {
-      "home": 2.92,
+      "home": 1.56,
       "draw": 3.7,
-      "away": 1.9
+      "away": 4.4
     },
     "ev": {
-      "home": -0.122077,
-      "draw": -0.122077,
-      "away": -0.122077
+      "home": -0.121704,
+      "draw": -0.121704,
+      "away": -0.121704
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.138569,
+    "payout_rate": 0.878296,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043346",
-    "home_team": "朗斯",
-    "away_team": "博德闪耀",
+    "match_id": "2043357",
+    "home_team": "里昂",
+    "away_team": "圣吉联合",
     "probabilities": {
-      "home": 0.359674,
-      "draw": 0.234028,
-      "away": 0.406298
+      "home": 0.439003,
+      "draw": 0.258237,
+      "away": 0.30276
     },
     "market_odds": {
-      "home": 2.44,
-      "draw": 3.75,
-      "away": 2.16
+      "home": 2.0,
+      "draw": 3.4,
+      "away": 2.9
     },
     "ev": {
-      "home": -0.122396,
-      "draw": -0.122396,
-      "away": -0.122396
+      "home": -0.121995,
+      "draw": -0.121995,
+      "away": -0.121995
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.138945,
+    "payout_rate": 0.878005,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   },
   {
-    "match_id": "2043347",
-    "home_team": "斯图加特",
-    "away_team": "里尔",
+    "match_id": "2043358",
+    "home_team": "勒沃库森",
+    "away_team": "贝西克塔",
     "probabilities": {
-      "home": 0.528733,
-      "draw": 0.237215,
-      "away": 0.234052
+      "home": 0.64581,
+      "draw": 0.193033,
+      "away": 0.161156
     },
     "market_odds": {
-      "home": 1.66,
-      "draw": 3.7,
-      "away": 3.75
+      "home": 1.36,
+      "draw": 4.55,
+      "away": 5.45
     },
     "ev": {
-      "home": -0.122304,
-      "draw": -0.122304,
-      "away": -0.122304
+      "home": -0.121698,
+      "draw": -0.121698,
+      "away": -0.121698
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
+    "overround": 0.138561,
+    "payout_rate": 0.878302,
+    "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
       "赔率乘法去水概率"
     ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
-  },
-  {
-    "match_id": "2043348",
-    "home_team": "利物浦",
-    "away_team": "波尔图",
-    "probabilities": {
-      "home": 0.680253,
-      "draw": 0.184742,
-      "away": 0.135004
-    },
-    "market_odds": {
-      "home": 1.29,
-      "draw": 4.75,
-      "away": 6.5
-    },
-    "ev": {
-      "home": -0.122473,
-      "draw": -0.122473,
-      "away": -0.122473
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "confidence": "中",
-    "key_factors": [
-      "赔率乘法去水概率"
-    ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
-  },
-  {
-    "match_id": "2043349",
-    "home_team": "多特蒙德",
-    "away_team": "国际米兰",
-    "probabilities": {
-      "home": 0.346821,
-      "draw": 0.254335,
-      "away": 0.398844
-    },
-    "market_odds": {
-      "home": 2.53,
-      "draw": 3.45,
-      "away": 2.2
-    },
-    "ev": {
-      "home": -0.122543,
-      "draw": -0.122543,
-      "away": -0.122543
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "confidence": "中",
-    "key_factors": [
-      "赔率乘法去水概率"
-    ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
-  },
-  {
-    "match_id": "2043350",
-    "home_team": "南安普敦",
-    "away_team": "伯恩利",
-    "probabilities": {
-      "home": 0.636302,
-      "draw": 0.199568,
-      "away": 0.16413
-    },
-    "market_odds": {
-      "home": 1.38,
-      "draw": 4.4,
-      "away": 5.35
-    },
-    "ev": {
-      "home": -0.121903,
-      "draw": -0.121903,
-      "away": -0.121903
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "confidence": "中",
-    "key_factors": [
-      "赔率乘法去水概率"
-    ],
-    "risk_flags": [
-      "自动生成，未纳入伤停/新闻等定性信号"
-    ],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。"
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "match_date": "2026-12-10"
   }
 ]
