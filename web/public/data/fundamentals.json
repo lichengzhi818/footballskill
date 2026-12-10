@@ -1,0 +1,224 @@
+{
+  "generated_at": "2026-12-10T10:46:03+08:00",
+  "source": "espn",
+  "season": 2026,
+  "matches": {
+    "2043351": {
+      "home": {
+        "team": "Marseille",
+        "matches": 5,
+        "w": 4,
+        "d": 0,
+        "l": 1,
+        "gf": 9.0,
+        "ga": 4.0,
+        "gf_pg": 1.8,
+        "ga_pg": 0.8,
+        "home_gf_pg": 2.0,
+        "home_ga_pg": 1.6
+      },
+      "away": {
+        "team": "Celta Vigo",
+        "matches": 5,
+        "w": 0,
+        "d": 1,
+        "l": 4,
+        "gf": 3.0,
+        "ga": 11.0,
+        "gf_pg": 0.6,
+        "ga_pg": 2.2,
+        "away_gf_pg": 0.6,
+        "away_ga_pg": 2.0
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043352": {
+      "home": {
+        "team": "Jagiellonia Bialystok",
+        "matches": 5,
+        "w": 1,
+        "d": 1,
+        "l": 3,
+        "gf": 5.0,
+        "ga": 8.0,
+        "gf_pg": 1.0,
+        "ga_pg": 1.6,
+        "home_gf_pg": 1.5,
+        "home_ga_pg": 2.0
+      },
+      "away": {
+        "team": "Crystal Palace",
+        "matches": 5,
+        "w": 0,
+        "d": 1,
+        "l": 4,
+        "gf": 9.0,
+        "ga": 14.0,
+        "gf_pg": 1.8,
+        "ga_pg": 2.8,
+        "away_gf_pg": 1.2,
+        "away_ga_pg": 3.0
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043353": {
+      "home": {
+        "team": "Anderlecht",
+        "matches": 5,
+        "w": 3,
+        "d": 1,
+        "l": 1,
+        "gf": 7.0,
+        "ga": 6.0,
+        "gf_pg": 1.4,
+        "ga_pg": 1.2,
+        "home_gf_pg": 1.8,
+        "home_ga_pg": 0.2
+      },
+      "away": {
+        "team": "TSG Hoffenheim",
+        "matches": 5,
+        "w": 1,
+        "d": 1,
+        "l": 3,
+        "gf": 3.0,
+        "ga": 9.0,
+        "gf_pg": 0.6,
+        "ga_pg": 1.8,
+        "away_gf_pg": 0.8,
+        "away_ga_pg": 1.6
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043354": {
+      "home": {
+        "team": "AZ Alkmaar",
+        "matches": 5,
+        "w": 2,
+        "d": 1,
+        "l": 2,
+        "gf": 11.0,
+        "ga": 8.0,
+        "gf_pg": 2.2,
+        "ga_pg": 1.6,
+        "home_gf_pg": 1.4,
+        "home_ga_pg": 1.6
+      },
+      "away": {
+        "team": "SK Sturm Graz",
+        "matches": 5,
+        "w": 1,
+        "d": 1,
+        "l": 3,
+        "gf": 6.0,
+        "ga": 8.0,
+        "gf_pg": 1.2,
+        "ga_pg": 1.6,
+        "away_gf_pg": 0.8,
+        "away_ga_pg": 1.6
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043356": {
+      "home": {
+        "team": "AC Milan",
+        "matches": 5,
+        "w": 5,
+        "d": 0,
+        "l": 0,
+        "gf": 12.0,
+        "ga": 3.0,
+        "gf_pg": 2.4,
+        "ga_pg": 0.6,
+        "home_gf_pg": 2.8,
+        "home_ga_pg": 1.6
+      },
+      "away": {
+        "team": "Sunderland",
+        "matches": 5,
+        "w": 2,
+        "d": 1,
+        "l": 2,
+        "gf": 3.0,
+        "ga": 4.0,
+        "gf_pg": 0.6,
+        "ga_pg": 0.8,
+        "away_gf_pg": 0.6,
+        "away_ga_pg": 1.4
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043357": {
+      "home": {
+        "team": "OL Lyonnes",
+        "matches": 5,
+        "w": 5,
+        "d": 0,
+        "l": 0,
+        "gf": 23.0,
+        "ga": 5.0,
+        "gf_pg": 4.6,
+        "ga_pg": 1.0,
+        "home_gf_pg": 4.6,
+        "home_ga_pg": 0.6
+      },
+      "away": {
+        "team": "Union St.-Gilloise",
+        "matches": 5,
+        "w": 5,
+        "d": 0,
+        "l": 0,
+        "gf": 12.0,
+        "ga": 4.0,
+        "gf_pg": 2.4,
+        "ga_pg": 0.8,
+        "away_gf_pg": 2.2,
+        "away_ga_pg": 0.6
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043358": {
+      "home": {
+        "team": "Bayer Leverkusen",
+        "matches": 5,
+        "w": 4,
+        "d": 0,
+        "l": 1,
+        "gf": 13.0,
+        "ga": 7.0,
+        "gf_pg": 2.6,
+        "ga_pg": 1.4,
+        "home_gf_pg": 2.6,
+        "home_ga_pg": 1.2
+      },
+      "away": {
+        "team": "Besiktas",
+        "matches": 5,
+        "w": 3,
+        "d": 2,
+        "l": 0,
+        "gf": 16.0,
+        "ga": 7.0,
+        "gf_pg": 3.2,
+        "ga_pg": 1.4,
+        "away_gf_pg": 2.0,
+        "away_ga_pg": 2.0
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    }
+  }
+}

@@ -40,7 +40,7 @@ def main() -> int:
     print("footballskill 本地更新")
     print("=" * 60)
 
-    run([sys.executable, "engine/pipeline.py", "--date", "today"])
+    run([sys.executable, "engine/pipeline.py", "--date", "today", "--predict"])
     run([sys.executable, "engine/export.py"])
     run([sys.executable, "engine/settlement.py"])
 

@@ -1372,7 +1372,12 @@
       }
 
       function modelProbabilities(match) {
-        var base = match.probabilities || {};
+        // 优先使用 Dixon-Coles 60/40 融合概率；没有模型时才退回市场去水。
+        var source = match.blended_probabilities || match.model_probabilities;
+        if (!source || !(Number(source.home) > 0 && Number(source.draw) > 0 && Number(source.away) > 0)) {
+          source = match.probabilities || {};
+        }
+        var base = source;
         var home = Number(base.home);
         var draw = Number(base.draw);
         var away = Number(base.away);
@@ -1415,7 +1420,14 @@
           var ev = p * o - 1;
           var edge = p - (Number(market[key]) || 0);
           if (!best || ev > best.ev) {
-            best = { key: key, p: p, o: o, ev: ev, edge: edge };
+            best = {
+              key: key,
+              p: p,
+              o: o,
+              ev: ev,
+              edge: edge,
+              significant: !match.model_source || Math.abs(edge) >= 0.05
+            };
           }
         });
         return best;
@@ -1444,6 +1456,12 @@
           flags.push("已叠加自动情报（API-Football 伤停 + ESPN 近况/新闻）；伤停按角色加权，新闻为关键词情绪，需人工复核");
         } else {
           flags.push("尚未录入伤停/新闻，模型概率等价于市场去水");
+        }
+        if (match.model_source) {
+          flags.push(
+            "预测引擎：" + match.model_source + "，最终概率 = 模型 60% + 市场 40%；" +
+            "模型与市场偏差 ≥5% 才视为高置信机会"
+          );
         }
         if (sig.homeDetail && sig.homeDetail.count) {
           flags.push("主队自动伤停：" + sig.homeDetail.count + " 人（核心 " +
@@ -1483,6 +1501,9 @@
           var prob = Number(model[key]);
           var price = Number(odds[key]);
           if (!(prob > 0 && prob < 1 && price > 1)) return;
+          var marketProb = Number(market[key]) || 0;
+          // 只有模型与市场相差 >=5pp 才算高置信机会。
+          if (match.model_source && marketProb > 0 && Math.abs(prob - marketProb) < 0.05) return;
           var ev = prob * price - 1;
           if (ev <= (minEv || 0)) return;
           var kelly = Math.min(0.25, ev / (price - 1));
@@ -2681,7 +2702,7 @@
         var list = state.matches.filter(function (match) {
           if (state.onlyPositive) {
             var model = modelBest(match);
-            if (!model || model.ev <= 0) return false;
+            if (!model || model.ev <= 0 || !model.significant) return false;
           }
           if (!query) return true;
           return [match.match_id, match.home_team, match.away_team].some(function (value) {
@@ -2810,7 +2831,7 @@
 
         var positive = matches.filter(function (match) {
           var model = modelBest(match);
-          return model && model.ev > 0;
+          return model && model.ev > 0 && model.significant;
         }).length;
         kpiPositive.textContent = matches.length ? String(positive) : "–";
       }
@@ -3136,6 +3157,32 @@
 
         var model = modelProbabilities(match);
         var market = match.probabilities || {};
+        if (match.model_probabilities) {
+          addDetailSection("Dixon-Coles 原始模型", [
+            ["主胜", pct(match.model_probabilities.home)],
+            ["平局", pct(match.model_probabilities.draw)],
+            ["客胜", pct(match.model_probabilities.away)]
+          ]);
+        }
+        if (match.blended_probabilities) {
+          addDetailSection("融合概率（模型 60% + 市场 40%）", [
+            ["主胜", pct(match.blended_probabilities.home)],
+            ["平局", pct(match.blended_probabilities.draw)],
+            ["客胜", pct(match.blended_probabilities.away)]
+          ]);
+        }
+        if (match.model_meta) {
+          addDetailSection("模型参数", [
+            ["预期进球（主/客）", Number(match.model_meta.lambda_home || 0).toFixed(2) +
+              " / " + Number(match.model_meta.lambda_away || 0).toFixed(2)],
+            ["Dixon-Coles rho", String(match.model_meta.rho ?? "—")],
+            ["主队场均进/失", Number(match.model_meta.home_scored || 0).toFixed(2) +
+              " / " + Number(match.model_meta.home_conceded || 0).toFixed(2)],
+            ["客队场均进/失", Number(match.model_meta.away_scored || 0).toFixed(2) +
+              " / " + Number(match.model_meta.away_conceded || 0).toFixed(2)]
+          ]);
+        }
+
         addDetailSection("模型概率（含情报）", [
           ["主胜", pct(model.home)],
           ["平局", pct(model.draw)],
@@ -3144,7 +3191,10 @@
         addDetailSection("模型 Edge", [
           ["主胜", signedPct(model.home - (Number(market.home) || 0))],
           ["平局", signedPct(model.draw - (Number(market.draw) || 0))],
-          ["客胜", signedPct(model.away - (Number(market.away) || 0))]
+          ["客胜", signedPct(model.away - (Number(market.away) || 0))],
+          ["高置信方向", match.model_pick
+            ? OUTCOME_LABEL[match.model_pick] + "（≥5pp）"
+            : "无（偏差不足 5pp）"]
         ]);
 
         var sig = signalOf(match);

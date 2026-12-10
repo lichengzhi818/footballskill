@@ -58,6 +58,23 @@ def _iso_now() -> str:
     return datetime.now(CN_TZ).isoformat(timespec="seconds")
 
 
+def _outcome_probabilities(row: dict, prefix: str) -> dict | None:
+    keys = ("home", "draw", "away")
+    values = {}
+    for key in keys:
+        raw = row.get(f"{prefix}_{key}_prob")
+        if raw in (None, ""):
+            return None
+        try:
+            values[key] = float(raw)
+        except (TypeError, ValueError):
+            return None
+    total = sum(values.values())
+    if total <= 0 or not all(math.isfinite(value) for value in values.values()):
+        return None
+    return {key: value / total for key, value in values.items()}
+
+
 def row_to_analysis(row: dict) -> dict:
     """把一行 CSV 转成与 api/models.py AnalysisResponse 对齐的 dict。
 
@@ -106,6 +123,19 @@ def row_to_analysis(row: dict) -> dict:
         k: kelly_fraction(probabilities[k], market_odds[k]) for k in probabilities
     }
 
+    model_probabilities = _outcome_probabilities(row, "model")
+    blended_probabilities = _outcome_probabilities(row, "blend")
+    model_meta = None
+    if row.get("model_meta"):
+        try:
+            model_meta = json.loads(row["model_meta"])
+        except (TypeError, json.JSONDecodeError):
+            model_meta = None
+    model_edge = float(row["model_edge"]) if row.get("model_edge") not in (None, "") else None
+    model_pick = row.get("model_pick") or None
+    model_source = row.get("model_source") or None
+    model_significant = str(row.get("model_significant") or "") == "1"
+
     # 乘法去水：Σ(1/o) = 1 + overround，返还率 = 1 / Σ(1/o)。
     payout_rate = 1.0 / (1.0 + overround) if overround is not None else 1.0 + ev_values["home"]
     if not math.isfinite(payout_rate):
@@ -122,11 +152,20 @@ def row_to_analysis(row: dict) -> dict:
         "overround": _round6(overround) if overround is not None else None,
         "payout_rate": _round6(payout_rate),
         "market_source": row.get("source") or "sporttery",
-        "confidence": "中",
-        "key_factors": ["赔率乘法去水概率"],
+        "confidence": "高" if model_significant else "中",
+        "key_factors": (
+            ["Dixon-Coles 基本面模型", "市场去水融合 60/40"]
+            if model_source else ["赔率乘法去水概率"]
+        ),
         "risk_flags": [],
         "narrative": DEFAULT_NARRATIVE,
         "narrative_source": "auto",
+        "model_probabilities": model_probabilities,
+        "blended_probabilities": blended_probabilities,
+        "model_source": model_source,
+        "model_edge": model_edge,
+        "model_pick": model_pick,
+        "model_meta": model_meta,
     }
 
 

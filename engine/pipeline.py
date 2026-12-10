@@ -413,6 +413,10 @@ def write_probabilities(path, results):
         "home_win", "draw", "away_win",
         "home_win_prob", "draw_prob", "away_win_prob",
         "overround", "source",
+        "model_home_prob", "model_draw_prob", "model_away_prob",
+        "blend_home_prob", "blend_draw_prob", "blend_away_prob",
+        "model_source", "model_edge", "model_edge_abs", "model_edge_key",
+        "model_significant", "model_pick", "model_pick_ev", "model_meta",
     ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -428,6 +432,11 @@ def main():
         choices=("auto", "sporttery", "espn"),
         default="auto",
         help="auto=先 Sporttery 再 ESPN；sporttery=只直连；espn=强制备用源",
+    )
+    parser.add_argument(
+        "--predict",
+        action="store_true",
+        help="抓取基本面并追加 Dixon-Coles 模型概率（本地运行使用）",
     )
     args = parser.parse_args()
     print(f"日期：{args.date}；数据源：{args.source}")
@@ -474,6 +483,20 @@ def main():
     print(f"赔率来源：{source_counts}")
     write_probabilities(OUTPUT_CSV, results)
     print(f"已写出：{OUTPUT_CSV}")
+
+    if args.predict:
+        try:
+            from fetch_fundamentals import build_fundamentals
+            from predictor import attach_predictions
+
+            fundamentals = build_fundamentals(rows)
+            results = attach_predictions(results, fundamentals)
+            write_probabilities(OUTPUT_CSV, results)
+            model_count = sum(1 for row in results if row.get("model_source"))
+            print(f"Dixon-Coles 已接入：{model_count}/{len(results)} 场有模型概率")
+        except Exception as exc:
+            print(f"警告：预测模型接入失败，保留市场概率：{exc}")
+
     pipeline_meta = dict(LAST_WINDOW_META) or {
         "target_date": _target_calendar_date(args.date),
         "fixture_count": len(rows),

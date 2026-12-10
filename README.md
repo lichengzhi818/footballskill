@@ -29,9 +29,22 @@
 - 每场只取模型 EV 最高的一个方向；模拟假设各场独立
 - 信号权重是经验值，尚未用历史数据校准；不构成投注建议
 
+## 独立预测引擎
+
+- `engine/predictor.py`：纯函数 Dixon-Coles，基于两队近 5 场进球/失球、主客场拆分和 H2H
+- 小样本向联赛均值收缩（默认 55%），避免 5 场样本推出极端概率
+- 最终概率 = 模型 60% + 市场去水 40%
+- 模型概率与市场概率相差 ≥5 个百分点，且 EV > 0，才标记为高置信机会
+- `engine/fetch_fundamentals.py` 使用 ESPN 公开球队赛程抓取基本面，写入 `web/public/data/fundamentals.json`
+- `pipeline.py --predict` 会把模型列写进 `probabilities.csv`，再由 `export.py` 写入 `today.json`
+- 当前环境没有安装 XGBoost/LightGBM；先落地 Dixon-Coles。后续装好后可在同一接口增加 ML 概率
+- 回测：`python engine/backtest_model.py`（示例数据在 `data/backtest_matches.csv`）
+- 当前小样本：Dixon-Coles 命中率 70% / Brier 0.5035；60/40 融合 70% / 0.4654；市场 60% / 0.4500
+- 回测结论必须看 Brier/LogLoss，不只看命中率；小样本不能证明稳定 Alpha
+
 ## 自动情报
 
-- GitHub Actions `Auto intelligence signals` 每天北京时间 10:00、18:00 各运行一次
+- GitHub Actions `Auto intelligence signals` 已改为仅手动触发（不再定时）
 - 使用 `API_FOOTBALL_KEY` Secret 拉取伤停、近期战绩，用 ESPN 公开接口计算新闻情绪
 - 输出 `web/public/data/signals.json`，页面自动加载；手动“情报”仍可覆盖
 - 伤停按角色加权：普通伤停 1.0、questionable 0.5；关键球员额外 +1.5
@@ -123,6 +136,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 
 ```powershell
 python tests/test_pipeline_date.py
+python tests/test_predictor.py
 python tests/test_optimizer.py
 python tests/test_settlement.py
 python tests/test_signals.py

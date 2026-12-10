@@ -45,6 +45,16 @@ class AnalysisResponse(BaseModel):
     key_factors: list[str]
     risk_flags: list[str]
     narrative: str
+    model_probabilities: OutcomeDict | None = Field(
+        default=None, description="Dixon-Coles 原始模型概率"
+    )
+    blended_probabilities: OutcomeDict | None = Field(
+        default=None, description="模型 60% + 市场 40% 融合概率"
+    )
+    model_source: str | None = Field(default=None, description="dixon-coles 等")
+    model_edge: float | None = Field(default=None, description="模型与市场的最大偏差")
+    model_pick: str | None = Field(default=None, description="高置信方向")
+    model_meta: dict | None = Field(default=None, description="lambda、攻防、H2H 等")
 
 
 class MatchSummary(BaseModel):

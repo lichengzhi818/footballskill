@@ -26,13 +26,41 @@
     "overround": 0.139253,
     "payout_rate": 0.877768,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.5845995845995846,
+      "draw": 0.22910922910922912,
+      "away": 0.18629118629118632
+    },
+    "blended_probabilities": {
+      "home": 0.5326805326805327,
+      "draw": 0.2465052465052465,
+      "away": 0.2208142208142208
+    },
+    "model_source": "dixon-coles",
+    "model_edge": 0.129797,
+    "model_pick": "home",
+    "model_meta": {
+      "lambda_home": 1.9984,
+      "lambda_away": 1.054,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 1.6425,
+      "home_conceded": 1.325,
+      "away_scored": 0.875,
+      "away_conceded": 1.6425,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -62,13 +90,41 @@
     "overround": 0.139698,
     "payout_rate": 0.877425,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.514776,
+      "draw": 0.217317,
+      "away": 0.267907
+    },
+    "blended_probabilities": {
+      "home": 0.38354038354038356,
+      "draw": 0.21857321857321857,
+      "away": 0.3978863978863979
+    },
+    "model_source": "dixon-coles",
+    "model_edge": 0.32809,
+    "model_pick": "home",
+    "model_meta": {
+      "lambda_home": 2.1971,
+      "lambda_away": 1.5666,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 1.4175,
+      "home_conceded": 1.505,
+      "away_scored": 1.145,
+      "away_conceded": 2.0925,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -98,13 +154,41 @@
     "overround": 0.139037,
     "payout_rate": 0.877935,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.62616,
+      "draw": 0.251185,
+      "away": 0.122655
+    },
+    "blended_probabilities": {
+      "home": 0.517872,
+      "draw": 0.249633,
+      "away": 0.232495
+    },
+    "model_source": "dixon-coles",
+    "model_edge": -0.274601,
+    "model_pick": "home",
+    "model_meta": {
+      "lambda_home": 1.6819,
+      "lambda_away": 0.6097,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 1.5525,
+      "home_conceded": 0.695,
+      "away_scored": 0.965,
+      "away_conceded": 1.4625,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -134,13 +218,41 @@
     "overround": 0.139217,
     "payout_rate": 0.877796,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.4367834367834368,
+      "draw": 0.2765672765672766,
+      "away": 0.2866492866492866
+    },
+    "blended_probabilities": {
+      "home": 0.542965,
+      "draw": 0.237597,
+      "away": 0.219438
+    },
+    "model_source": "dixon-coles",
+    "model_edge": -0.265454,
+    "model_pick": "away",
+    "model_meta": {
+      "lambda_home": 1.4869,
+      "lambda_away": 1.1624,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 1.3725,
+      "home_conceded": 1.325,
+      "away_scored": 0.965,
+      "away_conceded": 1.4625,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -172,11 +284,39 @@
     "market_source": "sporttery",
     "confidence": "中",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.59268,
+      "draw": 0.225487,
+      "away": 0.181833
+    },
+    "blended_probabilities": {
+      "home": 0.580812,
+      "draw": 0.230243,
+      "away": 0.188945
+    },
+    "model_source": "dixon-coles",
+    "model_edge": 0.02967,
+    "model_pick": null,
+    "model_meta": {
+      "lambda_home": 2.0359,
+      "lambda_away": 1.054,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 2.0025,
+      "home_conceded": 1.325,
+      "away_scored": 0.875,
+      "away_conceded": 1.3725,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -206,13 +346,41 @@
     "overround": 0.138945,
     "payout_rate": 0.878005,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.559508,
+      "draw": 0.222644,
+      "away": 0.217848
+    },
+    "blended_probabilities": {
+      "home": 0.511306,
+      "draw": 0.236881,
+      "away": 0.251813
+    },
+    "model_source": "dixon-coles",
+    "model_edge": 0.120505,
+    "model_pick": "home",
+    "model_meta": {
+      "lambda_home": 2.1094,
+      "lambda_away": 1.2688,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 2.8125,
+      "home_conceded": 0.875,
+      "away_scored": 1.595,
+      "away_conceded": 1.0125,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   },
   {
@@ -242,13 +410,41 @@
     "overround": 0.139669,
     "payout_rate": 0.877448,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
-      "赔率乘法去水概率"
+      "Dixon-Coles 基本面模型",
+      "市场去水融合 60/40"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
+    "model_probabilities": {
+      "home": 0.541268,
+      "draw": 0.20889,
+      "away": 0.249842
+    },
+    "blended_probabilities": {
+      "home": 0.592684,
+      "draw": 0.198914,
+      "away": 0.208402
+    },
+    "model_source": "dixon-coles",
+    "model_edge": -0.128539,
+    "model_pick": "away",
+    "model_meta": {
+      "lambda_home": 2.3269,
+      "lambda_away": 1.5666,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "h2h_matches": 0,
+      "home_scored": 1.9125,
+      "home_conceded": 1.145,
+      "away_scored": 1.505,
+      "away_conceded": 1.6425,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
+    },
     "match_date": "2026-12-10"
   }
 ]

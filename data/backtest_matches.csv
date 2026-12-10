@@ -1,0 +1,21 @@
+date,home,away,home_goals,away_goals,market_home,market_draw,market_away
+2024-08-16,Man United,Fulham,1,0,0.58,0.24,0.18
+2024-08-17,Arsenal,Wolves,2,0,0.72,0.18,0.10
+2024-08-17,Chelsea,Man City,0,2,0.25,0.28,0.47
+2024-08-17,Liverpool,Ipswich,2,0,0.78,0.15,0.07
+2024-08-17,Brighton,Everton,3,0,0.55,0.25,0.20
+2024-08-17,Newcastle,Southampton,1,0,0.66,0.21,0.13
+2024-08-17,West Ham,Aston Villa,1,2,0.38,0.28,0.34
+2024-08-18,Brentford,Crystal Palace,2,1,0.44,0.28,0.28
+2024-08-24,Brighton,Man United,2,1,0.34,0.28,0.38
+2024-08-24,Man City,Ipswich,4,1,0.82,0.12,0.06
+2024-08-24,Arsenal,Aston Villa,2,0,0.61,0.23,0.16
+2024-08-24,Chelsea,Wolves,6,2,0.63,0.22,0.15
+2024-08-24,Liverpool,Brentford,2,0,0.69,0.19,0.12
+2024-08-24,Fulham,Leicester,2,1,0.48,0.27,0.25
+2024-08-24,Crystal Palace,West Ham,0,2,0.43,0.28,0.29
+2024-08-24,Southampton,Nottingham Forest,0,1,0.39,0.29,0.32
+2024-08-31,Arsenal,Brighton,1,1,0.68,0.20,0.12
+2024-08-31,Man City,West Ham,3,1,0.76,0.16,0.08
+2024-08-31,Liverpool,Man United,3,0,0.55,0.25,0.20
+2024-08-31,Chelsea,Crystal Palace,1,1,0.58,0.25,0.17
