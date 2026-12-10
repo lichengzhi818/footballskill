@@ -775,6 +775,12 @@
       border: 1px solid rgba(88, 166, 255, 0.35);
     }
 
+    .risk-pill {
+      color: var(--red);
+      background: rgba(248, 81, 73, 0.10);
+      border: 1px solid var(--red-border);
+    }
+
     .model-sub {
       display: block;
       margin-top: 2px;
@@ -878,7 +884,7 @@
         <strong>资金方案</strong>
         <span>统一引擎：与下方资金规划共用同一份方案</span>
       </div>      <label for="portfolioBudget">投资金额
-        <input type="number" id="portfolioBudget" min="2" step="1"
+        <input type="number" id="portfolioBudget" min="2" step="2"
                placeholder="请输入计划投资金额，如 10" />
       </label>
       <label for="portfolioMode">玩法
@@ -887,8 +893,8 @@
           <option value="2串1">2串1</option>
           <option value="3串1">3串1</option>
           <option value="4串1">4串1</option>
-          <option value="混合2">混合（70% 单关 + 30% 2串1）</option>
-          <option value="混合3">混合（70% 单关 + 30% 3串1）</option>
+          <option value="混合2">自动凑单（单关 + 2串1）</option>
+          <option value="混合3">自动凑单（单关 + 3串1）</option>
         </select>
       </label>
       <button type="button" class="btn btn-primary" id="portfolioGenerate">生成最优方案</button>
@@ -1575,7 +1581,7 @@
         return Math.max(0, Math.floor(value / 2) * 2);
       }
 
-      function optimizerLegs(match, minEv) {
+      function optimizerLegs(match, minEv, includeRisky) {
         var model = modelProbabilities(match);
         var odds = match.market_odds || {};
         var market = match.probabilities || {};
@@ -1585,13 +1591,12 @@
           var price = Number(odds[key]);
           if (!(prob > 0 && prob < 1 && price > 1)) return;
           var marketProb = Number(market[key]) || 0;
-          // 只有模型与市场相差 >=5pp 才算高置信机会。
-          if (match.model_source && marketProb > 0 && Math.abs(prob - marketProb) < 0.05) return;
           var ev = prob * price - 1;
-          // 防爆仓：EV >30%、模型比市场高 >15pp、或高赔率低概率，直接过滤。
-          if (ev > MODEL_MAX_EV) return;
-          if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) return;
-          if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;
+          var reasons = [];
+          if (ev > MODEL_MAX_EV) reasons.push("EV>30%");
+          if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) reasons.push("模型-市场>15pp");
+          if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) reasons.push("高赔率低概率");
+          if (reasons.length && !includeRisky) return;
           if (ev <= (minEv || 0)) return;
           var kelly = Math.min(0.25, ev / (price - 1));
           if (kelly < 0.02) return;
@@ -1602,11 +1607,13 @@
             outcome: key,
             outcome_label: OUTCOME_LABEL[key],
             probability: prob,
-            marketProbability: Number(market[key]) || 0,
+            marketProbability: marketProb,
             odds: price,
             expectedReturn: prob * price,
             ev: ev,
             kelly: kelly,
+            high_risk: reasons.length > 0,
+            risk_reasons: reasons,
             score: ev * (0.5 + prob)
           });
         });
@@ -1879,7 +1886,7 @@
         };
       }
 
-      function generatePortfolioJS(matches, budget, mode, parlayType, options) {
+      function generatePortfolioLegacy(matches, budget, mode, parlayType, options) {
         options = options || {};
         var risk = options.risk || state.risk || "balanced";
         var cfg = RISK_PROFILES[risk] || RISK_PROFILES.balanced;
@@ -1971,6 +1978,188 @@
         return portfolioSummary(mixed, budget, "混合", size + "串1", meta);
       }
 
+      function makeTicket(kind, legs, highRisk) {
+        var probability = 1;
+        var odds = 1;
+        var reasons = [];
+        legs.forEach(function (leg) {
+          probability *= leg.probability;
+          odds *= leg.odds;
+          (leg.risk_reasons || []).forEach(function (reason) {
+            if (reasons.indexOf(reason) === -1) reasons.push(reason);
+          });
+        });
+        var bet = {
+          type: kind,
+          legs: legs,
+          label: legs.map(function (leg) {
+            return leg.home_team + " " + leg.outcome_label;
+          }).join(" + "),
+          probability: probability,
+          odds: odds,
+          ev: probability * odds - 1,
+          high_risk: Boolean(highRisk),
+          risk_reasons: reasons
+        };
+        if (kind === "单关" && legs.length === 1) {
+          var leg = legs[0];
+          bet.match_id = leg.match_id;
+          bet.home_team = leg.home_team;
+          bet.away_team = leg.away_team;
+          bet.outcome = leg.outcome;
+          bet.outcome_label = leg.outcome_label;
+          bet.kelly = leg.kelly;
+          bet.marketProbability = leg.marketProbability;
+        }
+        return bet;
+      }
+
+      function buildHardTickets(matches, cfg, size, mode) {
+        var safeLegs = [];
+        var riskyLegs = [];
+        matches.forEach(function (match) {
+          var safe = optimizerLegs(match, cfg.minEdge, false).filter(function (leg) {
+            return leg.probability >= 0.40;
+          });
+          if (safe.length) safeLegs.push(safe[0]);
+          var risky = optimizerLegs(match, 0, true).filter(function (leg) {
+            return leg.probability >= 0.40 && leg.high_risk;
+          });
+          if (risky.length) riskyLegs.push(risky[0]);
+        });
+        safeLegs.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
+        riskyLegs.sort(function (a, b) { return (b.probability - a.probability) || (b.ev - a.ev); });
+
+        var safeTickets = [];
+        if (mode === "单关" || mode === "混合") {
+          safeLegs.forEach(function (leg) { safeTickets.push(makeTicket("单关", [leg], false)); });
+        }
+        if ((mode === "串关" || mode === "混合") && safeLegs.length >= size) {
+          var combos = [];
+          combineItems(safeLegs, size).forEach(function (group) {
+            var ticket = makeTicket(size + "串1", group, false);
+            if (ticket.ev > 0) combos.push(ticket);
+          });
+          combos.sort(function (a, b) { return b.ev - a.ev; });
+          safeTickets = safeTickets.concat(combos.slice(0, 80));
+        }
+
+        var riskyTickets = riskyLegs.map(function (leg) {
+          return makeTicket("单关", [leg], true);
+        });
+        combineItems(safeLegs.concat(riskyLegs), size).forEach(function (group) {
+          var ids = {};
+          var hasRisk = false;
+          group.forEach(function (leg) {
+            ids[leg.match_id] = true;
+            hasRisk = hasRisk || leg.high_risk;
+          });
+          if (!hasRisk || Object.keys(ids).length < size) return;
+          var ticket = makeTicket(size + "串1", group, true);
+          if (ticket.ev > 0) riskyTickets.push(ticket);
+        });
+        return { safe: safeTickets, risky: riskyTickets };
+      }
+
+      function solveHardTickets(tickets, units) {
+        if (units <= 0) return [];
+        var dp = new Array(units + 1).fill(null);
+        var choice = new Array(units + 1).fill(null);
+        dp[0] = 0;
+        tickets.forEach(function (ticket, index) {
+          var cap = Math.max(1, ticket.maxUnits || 1);
+          for (var used = units; used >= 1; used--) {
+            for (var stake = 1; stake <= Math.min(cap, used); stake++) {
+              if (dp[used - stake] === null) continue;
+              var value = dp[used - stake] + stake * ticket.ev;
+              if (dp[used] === null || value > dp[used] + 1e-12) {
+                dp[used] = value;
+                choice[used] = [index, stake];
+              }
+            }
+          }
+        });
+        if (dp[units] === null) return null;
+        var selected = [];
+        var used = units;
+        while (used > 0) {
+          var picked = choice[used];
+          selected.push({ ticket: tickets[picked[0]], units: picked[1] });
+          used -= picked[1];
+        }
+        return selected;
+      }
+
+      function generatePortfolioJS(matches, budget, mode, parlayType, options) {
+        options = options || {};
+        var risk = options.risk || state.risk || "balanced";
+        var cfg = RISK_PROFILES[risk] || RISK_PROFILES.balanced;
+        var bankroll = Number(options.bankroll || state.bankroll || 0);
+        var ledger = options.ledger || state.ledger || null;
+        budget = Math.floor(Number(budget));
+        if (!Number.isFinite(budget) || budget < 2) {
+          return portfolioError("投资金额至少 2 元", { risk: risk, budgetRequested: budget });
+        }
+        if (budget % 2 !== 0) {
+          return portfolioError("投资金额必须是 2 元的整数倍", { risk: risk, budgetRequested: budget });
+        }
+        var requested = budget;
+        var budgetCapped = false;
+        if (bankroll > 0) {
+          var riskCap = evenFloor(bankroll * cfg.maxTotal);
+          if (riskCap >= 2 && budget > riskCap) {
+            budget = riskCap;
+            budgetCapped = true;
+          }
+        }
+        var circuit = circuitStatus(cfg, bankroll, ledger);
+        var meta = {
+          risk: risk, riskLabel: cfg.label, bankroll: bankroll,
+          budgetRequested: requested, budgetCapped: budgetCapped, circuit: circuit
+        };
+        if (circuit.active) {
+          return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), meta);
+        }
+        var size = mode === "单关" ? 2 : (parseInt(parlayType, 10) || 2);
+        if (size < 2) return portfolioError("串关至少 2 场", meta);
+        var tickets = buildHardTickets(matches, cfg, size, mode);
+        var maxStake = Math.max(2, evenFloor(budget * 0.40));
+        if (bankroll > 0) {
+          maxStake = Math.min(maxStake, Math.max(2, evenFloor(bankroll * cfg.maxSingle)));
+        }
+        var maxUnits = Math.max(1, Math.floor(maxStake / 2));
+        tickets.safe.concat(tickets.risky).forEach(function (ticket) {
+          ticket.maxUnits = maxUnits;
+        });
+        var units = Math.floor(budget / 2);
+        var selected = tickets.safe.length ? solveHardTickets(tickets.safe, units) : null;
+        if (selected === null) selected = solveHardTickets(tickets.safe.concat(tickets.risky), units);
+        if (selected === null) {
+          return portfolioError(
+            "在单注不超过 " + maxStake + " 元的前提下，无法把 " + budget + " 元全部花完",
+            meta
+          );
+        }
+        var bets = selected.map(function (item) {
+          return Object.assign({}, item.ticket, {
+            stake: item.units * 2,
+            high_risk: Boolean(item.ticket.high_risk),
+            risk_label: item.ticket.high_risk ? "高风险凑单" : ""
+          });
+        });
+        bets.sort(function (a, b) {
+          return (a.high_risk - b.high_risk) || (b.stake - a.stake) || (b.ev - a.ev);
+        });
+        var result = portfolioSummary(bets, budget, mode, mode === "单关" ? "单关" : size + "串1", meta);
+        result.usageRate = 1;
+        result.fallbackUsed = bets.some(function (bet) { return bet.high_risk; });
+        result.highRiskStake = bets.filter(function (bet) { return bet.high_risk; })
+          .reduce(function (sum, bet) { return sum + bet.stake; }, 0);
+        result.note = "预算硬约束：全部花完；单注不超过 40%；" +
+          (result.fallbackUsed ? "部分资金使用异常过滤比赛兜底。" : "全部为正 EV 候选。");
+        return result;
+      }
+
       function portfolioSummary(bets, budget, mode, parlayType, extra) {
         var totalStake = bets.reduce(function (sum, bet) { return sum + bet.stake; }, 0);
         var expectedProfit = bets.reduce(function (sum, bet) {
@@ -2008,18 +2197,7 @@
       }
 
       function generateUnifiedPlan(save) {
-        if (state.gate && state.gate.active) {
-          var blocked = {
-            ok: false,
-            error: "当前为模型观察模式，暂不生成资金方案：" +
-              (state.gate.reasons || []).join("；")
-          };
-          state.portfolio = blocked;
-          state.plan = null;
-          renderPortfolio(blocked);
-          renderPlanner();
-          return blocked;
-        }
+        var observation = Boolean(state.gate && state.gate.active);
         var raw = portfolioBudget.value.trim();
         if (!raw) {
           var missing = { ok: false, error: "请输入计划投资金额，例如 10" };
@@ -2037,6 +2215,14 @@
           renderPortfolio(invalid);
           renderPlanner();
           return invalid;
+        }
+        if (budget % 2 !== 0) {
+          var odd = { ok: false, error: "投资金额必须是 2 元的整数倍，例如 10、20、50" };
+          state.portfolio = odd;
+          state.plan = null;
+          renderPortfolio(odd);
+          renderPlanner();
+          return odd;
         }
         if (!state.matches.length) {
           var empty = { ok: false, error: "当前没有比赛数据，请先加载日期" };
@@ -2057,6 +2243,10 @@
         );
         state.portfolio = result;
         state.portfolioDate = state.date;
+        if (observation && result.ok) {
+          result.observation = true;
+          result.note = "观察模式模拟凑单，不执行实盘。" + (result.note || "");
+        }
         state.plan = plannerFromPortfolio(result);
         state.savedPortfolio = { budget: budget, mode: selected.value };
         renderPortfolio(result);
@@ -2095,13 +2285,13 @@
 
         var summary = document.createElement("div");
         summary.className = "portfolio-summary";
-        var remainingText = result.remaining > 0
-          ? "保留资金 " + money(result.remaining) + "（未达最佳击球区）"
-          : "剩余 " + money(0);
-        summary.textContent = "总投入 " + money(result.totalStake) +
+        var usage = result.usageRate !== undefined ? result.usageRate : (result.totalStake / result.budget);
+        summary.textContent = (result.observation ? "观察模式模拟 · " : "") +
+          "总投入 " + money(result.totalStake) +
+          " · 资金使用率 " + pct(usage) +
           " · 期望收益 " + (result.expectedProfit >= 0 ? "+" : "") + money(result.expectedProfit) +
           " · 潜在回报 " + money(result.potentialReturn) +
-          " · " + remainingText +
+          (result.highRiskStake > 0 ? " · 高风险凑单 " + money(result.highRiskStake) : "") +
           " · 玩法 " + result.parlayType +
           (result.riskLabel ? " · 档位 " + result.riskLabel : "") +
           (result.budgetCapped ? " · 已按档位上限压缩到 " + money(result.budget) : "");
@@ -2117,11 +2307,17 @@
           head.className = "portfolio-card-head";
           var title = document.createElement("strong");
           title.textContent = "方案" + String.fromCharCode(65 + index) + " · " +
-            (bet.legs ? bet.legs.length + "串1" : (bet.home_team + " vs " + bet.away_team));
+            (bet.type || (bet.legs ? bet.legs.length + "串1" : (bet.home_team + " vs " + bet.away_team)));
           var tag = document.createElement("span");
           tag.className = "pill model-pill";
           tag.textContent = bet.type || result.parlayType;
           head.append(title, tag);
+          if (bet.high_risk) {
+            var riskTag = document.createElement("span");
+            riskTag.className = "pill risk-pill";
+            riskTag.textContent = "高风险凑单";
+            head.appendChild(riskTag);
+          }
           card.appendChild(head);
 
           if (bet.legs) {
@@ -2202,7 +2398,7 @@
         var cfg = RISK_PROFILES[result.risk] || RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
         var bankroll = Number(result.bankroll || state.bankroll) || 1000;
         var bets = result.bets.map(function (bet) {
-          var isParlay = Boolean(bet.legs);
+          var isParlay = bet.type !== "单关" && Boolean(bet.legs);
           var marketProbability = Number(bet.marketProbability);
           if (!Number.isFinite(marketProbability)) {
             marketProbability = isParlay
@@ -2908,7 +3104,7 @@
           return;
         }
         gateBanner.hidden = false;
-        gateBanner.textContent = "模型观察模式：暂不生成资金方案。" +
+        gateBanner.textContent = "模型观察模式：仅生成模拟凑单，不执行实盘。" +
           "原因：" + (gate.reasons || []).join("；");
       }
 

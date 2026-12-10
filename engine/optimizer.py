@@ -53,7 +53,22 @@ def _score(leg: dict) -> float:
     return float(leg["ev"]) * (0.5 + float(leg["probability"]))
 
 
-def _legs_for_match(match: dict, min_ev: float = 0.0) -> list[dict]:
+def _guard_reasons(prob: float, market_prob: float, price: float, ev: float) -> list[str]:
+    reasons = []
+    if ev > MAX_MODEL_EV:
+        reasons.append("EV>30%")
+    if market_prob > 0 and prob - market_prob > MAX_MODEL_EDGE:
+        reasons.append("模型-市场>15pp")
+    if price > HIGH_ODDS and prob <= HIGH_ODDS_MIN_PROB:
+        reasons.append("高赔率低概率")
+    return reasons
+
+
+def _legs_for_match(
+    match: dict,
+    min_ev: float = 0.0,
+    include_risky: bool = False,
+) -> list[dict]:
     """一场比赛里所有 EV 超过档位阈值的可考虑方向。"""
     model_probs = (
         match.get("news_adjusted_probabilities")
@@ -74,14 +89,10 @@ def _legs_for_match(match: dict, min_ev: float = 0.0) -> list[dict]:
         if not (0 < prob < 1 and price > 1):
             continue
         ev = prob * price - 1
-        # 防爆仓：异常高 EV / 过度偏离市场 / 高赔率低概率，直接过滤。
-        if ev > MAX_MODEL_EV:
-            continue
-        if market_prob is not None and market_prob > 0 and prob - market_prob > MAX_MODEL_EDGE:
-            continue
-        if price > HIGH_ODDS and prob <= HIGH_ODDS_MIN_PROB:
-            continue
         if ev <= min_ev:
+            continue
+        reasons = _guard_reasons(prob, market_prob or 0.0, price, ev)
+        if reasons and not include_risky:
             continue
         kelly = min(MAX_KELLY, ev / (price - 1))
         if kelly < MIN_KELLY:
@@ -93,11 +104,14 @@ def _legs_for_match(match: dict, min_ev: float = 0.0) -> list[dict]:
             "outcome": key,
             "outcome_label": OUTCOME_LABELS[key],
             "probability": prob,
+            "market_probability": market_prob or 0.0,
             "odds": price,
             "expected_return": prob * price,
             "ev": ev,
             "kelly": kelly,
             "score": _score({"ev": ev, "probability": prob}),
+            "high_risk": bool(reasons),
+            "risk_reasons": reasons,
         })
     legs.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
     return legs
@@ -114,6 +128,8 @@ def _parse_budget(budget: Any) -> int:
     amount = int(math.floor(value))
     if amount < MIN_STAKE:
         raise ValueError(f"投资金额至少 {MIN_STAKE} 元")
+    if amount % MIN_STAKE:
+        raise ValueError("投资金额必须是 2 元的整数倍")
     return amount
 
 
@@ -418,8 +434,174 @@ def _error(message: str, mode: str = "", parlay_type: str = "", budget: int = 0)
         "remaining": budget,
         "expected_profit": 0,
         "potential_return": 0,
-        "note": "2 元起投；每注金额为 2 元整数倍；不强行花完预算。",
+        "note": "预算必须为 2 元的整数倍；单注 2 元起；在单注不超过 40% 的前提下必须全部花完。",
     }
+
+
+def _ticket(kind: str, legs: list[dict], high_risk: bool = False) -> dict:
+    probability = 1.0
+    odds = 1.0
+    for leg in legs:
+        probability *= leg["probability"]
+        odds *= leg["odds"]
+    ev = probability * odds - 1
+    risk_reasons = []
+    for leg in legs:
+        risk_reasons.extend(leg.get("risk_reasons") or [])
+    ticket = {
+        "type": kind,
+        "legs": legs,
+        "match_ids": [leg["match_id"] for leg in legs],
+        "label": " + ".join(
+            f"{leg['home_team']} {leg['outcome_label']}" for leg in legs
+        ),
+        "probability": probability,
+        "odds": odds,
+        "ev": ev,
+        "high_risk": high_risk,
+        "risk_reasons": sorted(set(risk_reasons)),
+    }
+    if kind == "单关" and legs:
+        leg = legs[0]
+        ticket.update({
+            "match_id": leg["match_id"],
+            "home_team": leg["home_team"],
+            "away_team": leg["away_team"],
+            "outcome": leg["outcome"],
+            "outcome_label": leg["outcome_label"],
+            "kelly": leg["kelly"],
+            "market_probability": leg["market_probability"],
+        })
+    return ticket
+
+
+def _build_tickets(matches: list[dict], cfg: dict, size: int, mode: str) -> tuple[list[dict], list[dict]]:
+    """返回 (安全票, 高风险兜底票)。票面只含 t>=40% 的候选腿。"""
+    safe_legs = []
+    risky_legs = []
+    for match in matches:
+        if not isinstance(match, dict):
+            continue
+        safe = [
+            leg for leg in _legs_for_match(match, float(cfg["min_ev"]))
+            if leg["probability"] >= 0.40
+        ]
+        if safe:
+            safe_legs.append(safe[0])
+        risky = [
+            leg for leg in _legs_for_match(match, 0.0, include_risky=True)
+            if leg["probability"] >= 0.40 and leg["high_risk"]
+        ]
+        if risky:
+            risky_legs.append(risky[0])
+    safe_legs.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    risky_legs.sort(key=lambda item: (item["probability"], item["ev"]), reverse=True)
+
+    safe_tickets = []
+    if mode in {"单关", "混合"}:
+        safe_tickets.extend(_ticket("单关", [leg]) for leg in safe_legs)
+    if mode in {"串关", "混合"} and len(safe_legs) >= size:
+        combos = []
+        for combo in itertools.combinations(safe_legs, size):
+            ticket = _ticket(f"{size}串1", list(combo))
+            if ticket["ev"] > 0:
+                combos.append(ticket)
+        combos.sort(key=lambda item: item["ev"], reverse=True)
+        safe_tickets.extend(combos[:80])
+
+    risky_tickets = [
+        _ticket("单关", [leg], high_risk=True) for leg in risky_legs
+    ]
+    # 兜底时也允许“安全腿 + 异常腿”的 2串1，否则两个单关最多只能花 80%。
+    fallback_legs = safe_legs + risky_legs
+    for combo in itertools.combinations(fallback_legs, size):
+        if len({leg["match_id"] for leg in combo}) < size:
+            continue
+        if not any(leg["high_risk"] for leg in combo):
+            continue
+        ticket = _ticket(f"{size}串1", list(combo), high_risk=True)
+        if ticket["ev"] > 0:
+            risky_tickets.append(ticket)
+    return safe_tickets, risky_tickets
+
+
+def _solve_exact(tickets: list[dict], units: int) -> list[tuple[dict, int]] | None:
+    """0/1 变额背包：每张票只能选一次，投入 1~cap 个单位，恰好 units。"""
+    if units <= 0:
+        return []
+    dp: list[float | None] = [None] * (units + 1)
+    choice: list[tuple[int, int] | None] = [None] * (units + 1)
+    dp[0] = 0.0
+    for index, ticket in enumerate(tickets):
+        cap = max(1, int(ticket["max_units"]))
+        for used in range(units, 0, -1):
+            for stake_units in range(1, min(cap, used) + 1):
+                previous = dp[used - stake_units]
+                if previous is None:
+                    continue
+                value = previous + stake_units * float(ticket["ev"])
+                if dp[used] is None or value > dp[used] + 1e-12:
+                    dp[used] = value
+                    choice[used] = (index, stake_units)
+    if dp[units] is None:
+        return None
+    selected = []
+    used = units
+    while used > 0:
+        index, stake_units = choice[used]
+        selected.append((tickets[index], stake_units))
+        used -= stake_units
+    return selected
+
+
+def _hard_allocation(
+    matches: list[dict],
+    amount: int,
+    size: int,
+    mode: str,
+    cfg: dict,
+    bankroll_cap: int | None = None,
+) -> dict:
+    units = amount // MIN_STAKE
+    max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
+    if bankroll_cap is not None:
+        max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
+    safe_tickets, risky_tickets = _build_tickets(matches, cfg, size, mode)
+    for ticket in safe_tickets + risky_tickets:
+        ticket["max_units"] = max(1, max_stake // MIN_STAKE)
+    selected = _solve_exact(safe_tickets, units) if safe_tickets else None
+    used_risk = False
+    if selected is None:
+        selected = _solve_exact(safe_tickets + risky_tickets, units)
+        used_risk = True
+    if selected is None:
+        return _error(
+            f"在单注不超过 {max_stake} 元的前提下，无法把 {amount} 元全部花完",
+            mode,
+            f"{size}串1" if mode != "单关" else "单关",
+            amount,
+        )
+    bets = []
+    for ticket, stake_units in selected:
+        bet = dict(ticket)
+        bet["stake"] = stake_units * MIN_STAKE
+        bet["high_risk"] = bool(ticket["high_risk"])
+        bet["risk_label"] = "高风险凑单" if bet["high_risk"] else ""
+        bets.append(bet)
+    bets.sort(key=lambda item: (item["high_risk"], -item["stake"], -item["ev"]))
+    result = _result(
+        mode,
+        f"{size}串1" if mode != "单关" else "单关",
+        amount,
+        bets,
+        "硬约束凑单：预算必须全部用完；单注不超过 40%；"
+        + ("部分资金使用异常过滤比赛兜底。" if any(b["high_risk"] for b in bets) else "全部为正 EV 候选。"),
+    )
+    result["mode"] = mode
+    result["high_risk_stake"] = sum(b["stake"] for b in bets if b["high_risk"])
+    result["usage_rate"] = 1.0
+    result["fallback_used"] = any(b["high_risk"] for b in bets)
+    return result
 
 
 def generate_portfolio(
@@ -470,8 +652,27 @@ def generate_portfolio(
         result.update({"risk": risk, "circuit": circuit})
         return result
 
+    bankroll_cap = (
+        _even_floor(bankroll_value * float(cfg["max_single"]))
+        if bankroll_value else None
+    )
+
     if not isinstance(matches, list):
         return _error("matches 必须是数组", normalized_mode, parlay_type, amount)
+
+    try:
+        size = 2 if normalized_mode == "单关" else _parse_parlay(parlay_type)
+    except ValueError as exc:
+        return _error(str(exc), normalized_mode, parlay_type, amount)
+
+    result = _hard_allocation(matches, amount, size, normalized_mode, cfg, bankroll_cap)
+    result.update({
+        "risk": risk,
+        "circuit": circuit,
+        "budget_requested": requested,
+        "budget_capped": budget_capped,
+    })
+    return result
 
     all_legs = []
     primary = []
