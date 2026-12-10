@@ -129,10 +129,12 @@ def _parse_sporttery_payload(payload: dict, target_date: str) -> list[dict]:
     groups = payload.get("value", {}).get("matchInfoList") or []
     rows = []
     skipped_no_odds = []
+    window_count = 0
     for group in groups:
         for match in group.get("subMatchList") or []:
             if not _match_in_window(match, target_date):
                 continue
+            window_count += 1
             had = match.get("had") or {}
             try:
                 home_win = float(had["h"])
@@ -152,6 +154,10 @@ def _parse_sporttery_payload(payload: dict, target_date: str) -> list[dict]:
             })
     if skipped_no_odds:
         print(f"未开售胜平负，跳过：{', '.join(skipped_no_odds)}")
+    print(
+        f"业务日窗口 {target_date} 赛程 {window_count} 场，"
+        f"开售胜平负 {len(rows)} 场，未开售 {len(skipped_no_odds)} 场"
+    )
     if not rows:
         raise RuntimeError(f"{target_date} 没有可用的胜平负赔率")
     return rows
