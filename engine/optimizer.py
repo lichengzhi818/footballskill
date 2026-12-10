@@ -906,6 +906,63 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
     return result
 
 
+def _high_prob_legs(
+    matches: list[dict],
+    cfg: dict,
+    min_prob: float = 0.45,
+) -> list[dict]:
+    """只保留非异常、模型概率达标的腿；允许 EV 为 0/微负。"""
+    legs = []
+    for match in matches:
+        if not isinstance(match, dict):
+            continue
+        model = (
+            match.get("news_adjusted_probabilities")
+            or match.get("blended_probabilities")
+            or match.get("model_probabilities")
+            or match.get("probabilities")
+            or {}
+        )
+        market = match.get("market_probabilities") or match.get("probabilities") or {}
+        odds = match.get("market_odds") or {}
+        best = None
+        for key in OUTCOME_KEYS:
+            prob = _number(model.get(key))
+            price = _number(odds.get(key))
+            if prob is None or price is None or not (0 < prob < 1 and price > 1):
+                continue
+            if prob < min_prob:
+                continue
+            market_prob = _number(market.get(key)) or 0.0
+            ev = prob * price - 1
+            reasons = _guard_reasons(prob, market_prob, price, ev)
+            if reasons:
+                continue
+            leg = {
+                "match_id": str(match.get("match_id", "")),
+                "home_team": match.get("home_team", ""),
+                "away_team": match.get("away_team", ""),
+                "outcome": key,
+                "outcome_label": OUTCOME_LABELS[key],
+                "probability": prob,
+                "market_probability": market_prob,
+                "odds": price,
+                "expected_return": prob * price,
+                "ev": ev,
+                "kelly": min(MAX_KELLY, ev / (price - 1)) if price > 1 else 0,
+                "score": ev * (0.5 + prob),
+                "single_supported": _supports_single(match),
+                "high_risk": False,
+                "risk_reasons": [],
+            }
+            if best is None or (leg["probability"], leg["ev"]) > (best["probability"], best["ev"]):
+                best = leg
+        if best:
+            legs.append(best)
+    legs.sort(key=lambda item: (item["probability"], item["ev"]), reverse=True)
+    return legs
+
+
 def _best_legs(
     matches: list[dict],
     cfg: dict,
@@ -942,16 +999,24 @@ def _ticket_bet(ticket: dict, stake: int) -> dict:
 
 
 def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    legs = _best_legs(matches, cfg, 0.40, include_risky=False)
+    legs = _high_prob_legs(matches, cfg, 0.45)
     if len(legs) < 2:
         result = _scheme_result(
             "conservative", "🛡️ 稳健型", "low", amount, [],
-            "稳健型：需要至少 2 场胜率≥40%、EV 为正的比赛；今日空仓。",
+            "稳健型：需要至少 2 场胜率≥45% 的非异常比赛；今日空仓。",
             "今日赛事质量差，建议空仓。",
         )
         result["no_quality"] = True
         return result
     ticket = _ticket("2串1", legs[:2])
+    if ticket["probability"] <= 0.30:
+        result = _scheme_result(
+            "conservative", "🛡️ 稳健型", "low", amount, [],
+            "稳健型：两场最高的联合胜率仍≤30%，不建议串关。",
+            "联合胜率不足 30%，建议空仓。",
+        )
+        result["no_quality"] = True
+        return result
     bet = _ticket_bet(ticket, amount)
     result = _scheme_result(
         "conservative", "🛡️ 稳健型", "low", amount, [bet],
@@ -963,58 +1028,63 @@ def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
 
 
 def _balanced_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    legs = _best_legs(matches, cfg, 0.40, include_risky=True)
-    if len(legs) < 2:
+    legs = _high_prob_legs(matches, cfg, 0.45)
+    combos = []
+    for i in range(len(legs[:3])):
+        for j in range(i + 1, len(legs[:3])):
+            ticket = _ticket("2串1", [legs[i], legs[j]])
+            if ticket["probability"] > 0.30:
+                combos.append(ticket)
+    if not combos:
         result = _scheme_result(
             "balanced", "⚖️ 均衡型", "medium", amount, [],
-            "均衡型：需要至少 2 场胜率≥40%的比赛；今日空仓。",
-            "今日赛事质量差，建议空仓。",
+            "均衡型：需要至少 2 场胜率≥45%且联合胜率>30%的比赛；今日空仓。",
+            "联合胜率不足 30%，建议空仓。",
         )
         result["no_quality"] = True
         return result
-    top = legs[:3]
-    combos = []
-    for i in range(len(top)):
-        for j in range(i + 1, len(top)):
-            combos.append(_ticket("2串1", [top[i], top[j]]))
-    target = max(2, _even_floor(amount * 0.60))
-    max_tickets = max(1, min(len(combos), target // MIN_STAKE))
-    combos = combos[:max_tickets]
-    per_ticket = max(MIN_STAKE, _even_floor(target / len(combos)))
-    bets = [_ticket_bet(ticket, per_ticket) for ticket in combos]
+    bets = [_ticket_bet(ticket, 2) for ticket in combos]
     result = _scheme_result(
         "balanced", "⚖️ 均衡型", "medium", amount, bets,
-        "均衡型：胜率最高 3 场的 2串1 覆盖；2 场打出即可中一注；"
-        f"按 60% 预算分配（约 {target} 元）。",
-        "均衡型保留 40% 现金作为缓冲。",
+        "均衡型：胜率最高 3 场的 2串1 覆盖；每注 2 元；2 场打出即中一注。",
+        "均衡型保留部分现金作为缓冲。",
     )
     result["auto_switch_parlay"] = True
     return result
 
 
 def _aggressive_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    all_legs = _best_legs(matches, cfg, 0.35, include_risky=True)
-    quality = [leg for leg in all_legs if leg["probability"] >= 0.40]
-    if len(quality) < 2:
+    legs = _high_prob_legs(matches, cfg, 0.45)
+    if len(legs) < 2:
         result = _scheme_result(
             "aggressive", "🎲 激进型", "high", amount, [],
-            "激进型：至少需要 2 场胜率≥40%的比赛；今日空仓。",
+            "激进型：需要至少 2 场胜率≥45%的非异常比赛；今日空仓。",
             "今日赛事质量差，建议空仓。",
         )
         result["no_quality"] = True
         return result
-    parlay_legs = sorted(
-        quality,
-        key=lambda item: (bool(item.get("high_risk")), item["ev"]),
-        reverse=True,
-    )[:2]
-    parlay = _ticket(
-        "2串1", parlay_legs,
-        high_risk=any(leg.get("high_risk") for leg in parlay_legs),
-    )
+    # 高赔优先，但联合胜率仍必须 >30%。
+    high_odds = sorted(legs, key=lambda item: item["odds"], reverse=True)
+    parlay_legs = None
+    for i in range(len(high_odds)):
+        for j in range(i + 1, len(high_odds)):
+            prob = high_odds[i]["probability"] * high_odds[j]["probability"]
+            if prob > 0.30:
+                parlay_legs = [high_odds[i], high_odds[j]]
+                break
+        if parlay_legs:
+            break
+    if not parlay_legs:
+        result = _scheme_result(
+            "aggressive", "🎲 激进型", "high", amount, [],
+            "激进型：没有联合胜率>30%的高赔组合；今日空仓。",
+            "联合胜率不足 30%，建议空仓。",
+        )
+        result["no_quality"] = True
+        return result
+    parlay = _ticket("2串1", parlay_legs)
     single_leg = next(
-        (leg for leg in sorted(all_legs, key=lambda item: item["ev"], reverse=True)
-         if leg.get("single_supported")),
+        (leg for leg in high_odds if leg.get("single_supported")),
         None,
     )
     bets = []
@@ -1025,8 +1095,8 @@ def _aggressive_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
         bets.append(_ticket_bet(parlay, amount))
     result = _scheme_result(
         "aggressive", "🎲 激进型", "high", amount, bets,
-        "激进型：高赔/异常方向单场博冷，剩余资金用 2串1 兜底；高风险。",
-        "激进型保留少量现金。" if sum(b["stake"] for b in bets) < amount else "",
+        "激进型：非异常高赔单场 2 元博冷，剩余资金用 2串1 兜底；高风险。",
+        "激进型保留现金。" if sum(b["stake"] for b in bets) < amount else "",
     )
     result["auto_switch_parlay"] = single_leg is None
     return result
@@ -1041,8 +1111,13 @@ def _generate_cover(
     cfg: dict,
     circuit: dict,
 ) -> dict:
-    all_quality = _best_legs(matches, cfg, 0.40, include_risky=True)
-    no_quality = len(all_quality) < 2
+    pool = _high_prob_legs(matches, cfg, 0.45)
+    valid_pair = any(
+        _ticket("2串1", [pool[i], pool[j]])["probability"] > 0.30
+        for i in range(len(pool))
+        for j in range(i + 1, len(pool))
+    )
+    no_quality = len(pool) < 2 or not valid_pair
     if no_quality:
         empty = [
             _scheme_result(key, name, level, amount, [],

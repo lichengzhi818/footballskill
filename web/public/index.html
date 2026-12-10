@@ -2446,6 +2446,52 @@
         return selected;
       }
 
+      function highProbLegsJS(matches, minProb) {
+        var legs = [];
+        minProb = minProb || 0.45;
+        matches.forEach(function (match) {
+          var model = modelProbabilities(match);
+          var market = match.probabilities || {};
+          var odds = match.market_odds || {};
+          var best = null;
+          OUTCOME_KEYS.forEach(function (key) {
+            var prob = Number(model[key]);
+            var price = Number(odds[key]);
+            if (!(prob > 0 && prob < 1 && price > 1) || prob < minProb) return;
+            var marketProb = Number(market[key]) || 0;
+            var ev = prob * price - 1;
+            if (ev > MODEL_MAX_EV) return;
+            if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) return;
+            if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;
+            var leg = {
+              match_id: String(match.match_id || ""),
+              home_team: match.home_team || "",
+              away_team: match.away_team || "",
+              outcome: key,
+              outcome_label: OUTCOME_LABEL[key],
+              single_supported: match.single_supported !== false &&
+                String(match.single || "1") !== "0",
+              probability: prob,
+              marketProbability: marketProb,
+              odds: price,
+              expectedReturn: prob * price,
+              ev: ev,
+              kelly: Math.min(0.25, ev / (price - 1)),
+              score: ev * (0.5 + prob),
+              high_risk: false,
+              risk_reasons: []
+            };
+            if (!best || (leg.probability > best.probability) ||
+                (leg.probability === best.probability && leg.ev > best.ev)) {
+              best = leg;
+            }
+          });
+          if (best) legs.push(best);
+        });
+        legs.sort(function (a, b) { return (b.probability - a.probability) || (b.ev - a.ev); });
+        return legs;
+      }
+
       function bestCoverLegs(matches, cfg, minProb, includeRisky) {
         var legs = [];
         matches.forEach(function (match) {
@@ -2472,71 +2518,80 @@
       }
 
       function coverStableJS(matches, budget, cfg, meta) {
-        var legs = bestCoverLegs(matches, cfg, 0.40, false);
-        if (legs.length < 2) {
+        var legs = highProbLegsJS(matches, 0.45);
+        if (legs.length < 2 || legs[0].probability * legs[1].probability <= 0.30) {
           var empty = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget, [],
             "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
           empty.no_quality = true;
           return empty;
         }
+        var ticket = makeTicket("2串1", legs.slice(0, 2), false);
         var result = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget,
-          [ticketBetJS(makeTicket("2串1", legs.slice(0, 2), false), budget)],
+          [ticketBetJS(ticket, budget)],
           "稳健型：胜率最高的 2 场组成 2串1，预算全部投入。", "");
         result.auto_switch_parlay = true;
         return result;
       }
 
       function coverBalancedJS(matches, budget, cfg, meta) {
-        var legs = bestCoverLegs(matches, cfg, 0.40, true);
-        if (legs.length < 2) {
+        var legs = highProbLegsJS(matches, 0.45);
+        var top = legs.slice(0, 3);
+        var combos = [];
+        for (var i = 0; i < top.length; i++) {
+          for (var j = i + 1; j < top.length; j++) {
+            var ticket = makeTicket("2串1", [top[i], top[j]], false);
+            if (ticket.probability > 0.30) combos.push(ticket);
+          }
+        }
+        if (!combos.length) {
           var empty = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, [],
             "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
           empty.no_quality = true;
           return empty;
         }
-        var top = legs.slice(0, 3);
-        var combos = [];
-        for (var i = 0; i < top.length; i++) {
-          for (var j = i + 1; j < top.length; j++) {
-            combos.push(makeTicket("2串1", [top[i], top[j]], false));
-          }
-        }
-        var target = Math.max(2, evenFloor(budget * 0.60));
-        var maxTickets = Math.max(1, Math.min(combos.length, Math.floor(target / 2)));
-        combos = combos.slice(0, maxTickets);
-        var per = Math.max(2, evenFloor(target / combos.length));
-        var result = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget,
-          combos.map(function (ticket) { return ticketBetJS(ticket, per); }),
-          "均衡型：胜率最高 3 场的 2串1 覆盖；2 场打出即可中一注；按约 60% 预算分配。",
-          "均衡型保留约 40% 现金作为缓冲。");
+        var bets = combos.map(function (ticket) { return ticketBetJS(ticket, 2); });
+        var result = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, bets,
+          "均衡型：胜率最高 3 场的 2串1 覆盖；每注 2 元；2 场打出即中一注。",
+          "均衡型保留部分现金作为缓冲。");
         result.auto_switch_parlay = true;
         return result;
       }
 
       function coverAggressiveJS(matches, budget, cfg, meta) {
-        var all = bestCoverLegs(matches, cfg, 0.35, true);
-        var quality = all.filter(function (leg) { return leg.probability >= 0.40; });
-        if (quality.length < 2) {
+        var legs = highProbLegsJS(matches, 0.45);
+        if (legs.length < 2) {
           var empty = schemeResultJS("aggressive", "🎲 激进型", "high", budget, [],
             "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
           empty.no_quality = true;
           return empty;
         }
-        var parlayLegs = quality.slice().sort(function (a, b) {
-          return (Number(b.high_risk) - Number(a.high_risk)) || (b.ev - a.ev);
-        }).slice(0, 2);
-        var parlay = makeTicket("2串1", parlayLegs, parlayLegs.some(function (leg) { return leg.high_risk; }));
-        var singleLeg = all.slice().sort(function (a, b) { return b.ev - a.ev; })
-          .filter(function (leg) { return leg.single_supported; })[0];
+        var highOdds = legs.slice().sort(function (a, b) { return b.odds - a.odds; });
+        var parlayLegs = null;
+        for (var i = 0; i < highOdds.length && !parlayLegs; i++) {
+          for (var j = i + 1; j < highOdds.length; j++) {
+            if (highOdds[i].probability * highOdds[j].probability > 0.30) {
+              parlayLegs = [highOdds[i], highOdds[j]];
+              break;
+            }
+          }
+        }
+        if (!parlayLegs) {
+          var noPair = schemeResultJS("aggressive", "🎲 激进型", "high", budget, [],
+            "联合胜率不足 30%，建议空仓。", "联合胜率不足 30%，建议空仓。");
+          noPair.no_quality = true;
+          return noPair;
+        }
+        var parlay = makeTicket("2串1", parlayLegs, false);
+        var singleLeg = highOdds.filter(function (leg) { return leg.single_supported; })[0];
         var bets = [];
         if (singleLeg && budget >= 4) {
-          bets.push(ticketBetJS(makeTicket("单关", [singleLeg], Boolean(singleLeg.high_risk)), 2));
+          bets.push(ticketBetJS(makeTicket("单关", [singleLeg], false), 2));
           bets.push(ticketBetJS(parlay, budget - 2));
         } else {
           bets.push(ticketBetJS(parlay, budget));
         }
         var result = schemeResultJS("aggressive", "🎲 激进型", "high", budget, bets,
-          "激进型：高赔/异常方向单场博冷，剩余资金用 2串1 兜底；高风险。",
+          "激进型：非异常高赔单场 2 元博冷，剩余资金用 2串1 兜底；高风险。",
           "激进型保留现金。");
         result.auto_switch_parlay = !singleLeg;
         return result;
@@ -2568,8 +2623,17 @@
         if (circuit.active) {
           return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), { circuit: circuit });
         }
-        var all = bestCoverLegs(matches, cfg, 0.40, true);
-        var noQuality = all.length < 2;
+        var all = highProbLegsJS(matches, 0.45);
+        var validPair = false;
+        for (var ai = 0; ai < all.length && !validPair; ai++) {
+          for (var aj = ai + 1; aj < all.length; aj++) {
+            if (all[ai].probability * all[aj].probability > 0.30) {
+              validPair = true;
+              break;
+            }
+          }
+        }
+        var noQuality = all.length < 2 || !validPair;
         var singleCount = matches.filter(function (match) {
           return match.single_supported !== false && String(match.single || "1") !== "0";
         }).length;
