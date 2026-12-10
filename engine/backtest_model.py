@@ -224,7 +224,7 @@ def main() -> None:
                 brier, loss, accuracy = metrics(key, recent)
                 print(f"{label:<12} Brier {brier:.4f}   LogLoss {loss:.4f}   Acc {accuracy:.1%}")
     print("-" * 78)
-    print("注：使用 ESPN 真实赛果与开盘/收盘赔率；单联赛单赛季仍有限，需扩展到多联赛/多赛季。")
+    print("注：使用 football-data.co.uk 真实赛果与开盘/收盘赔率；跨五大联赛三赛季，仍需按联赛分层验证。")
 
 
 if __name__ == "__main__":

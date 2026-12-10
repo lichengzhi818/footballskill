@@ -152,6 +152,8 @@ def _parse_sporttery_payload(payload: dict, target_date: str) -> list[dict]:
                 "home_win": home_win,
                 "draw": draw,
                 "away_win": away_win,
+                "match_date": match.get("matchDate") or "",
+                "match_time": match.get("matchTime") or "",
                 "source": "sporttery",
             })
     if skipped_no_odds:
@@ -366,7 +368,8 @@ def fetch_sporttery_odds(date: str) -> list[dict]:
 def write_odds(path, rows):
     """把抓取结果写入 data/odds.csv（覆盖旧内容）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = ["match_id", "home", "away", "home_win", "draw", "away_win", "source"]
+    fieldnames = ["match_id", "home", "away", "home_win", "draw", "away_win", "source",
+                  "match_date", "match_time"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -395,6 +398,8 @@ def process_rows(rows):
             "match_id": match_id,
             "home": row.get("home", ""),
             "away": row.get("away", ""),
+            "match_date": row.get("match_date", ""),
+            "match_time": row.get("match_time", ""),
             "home_win": odds[0],
             "draw": odds[1],
             "away_win": odds[2],
@@ -412,7 +417,7 @@ def write_probabilities(path, results):
         "match_id", "home", "away",
         "home_win", "draw", "away_win",
         "home_win_prob", "draw_prob", "away_win_prob",
-        "overround", "source",
+        "overround", "source", "match_date", "match_time",
         "model_home_prob", "model_draw_prob", "model_away_prob",
         "blend_home_prob", "blend_draw_prob", "blend_away_prob",
         "model_source", "model_edge", "model_edge_abs", "model_edge_key",

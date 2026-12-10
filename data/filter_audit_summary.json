@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-10T13:58:35+08:00",
+  "total": 13596,
+  "candidate": {
+    "name": "candidate",
+    "n": 948,
+    "hit_rate": 0.32173,
+    "roi": -0.060416,
+    "clv_mean": -0.000526,
+    "positive_clv_rate": 0.418776
+  },
+  "filtered": {
+    "name": "filtered",
+    "n": 12648,
+    "hit_rate": 0.334203,
+    "roi": -0.071409,
+    "clv_mean": 0.002164,
+    "positive_clv_rate": 0.408918
+  },
+  "by_league": {
+    "eng.1": {
+      "name": "eng.1",
+      "n": 2910,
+      "hit_rate": 0.333333,
+      "roi": -0.069273,
+      "clv_mean": 0.000514,
+      "positive_clv_rate": 0.394158
+    },
+    "esp.1": {
+      "name": "esp.1",
+      "n": 3150,
+      "hit_rate": 0.333333,
+      "roi": -0.083495,
+      "clv_mean": 0.001059,
+      "positive_clv_rate": 0.413333
+    },
+    "fra.1": {
+      "name": "fra.1",
+      "n": 2460,
+      "hit_rate": 0.333333,
+      "roi": -0.063138,
+      "clv_mean": 0.002368,
+      "positive_clv_rate": 0.41748
+    },
+    "ger.1": {
+      "name": "ger.1",
+      "n": 2265,
+      "hit_rate": 0.333333,
+      "roi": -0.054468,
+      "clv_mean": 0.001744,
+      "positive_clv_rate": 0.40883
+    },
+    "ita.1": {
+      "name": "ita.1",
+      "n": 2811,
+      "hit_rate": 0.333333,
+      "roi": -0.077257,
+      "clv_mean": 0.004365,
+      "positive_clv_rate": 0.415155
+    }
+  }
+}

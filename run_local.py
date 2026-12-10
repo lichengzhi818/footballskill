@@ -40,9 +40,11 @@ def main() -> int:
     print("footballskill 本地更新")
     print("=" * 60)
 
+    run([sys.executable, "engine/snapshot_odds.py"])
     run([sys.executable, "engine/pipeline.py", "--date", "today", "--predict"])
     run([sys.executable, "engine/export.py"])
     run([sys.executable, "engine/audit_filters.py"])
+    run([sys.executable, "engine/update_closing.py"])
     run([sys.executable, "engine/settle_results.py"])
     run([sys.executable, "engine/settlement.py"])
 
@@ -75,6 +77,7 @@ def main() -> int:
         "data/ledger.csv",
         "data/pipeline_meta.json",
         "data/filter_audit.csv",
+        "data/odds_snapshots.csv",
         "web/public/data/filter_audit.json",
         "output/probabilities.csv",
     ]

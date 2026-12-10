@@ -1,2 +1,18 @@
 date,team,event_type,detail
-# event_type: manager_change / squad_reset / promotion / relegation
+2024-06-01,Liverpool,manager_change,Arne Slot replaced Jurgen Klopp
+2024-05-29,Bayern Munich,manager_change,Vincent Kompany appointed
+2024-05-29,Barcelona,manager_change,Hansi Flick appointed
+2024-06-03,Chelsea,manager_change,Enzo Maresca appointed
+2024-06-12,Juventus,manager_change,Thiago Motta appointed
+2024-06-13,AC Milan,manager_change,Paulo Fonseca appointed
+2024-06-14,Dortmund,manager_change,Nuri Sahin appointed
+2024-06-24,Marseille,manager_change,Roberto De Zerbi appointed
+2024-07-01,Lyon,manager_change,Pierre Sage appointed permanently
+2024-11-14,Roma,manager_change,Claudio Ranieri appointed
+2024-11-24,Leicester,manager_change,Ruud van Nistelrooy appointed
+2024-12-15,Wolves,manager_change,Vitor Pereira appointed
+2024-12-16,Southampton,manager_change,Ivan Juric appointed
+2024-12-30,AC Milan,manager_change,Sergio Conceicao appointed
+2025-01-22,Dortmund,manager_change,Niko Kovac appointed
+2025-01-31,Lyon,manager_change,Paulo Fonseca appointed
+2025-03-23,Juventus,manager_change,Igor Tudor appointed

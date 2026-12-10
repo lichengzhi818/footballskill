@@ -83,7 +83,7 @@ def settle_audit(aliases: dict, date_filter: str | None = None) -> int:
             if not event:
                 continue
             row["actual_result"] = event["result"]
-            closing = fetch_closing_odds(event)
+            closing = fetch_closing_odds(event) if not row.get("closing_odds") else None
             if closing and row.get("outcome") in closing:
                 close = closing[row["outcome"]]
                 row["closing_odds"] = f"{close:.4f}"
@@ -120,7 +120,7 @@ def settle_ledger(aliases: dict, date_filter: str | None = None) -> int:
         if not event:
             continue
         row["result"] = "win" if row.get("outcome") == event["result"] else "loss"
-        closing = fetch_closing_odds(event)
+        closing = fetch_closing_odds(event) if not row.get("closing_odds") else None
         if closing and row.get("outcome") in closing:
             row["closing_odds"] = f"{closing[row['outcome']]:.4f}"
         updated += 1

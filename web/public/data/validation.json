@@ -1,0 +1,482 @@
+{
+  "generated_at": "2026-12-10T13:57:11+08:00",
+  "source": "data/history_matches.csv",
+  "overall": {
+    "n": 4532,
+    "model": {
+      "brier": 0.618015,
+      "logloss": 1.029538,
+      "accuracy": 0.488305
+    },
+    "blended": {
+      "brier": 0.597653,
+      "logloss": 1.00034,
+      "accuracy": 0.515666
+    },
+    "market": {
+      "brier": 0.583413,
+      "logloss": 0.979007,
+      "accuracy": 0.526699
+    },
+    "bootstrap": {
+      "brier_diff_mean": 0.014219,
+      "brier_diff_ci95": [
+        0.011027,
+        0.017455
+      ],
+      "clv_mean": 0.00783,
+      "clv_ci95": [
+        0.002643,
+        0.012971
+      ]
+    },
+    "by_league": [
+      {
+        "name": "eng.1",
+        "n": 970,
+        "blend_brier": 0.584471,
+        "market_brier": 0.572483,
+        "blend_accuracy": 0.53299,
+        "market_accuracy": 0.548454,
+        "clv_mean": 0.008512,
+        "positive_clv_rate": 0.424658
+      },
+      {
+        "name": "esp.1",
+        "n": 1050,
+        "blend_brier": 0.597671,
+        "market_brier": 0.580364,
+        "blend_accuracy": 0.517143,
+        "market_accuracy": 0.534286,
+        "clv_mean": 0.010522,
+        "positive_clv_rate": 0.455072
+      },
+      {
+        "name": "fra.1",
+        "n": 820,
+        "blend_brier": 0.597146,
+        "market_brier": 0.586338,
+        "blend_accuracy": 0.508537,
+        "market_accuracy": 0.518293,
+        "clv_mean": 0.007991,
+        "positive_clv_rate": 0.448276
+      },
+      {
+        "name": "ger.1",
+        "n": 755,
+        "blend_brier": 0.615614,
+        "market_brier": 0.597868,
+        "blend_accuracy": 0.492715,
+        "market_accuracy": 0.503311,
+        "clv_mean": 0.000111,
+        "positive_clv_rate": 0.42515
+      },
+      {
+        "name": "ita.1",
+        "n": 937,
+        "blend_brier": 0.59725,
+        "market_brier": 0.583939,
+        "blend_accuracy": 0.520811,
+        "market_accuracy": 0.521878,
+        "clv_mean": 0.011398,
+        "positive_clv_rate": 0.414169
+      }
+    ],
+    "by_odds_band": [
+      {
+        "name": "1.50-2.50",
+        "n": 282,
+        "blend_brier": 0.684741,
+        "market_brier": 0.663616,
+        "blend_accuracy": 0.407801,
+        "market_accuracy": 0.404255,
+        "clv_mean": 0.000958,
+        "positive_clv_rate": 0.475177
+      },
+      {
+        "name": "2.50-4.00",
+        "n": 3314,
+        "blend_brier": 0.611995,
+        "market_brier": 0.605625,
+        "blend_accuracy": 0.483705,
+        "market_accuracy": 0.496379,
+        "clv_mean": -0.000148,
+        "positive_clv_rate": 0.428339
+      },
+      {
+        "name": "<=1.50",
+        "n": 13,
+        "blend_brier": 0.650901,
+        "market_brier": 0.615244,
+        "blend_accuracy": 0.538462,
+        "market_accuracy": 0.538462,
+        "clv_mean": 0.001027,
+        "positive_clv_rate": 0.307692
+      },
+      {
+        "name": ">4.00",
+        "n": 923,
+        "blend_brier": 0.518802,
+        "market_brier": 0.478711,
+        "blend_accuracy": 0.663055,
+        "market_accuracy": 0.672806,
+        "clv_mean": 0.015349,
+        "positive_clv_rate": 0.424702
+      }
+    ],
+    "by_edge_band": [
+      {
+        "name": "5-10pp",
+        "n": 1402,
+        "blend_brier": 0.578992,
+        "market_brier": 0.560419,
+        "blend_accuracy": 0.551355,
+        "market_accuracy": 0.553495,
+        "clv_mean": 0.003852,
+        "positive_clv_rate": 0.416548
+      },
+      {
+        "name": "<5pp",
+        "n": 2700,
+        "blend_brier": 0.602115,
+        "market_brier": 0.597076,
+        "blend_accuracy": 0.502222,
+        "market_accuracy": 0.509259,
+        "clv_mean": null,
+        "positive_clv_rate": null
+      },
+      {
+        "name": ">=10pp",
+        "n": 430,
+        "blend_brier": 0.630476,
+        "market_brier": 0.572595,
+        "blend_accuracy": 0.483721,
+        "market_accuracy": 0.548837,
+        "clv_mean": 0.020835,
+        "positive_clv_rate": 0.486047
+      }
+    ],
+    "by_month": [
+      {
+        "name": "2022-08",
+        "n": 117,
+        "blend_brier": 0.65709,
+        "market_brier": 0.623908,
+        "blend_accuracy": 0.410256,
+        "market_accuracy": 0.444444,
+        "clv_mean": 0.033674,
+        "positive_clv_rate": 0.476744
+      },
+      {
+        "name": "2022-09",
+        "n": 109,
+        "blend_brier": 0.626099,
+        "market_brier": 0.607449,
+        "blend_accuracy": 0.495413,
+        "market_accuracy": 0.504587,
+        "clv_mean": 0.020218,
+        "positive_clv_rate": 0.448718
+      },
+      {
+        "name": "2022-10",
+        "n": 200,
+        "blend_brier": 0.591687,
+        "market_brier": 0.565731,
+        "blend_accuracy": 0.53,
+        "market_accuracy": 0.54,
+        "clv_mean": 0.011246,
+        "positive_clv_rate": 0.467391
+      },
+      {
+        "name": "2022-11",
+        "n": 91,
+        "blend_brier": 0.578819,
+        "market_brier": 0.558628,
+        "blend_accuracy": 0.56044,
+        "market_accuracy": 0.549451,
+        "clv_mean": 0.009246,
+        "positive_clv_rate": 0.486486
+      },
+      {
+        "name": "2022-12",
+        "n": 27,
+        "blend_brier": 0.610266,
+        "market_brier": 0.574006,
+        "blend_accuracy": 0.444444,
+        "market_accuracy": 0.518519,
+        "clv_mean": -0.017718,
+        "positive_clv_rate": 0.2
+      },
+      {
+        "name": "2023-01",
+        "n": 147,
+        "blend_brier": 0.623196,
+        "market_brier": 0.617274,
+        "blend_accuracy": 0.482993,
+        "market_accuracy": 0.496599,
+        "clv_mean": 0.015923,
+        "positive_clv_rate": 0.517241
+      },
+      {
+        "name": "2023-02",
+        "n": 160,
+        "blend_brier": 0.600384,
+        "market_brier": 0.595795,
+        "blend_accuracy": 0.53125,
+        "market_accuracy": 0.53125,
+        "clv_mean": 0.016072,
+        "positive_clv_rate": 0.481481
+      },
+      {
+        "name": "2023-03",
+        "n": 116,
+        "blend_brier": 0.601137,
+        "market_brier": 0.577668,
+        "blend_accuracy": 0.508621,
+        "market_accuracy": 0.534483,
+        "clv_mean": -0.014343,
+        "positive_clv_rate": 0.444444
+      },
+      {
+        "name": "2023-04",
+        "n": 200,
+        "blend_brier": 0.62024,
+        "market_brier": 0.60026,
+        "blend_accuracy": 0.505,
+        "market_accuracy": 0.555,
+        "clv_mean": 0.013133,
+        "positive_clv_rate": 0.464789
+      },
+      {
+        "name": "2023-05",
+        "n": 175,
+        "blend_brier": 0.587796,
+        "market_brier": 0.594265,
+        "blend_accuracy": 0.537143,
+        "market_accuracy": 0.525714,
+        "clv_mean": 0.044962,
+        "positive_clv_rate": 0.614035
+      },
+      {
+        "name": "2023-06",
+        "n": 25,
+        "blend_brier": 0.614289,
+        "market_brier": 0.64792,
+        "blend_accuracy": 0.48,
+        "market_accuracy": 0.44,
+        "clv_mean": 0.066959,
+        "positive_clv_rate": 0.615385
+      },
+      {
+        "name": "2023-08",
+        "n": 86,
+        "blend_brier": 0.631727,
+        "market_brier": 0.60046,
+        "blend_accuracy": 0.488372,
+        "market_accuracy": 0.5,
+        "clv_mean": 0.041782,
+        "positive_clv_rate": 0.585366
+      },
+      {
+        "name": "2023-09",
+        "n": 151,
+        "blend_brier": 0.581047,
+        "market_brier": 0.553506,
+        "blend_accuracy": 0.543046,
+        "market_accuracy": 0.569536,
+        "clv_mean": 0.016286,
+        "positive_clv_rate": 0.428571
+      },
+      {
+        "name": "2023-10",
+        "n": 133,
+        "blend_brier": 0.567738,
+        "market_brier": 0.538075,
+        "blend_accuracy": 0.541353,
+        "market_accuracy": 0.556391,
+        "clv_mean": -0.011914,
+        "positive_clv_rate": 0.439024
+      },
+      {
+        "name": "2023-11",
+        "n": 115,
+        "blend_brier": 0.606806,
+        "market_brier": 0.596106,
+        "blend_accuracy": 0.513043,
+        "market_accuracy": 0.530435,
+        "clv_mean": 0.005818,
+        "positive_clv_rate": 0.297297
+      },
+      {
+        "name": "2023-12",
+        "n": 182,
+        "blend_brier": 0.576805,
+        "market_brier": 0.571023,
+        "blend_accuracy": 0.56044,
+        "market_accuracy": 0.565934,
+        "clv_mean": 0.007822,
+        "positive_clv_rate": 0.369231
+      },
+      {
+        "name": "2024-01",
+        "n": 112,
+        "blend_brier": 0.602151,
+        "market_brier": 0.584761,
+        "blend_accuracy": 0.526786,
+        "market_accuracy": 0.508929,
+        "clv_mean": 0.01545,
+        "positive_clv_rate": 0.5
+      },
+      {
+        "name": "2024-02",
+        "n": 161,
+        "blend_brier": 0.606318,
+        "market_brier": 0.592072,
+        "blend_accuracy": 0.47205,
+        "market_accuracy": 0.490683,
+        "clv_mean": 0.002089,
+        "positive_clv_rate": 0.333333
+      },
+      {
+        "name": "2024-03",
+        "n": 145,
+        "blend_brier": 0.601703,
+        "market_brier": 0.583425,
+        "blend_accuracy": 0.489655,
+        "market_accuracy": 0.537931,
+        "clv_mean": 0.010727,
+        "positive_clv_rate": 0.490196
+      },
+      {
+        "name": "2024-04",
+        "n": 157,
+        "blend_brier": 0.590915,
+        "market_brier": 0.582272,
+        "blend_accuracy": 0.547771,
+        "market_accuracy": 0.535032,
+        "clv_mean": -0.016485,
+        "positive_clv_rate": 0.339286
+      },
+      {
+        "name": "2024-05",
+        "n": 144,
+        "blend_brier": 0.59472,
+        "market_brier": 0.578031,
+        "blend_accuracy": 0.527778,
+        "market_accuracy": 0.534722,
+        "clv_mean": -0.019949,
+        "positive_clv_rate": 0.3125
+      },
+      {
+        "name": "2024-06",
+        "n": 1,
+        "blend_brier": 1.045182,
+        "market_brier": 1.160284,
+        "blend_accuracy": 0.0,
+        "market_accuracy": 0.0,
+        "clv_mean": null,
+        "positive_clv_rate": null
+      },
+      {
+        "name": "2024-08",
+        "n": 112,
+        "blend_brier": 0.597505,
+        "market_brier": 0.587257,
+        "blend_accuracy": 0.482143,
+        "market_accuracy": 0.491071,
+        "clv_mean": -0.006896,
+        "positive_clv_rate": 0.386364
+      },
+      {
+        "name": "2024-09",
+        "n": 181,
+        "blend_brier": 0.582026,
+        "market_brier": 0.569658,
+        "blend_accuracy": 0.519337,
+        "market_accuracy": 0.535912,
+        "clv_mean": 0.00174,
+        "positive_clv_rate": 0.416667
+      },
+      {
+        "name": "2024-10",
+        "n": 158,
+        "blend_brier": 0.58484,
+        "market_brier": 0.565727,
+        "blend_accuracy": 0.531646,
+        "market_accuracy": 0.512658,
+        "clv_mean": -0.012399,
+        "positive_clv_rate": 0.428571
+      },
+      {
+        "name": "2024-11",
+        "n": 175,
+        "blend_brier": 0.592539,
+        "market_brier": 0.58861,
+        "blend_accuracy": 0.531429,
+        "market_accuracy": 0.525714,
+        "clv_mean": -0.004678,
+        "positive_clv_rate": 0.375
+      },
+      {
+        "name": "2024-12",
+        "n": 239,
+        "blend_brier": 0.608761,
+        "market_brier": 0.608287,
+        "blend_accuracy": 0.497908,
+        "market_accuracy": 0.502092,
+        "clv_mean": -0.000666,
+        "positive_clv_rate": 0.368932
+      },
+      {
+        "name": "2025-01",
+        "n": 173,
+        "blend_brier": 0.604321,
+        "market_brier": 0.590068,
+        "blend_accuracy": 0.49711,
+        "market_accuracy": 0.50289,
+        "clv_mean": -0.001726,
+        "positive_clv_rate": 0.441176
+      },
+      {
+        "name": "2025-02",
+        "n": 191,
+        "blend_brier": 0.574494,
+        "market_brier": 0.557372,
+        "blend_accuracy": 0.539267,
+        "market_accuracy": 0.534031,
+        "clv_mean": -0.008626,
+        "positive_clv_rate": 0.380282
+      },
+      {
+        "name": "2025-03",
+        "n": 161,
+        "blend_brier": 0.601731,
+        "market_brier": 0.589974,
+        "blend_accuracy": 0.521739,
+        "market_accuracy": 0.515528,
+        "clv_mean": 0.014256,
+        "positive_clv_rate": 0.461538
+      },
+      {
+        "name": "2025-04",
+        "n": 203,
+        "blend_brier": 0.589779,
+        "market_brier": 0.581464,
+        "blend_accuracy": 0.522167,
+        "market_accuracy": 0.541872,
+        "clv_mean": 0.00842,
+        "positive_clv_rate": 0.358696
+      },
+      {
+        "name": "2025-05",
+        "n": 185,
+        "blend_brier": 0.580756,
+        "market_brier": 0.558454,
+        "blend_accuracy": 0.518919,
+        "market_accuracy": 0.567568,
+        "clv_mean": 0.012337,
+        "positive_clv_rate": 0.483146
+      }
+    ]
+  }
+}

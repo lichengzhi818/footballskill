@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-10T11:55:24+08:00",
+  "generated_at": "2026-12-10T14:02:04+08:00",
   "source": "espn",
   "season": 2026,
   "half_life_days": 90.0,
-  "events": 0,
+  "events": 17,
   "matches": {
     "2043351": {
       "home": {
@@ -18,8 +18,8 @@
         "gf_pg": 2.0958,
         "ga_pg": 1.2396,
         "half_life_days": 90.0,
-        "reset_date": null,
-        "reset_type": null,
+        "reset_date": "2024-06-24",
+        "reset_type": "manager_change",
         "home_gf_pg": 2.1584,
         "home_ga_pg": 1.5306
       },
@@ -218,8 +218,8 @@
         "gf_pg": 2.1639,
         "ga_pg": 0.9724,
         "half_life_days": 90.0,
-        "reset_date": null,
-        "reset_type": null,
+        "reset_date": "2024-12-30",
+        "reset_type": "manager_change",
         "home_gf_pg": 2.7238,
         "home_ga_pg": 1.1749
       },

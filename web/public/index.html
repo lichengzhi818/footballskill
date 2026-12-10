@@ -1051,6 +1051,7 @@
         risk: "balanced",
         ledger: null,
         audit: null,
+        auditSummary: null,
         plan: null,
         portfolio: null,
         portfolioDate: "",
@@ -2630,7 +2631,8 @@
           fetchJson(freshUrl("data/history/index.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/signals.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
           fetchJson(freshUrl("data/ledger.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
-          fetchJson(freshUrl("data/filter_audit.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
+          fetchJson(freshUrl("data/filter_audit.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; }),
+          fetchJson(freshUrl("data/filter_audit_summary.json"), { signal: signal, cache: "no-store" }).catch(function () { return null; })
         ]).then(function (results) {
           if (mySeq !== loadSeq) return;
           if (results[0].error && results[0].error.name === "AbortError") return;
@@ -2653,6 +2655,7 @@
           state.autoMismatch = dateStr === todayStr && !dateMatches;
           state.ledger = results[5];
           state.audit = results[6];
+          state.auditSummary = results[7];
           state.liveError = results[0].ok ? null : (results[0].error || null);
 
           if (results[0].ok && results[0].rows.length) {
@@ -2834,6 +2837,17 @@
           text += " · CLV 平均 " + signedPct(avg);
         }
         auditPanel.textContent = text;
+        var historical = state.auditSummary;
+        if (historical && historical.candidate) {
+          var line = document.createElement("div");
+          line.style.marginTop = "4px";
+          line.className = historical.candidate.roi >= 0 ? "is-good" : "is-warn";
+          line.textContent = "历史审计 " + historical.total + " 个方向 · 候选 " +
+            historical.candidate.n + "（ROI " + signedPct(historical.candidate.roi) +
+            " / CLV " + (historical.candidate.clv_mean === null ? "—" : signedPct(historical.candidate.clv_mean)) +
+            "） · 过滤 " + historical.filtered.n + "（ROI " + signedPct(historical.filtered.roi) + "）";
+          auditPanel.appendChild(line);
+        }
       }
 
       function render() {

@@ -128,8 +128,13 @@ date,team,event_type,detail
   - `actual_result`
   - `closing_odds`
   - `clv`
+- 竞彩收盘线：定时运行 `run_snapshot.bat`（Windows 任务计划程序，建议赛前 60/30/10 分钟）
+- 快照写入 `data/odds_snapshots.csv`；`engine/update_closing.py` 只使用 `is_closing=1` 的快照回填 CLV
+- 历史竞彩赔率没有公开归档；历史回测使用 football-data.co.uk 的 B365/收盘赔率作为代理，实盘 CLV 使用竞彩快照
 - 被过滤单和候选单都会保留，便于回看阈值是否误杀
 - 页面“过滤审计”面板显示候选/过滤数量、已结算命中数、CLV 平均
+- 历史审计：`python engine/audit_history.py`，当前 13,596 个方向；候选 948 个 ROI -6.0%，过滤 12,648 个 ROI -7.1%
+- 这份审计说明当前模型候选在历史样本上还没有稳定正收益，不能把过滤当作盈利保证
 - 自动结算也支持 `data/ledger.csv` 中 `pending` 的真实下注
 - 运行 `python run_local.py` 时会自动执行审计与结算步骤
 
@@ -170,6 +175,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ```powershell
 python tests/test_pipeline_date.py
 python tests/test_predictor.py
+python tests/test_history.py
 python tests/test_optimizer.py
 python tests/test_audit.py
 python tests/test_settlement.py
