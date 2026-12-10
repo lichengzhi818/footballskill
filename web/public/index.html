@@ -564,6 +564,9 @@
     }
 
     .portfolio-summary strong { color: var(--text); }
+    .is-ev-good { color: var(--good-text) !important; }
+    .is-ev-soft { color: var(--warn) !important; }
+    .is-ev-bad { color: var(--red) !important; }
 
     .portfolio-tabs {
       display: grid;
@@ -2482,7 +2485,7 @@
 
       function highProbLegsJS(matches, minProb) {
         var legs = [];
-        minProb = minProb || 0.45;
+        minProb = minProb || 0.40;
         matches.forEach(function (match) {
           var model = modelProbabilities(match);
           var market = match.probabilities || {};
@@ -2491,12 +2494,13 @@
           OUTCOME_KEYS.forEach(function (key) {
             var prob = Number(model[key]);
             var price = Number(odds[key]);
-            if (!(prob > 0 && prob < 1 && price > 1) || prob < minProb) return;
             var marketProb = Number(market[key]) || 0;
+            if (!(prob > 0 && prob < 1 && price > 1) || prob < minProb) return;
+            var edge = prob - marketProb;
+            if (marketProb <= 0 || edge < 0.03) return;
             var ev = prob * price - 1;
-            if (ev < -0.10) return;
             if (ev > MODEL_MAX_EV) return;
-            if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) return;
+            if (marketProb > 0 && edge > MODEL_MAX_EDGE) return;
             if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;
             var leg = {
               match_id: String(match.match_id || ""),
@@ -2508,22 +2512,23 @@
                 String(match.single || "1") !== "0",
               probability: prob,
               marketProbability: marketProb,
+              edge: edge,
               odds: price,
               expectedReturn: prob * price,
               ev: ev,
               kelly: Math.min(0.25, ev / (price - 1)),
-              score: ev * (0.5 + prob),
+              score: prob + edge,
               high_risk: false,
               risk_reasons: []
             };
-            if (!best || (leg.probability > best.probability) ||
-                (leg.probability === best.probability && leg.ev > best.ev)) {
+            if (!best || (leg.score > best.score) ||
+                (leg.score === best.score && leg.edge > best.edge)) {
               best = leg;
             }
           });
           if (best) legs.push(best);
         });
-        legs.sort(function (a, b) { return (b.probability - a.probability) || (b.ev - a.ev); });
+        legs.sort(function (a, b) { return (b.score - a.score) || (b.edge - a.edge); });
         return legs;
       }
 
@@ -2553,70 +2558,72 @@
       }
 
       function coverStableJS(matches, budget, cfg, meta) {
-        var legs = highProbLegsJS(matches, 0.45);
-        if (legs.length < 2 || legs[0].probability * legs[1].probability <= 0.30) {
+        var legs = highProbLegsJS(matches, 0.40).slice(0, 3);
+        var combos = [];
+        for (var i = 0; i < legs.length; i++) {
+          for (var j = i + 1; j < legs.length; j++) {
+            var ticket = makeTicket("2串1", [legs[i], legs[j]], false);
+            if (ticket.ev >= -0.10 && ticket.probability > 0.30) combos.push(ticket);
+          }
+        }
+        if (!combos.length) {
           var empty = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget, [],
             "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
           empty.no_quality = true;
           return empty;
         }
-        var ticket = makeTicket("2串1", legs.slice(0, 2), false);
         var result = schemeResultJS("conservative", "🛡️ 稳健型", "low", budget,
-          [ticketBetJS(ticket, budget)],
-          "稳健型：胜率最高的 2 场组成 2串1，预算全部投入。", "");
+          combos.map(function (ticket) { return ticketBetJS(ticket, 2); }),
+          "稳健型：模型优势最大的 3 场做 2串1 容错覆盖，每注 2 元。",
+          "稳健型保留剩余现金。");
         result.auto_switch_parlay = true;
         return result;
       }
 
       function coverBalancedJS(matches, budget, cfg, meta) {
-        var legs = highProbLegsJS(matches, 0.45);
-        var top = legs.slice(0, 3);
-        var combos = [];
-        for (var i = 0; i < top.length; i++) {
-          for (var j = i + 1; j < top.length; j++) {
-            var ticket = makeTicket("2串1", [top[i], top[j]], false);
-            if (ticket.probability > 0.30) combos.push(ticket);
+        var legs = highProbLegsJS(matches, 0.40);
+        var ticket = null;
+        for (var i = 0; i < legs.length && !ticket; i++) {
+          for (var j = i + 1; j < legs.length; j++) {
+            var candidate = makeTicket("2串1", [legs[i], legs[j]], false);
+            if (candidate.ev >= -0.10 && candidate.probability > 0.30) {
+              ticket = candidate;
+              break;
+            }
           }
         }
-        if (!combos.length) {
+        if (!ticket) {
           var empty = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, [],
             "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
           empty.no_quality = true;
           return empty;
         }
-        var bets = combos.map(function (ticket) { return ticketBetJS(ticket, 2); });
-        var result = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget, bets,
-          "均衡型：胜率最高 3 场的 2串1 覆盖；每注 2 元；2 场打出即中一注。",
-          "均衡型保留部分现金作为缓冲。");
+        var result = schemeResultJS("balanced", "⚖️ 均衡型", "medium", budget,
+          [ticketBetJS(ticket, budget)],
+          "均衡型：选模型优势最大的 2 场，直接全仓 2串1。", "");
         result.auto_switch_parlay = true;
         return result;
       }
 
       function coverAggressiveJS(matches, budget, cfg, meta) {
-        var legs = highProbLegsJS(matches, 0.45);
-        if (legs.length < 2) {
-          var empty = schemeResultJS("aggressive", "🎲 激进型", "high", budget, [],
-            "今日赛事质量差，建议空仓。", "今日赛事质量差，建议空仓。");
-          empty.no_quality = true;
-          return empty;
-        }
+        var legs = highProbLegsJS(matches, 0.40);
         var highOdds = legs.slice().sort(function (a, b) { return b.odds - a.odds; });
-        var parlayLegs = null;
-        for (var i = 0; i < highOdds.length && !parlayLegs; i++) {
+        var parlay = null;
+        for (var i = 0; i < highOdds.length && !parlay; i++) {
           for (var j = i + 1; j < highOdds.length; j++) {
-            if (highOdds[i].probability * highOdds[j].probability > 0.30) {
-              parlayLegs = [highOdds[i], highOdds[j]];
+            var candidate = makeTicket("2串1", [highOdds[i], highOdds[j]], false);
+            if (candidate.ev >= -0.10 && candidate.probability > 0.30) {
+              parlay = candidate;
               break;
             }
           }
         }
-        if (!parlayLegs) {
+        if (!parlay) {
           var noPair = schemeResultJS("aggressive", "🎲 激进型", "high", budget, [],
-            "联合胜率不足 30%，建议空仓。", "联合胜率不足 30%，建议空仓。");
+            "联合 EV 低于 -10%，建议空仓。", "联合 EV 低于 -10%，建议空仓。");
           noPair.no_quality = true;
           return noPair;
         }
-        var parlay = makeTicket("2串1", parlayLegs, false);
         var singleLeg = highOdds.filter(function (leg) { return leg.single_supported; })[0];
         var bets = [];
         if (singleLeg && budget >= 4) {
@@ -2658,11 +2665,12 @@
         if (circuit.active) {
           return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), { circuit: circuit });
         }
-        var all = highProbLegsJS(matches, 0.45);
+        var all = highProbLegsJS(matches, 0.40);
         var validPair = false;
         for (var ai = 0; ai < all.length && !validPair; ai++) {
           for (var aj = ai + 1; aj < all.length; aj++) {
-            if (all[ai].probability * all[aj].probability > 0.30) {
+            var pair = makeTicket("2串1", [all[ai], all[aj]], false);
+            if (pair.probability > 0.30 && pair.ev >= -0.10) {
               validPair = true;
               break;
             }
@@ -2969,6 +2977,12 @@
         portfolioAutoNote.hidden = !state.autoSwitch;
       }
 
+      function evToneClass(roi) {
+        if (roi < -0.10) return "is-ev-bad";
+        if (roi < 0) return "is-ev-soft";
+        return "is-ev-good";
+      }
+
       function renderPortfolioTabs(portfolios) {
         if (!portfolioTabs) return;
         portfolioTabs.textContent = "";
@@ -2988,6 +3002,7 @@
           var ev = document.createElement("span");
           var roi = portfolio.budget > 0 ? portfolio.expectedProfit / portfolio.budget : 0;
           ev.textContent = "综合 EV " + signedPct(roi) + " · 保留 " + money(portfolio.remaining);
+          ev.className = evToneClass(roi);
           button.append(name, ev);
           button.addEventListener("click", function () {
             state.activePortfolio = portfolio.key;
@@ -3128,6 +3143,7 @@
           var schemeEv = document.createElement("span");
           var schemeRoi = result.budget > 0 ? result.expectedProfit / result.budget : 0;
           schemeEv.textContent = "综合 EV " + signedPct(schemeRoi);
+          schemeEv.className = evToneClass(schemeRoi);
           schemeHead.append(schemeName, schemeEv);
           portfolioResult.appendChild(schemeHead);
           if (result.level === "high") {
@@ -3139,7 +3155,7 @@
         }
 
         var summary = document.createElement("div");
-        summary.className = "portfolio-summary";
+        summary.className = "portfolio-summary " + evToneClass(result.expectedProfit / result.budget);
         var usage = result.usageRate !== undefined ? result.usageRate : (result.totalStake / result.budget);
         summary.textContent = (result.observation ? "观察模式模拟 · " : "") +
           "总投入 " + money(result.totalStake) +
@@ -3208,13 +3224,17 @@
           var meta = document.createElement("div");
           meta.className = "portfolio-meta";
           if (bet.legs) {
+            var legEdges = bet.legs.map(function (leg) { return Number(leg.edge) || 0; });
+            var minEdge = legEdges.length ? Math.min.apply(null, legEdges) : 0;
             meta.textContent = "联合赔率 " + Number(bet.odds).toFixed(2) +
               " · 联合概率 " + pct(bet.probability) +
+              " · 最低模型优势 " + signedPct(minEdge) +
               " · 期望回报率 " + pct(bet.expectedReturn) +
               " · EV " + signedPct(bet.ev) +
               " · 潜在回报 " + money(bet.stake * bet.odds);
           } else {
             meta.textContent = "模型概率 " + pct(bet.probability) +
+              " · 模型优势 " + signedPct(bet.edge || 0) +
               " · 赔率 " + Number(bet.odds).toFixed(2) +
               " · 期望回报率 " + pct(bet.expectedReturn) +
               " · EV " + signedPct(bet.ev) +
