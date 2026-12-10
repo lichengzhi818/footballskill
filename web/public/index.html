@@ -2063,29 +2063,42 @@
 
       function solveHardTickets(tickets, units) {
         if (units <= 0) return [];
-        var dp = new Array(units + 1).fill(null);
-        var choice = new Array(units + 1).fill(null);
-        dp[0] = 0;
+        var count = tickets.length;
+        var dp = [];
+        var take = [];
+        for (var i = 0; i <= count; i++) {
+          dp.push(new Array(units + 1).fill(null));
+          take.push(new Array(units + 1).fill(0));
+        }
+        dp[0][0] = 0;
         tickets.forEach(function (ticket, index) {
           var cap = Math.max(1, ticket.maxUnits || 1);
-          for (var used = units; used >= 1; used--) {
-            for (var stake = 1; stake <= Math.min(cap, used); stake++) {
-              if (dp[used - stake] === null) continue;
-              var value = dp[used - stake] + stake * ticket.ev;
-              if (dp[used] === null || value > dp[used] + 1e-12) {
-                dp[used] = value;
-                choice[used] = [index, stake];
+          for (var used = 0; used <= units; used++) {
+            if (dp[index][used] === null) continue;
+            if (dp[index + 1][used] === null ||
+                dp[index][used] > dp[index + 1][used] + 1e-12) {
+              dp[index + 1][used] = dp[index][used];
+            }
+            for (var stake = 1; stake <= Math.min(cap, units - used); stake++) {
+              var value = dp[index][used] + stake * ticket.ev;
+              var target = used + stake;
+              if (dp[index + 1][target] === null ||
+                  value > dp[index + 1][target] + 1e-12) {
+                dp[index + 1][target] = value;
+                take[index + 1][target] = stake;
               }
             }
           }
         });
-        if (dp[units] === null) return null;
+        if (dp[count][units] === null) return null;
         var selected = [];
         var used = units;
-        while (used > 0) {
-          var picked = choice[used];
-          selected.push({ ticket: tickets[picked[0]], units: picked[1] });
-          used -= picked[1];
+        for (var index = count; index > 0; index--) {
+          var stake = take[index][used];
+          if (stake) {
+            selected.push({ ticket: tickets[index - 1], units: stake });
+            used -= stake;
+          }
         }
         return selected;
       }

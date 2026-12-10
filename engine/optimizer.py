@@ -529,28 +529,32 @@ def _solve_exact(tickets: list[dict], units: int) -> list[tuple[dict, int]] | No
     """0/1 变额背包：每张票只能选一次，投入 1~cap 个单位，恰好 units。"""
     if units <= 0:
         return []
-    dp: list[float | None] = [None] * (units + 1)
-    choice: list[tuple[int, int] | None] = [None] * (units + 1)
-    dp[0] = 0.0
+    count = len(tickets)
+    dp: list[list[float | None]] = [[None] * (units + 1) for _ in range(count + 1)]
+    take: list[list[int]] = [[0] * (units + 1) for _ in range(count + 1)]
+    dp[0][0] = 0.0
     for index, ticket in enumerate(tickets):
         cap = max(1, int(ticket["max_units"]))
-        for used in range(units, 0, -1):
-            for stake_units in range(1, min(cap, used) + 1):
-                previous = dp[used - stake_units]
-                if previous is None:
-                    continue
-                value = previous + stake_units * float(ticket["ev"])
-                if dp[used] is None or value > dp[used] + 1e-12:
-                    dp[used] = value
-                    choice[used] = (index, stake_units)
-    if dp[units] is None:
+        for used in range(units + 1):
+            if dp[index][used] is None:
+                continue
+            if dp[index + 1][used] is None or dp[index][used] > dp[index + 1][used] + 1e-12:
+                dp[index + 1][used] = dp[index][used]
+            for stake_units in range(1, min(cap, units - used) + 1):
+                value = dp[index][used] + stake_units * float(ticket["ev"])
+                target = used + stake_units
+                if dp[index + 1][target] is None or value > dp[index + 1][target] + 1e-12:
+                    dp[index + 1][target] = value
+                    take[index + 1][target] = stake_units
+    if dp[count][units] is None:
         return None
     selected = []
     used = units
-    while used > 0:
-        index, stake_units = choice[used]
-        selected.append((tickets[index], stake_units))
-        used -= stake_units
+    for index in range(count, 0, -1):
+        stake_units = take[index][used]
+        if stake_units:
+            selected.append((tickets[index - 1], stake_units))
+            used -= stake_units
     return selected
 
 
