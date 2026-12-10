@@ -773,6 +773,12 @@
       white-space: nowrap;
     }
 
+    .table-legend {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
     .card-prob .model-sub { font-size: 0.68rem; }
 
     @media (max-width: 900px) {
@@ -1018,6 +1024,10 @@
         }
       };
       var INJURY_PENALTY = [0, 0.05, 0.12, 0.20];
+      var MODEL_MAX_EV = 0.30;
+      var MODEL_MAX_EDGE = 0.15;
+      var HIGH_ODDS = 5.0;
+      var HIGH_ODDS_MIN_PROB = 0.30;
       var STORAGE_KEY = "footballskill.signals.v1";
 
       var state = {
@@ -1433,8 +1443,38 @@
         return best;
       }
 
+      function modelGuardReasons(match) {
+        var model = modelProbabilities(match);
+        var market = match.probabilities || {};
+        var odds = match.market_odds || {};
+        var reasons = [];
+        OUTCOME_KEYS.forEach(function (key) {
+          var prob = Number(model[key]);
+          var marketProb = Number(market[key]) || 0;
+          var price = Number(odds[key]);
+          if (!(prob > 0 && price > 1)) return;
+          var ev = prob * price - 1;
+          if (ev > MODEL_MAX_EV) {
+            reasons.push(OUTCOME_LABEL[key] + " EV " + signedPct(ev) + " 超过 30% 上限");
+          }
+          if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) {
+            reasons.push(OUTCOME_LABEL[key] + " 模型比市场高 " +
+              ((prob - marketProb) * 100).toFixed(1) + "pp，超过 15pp");
+          }
+          if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) {
+            reasons.push(OUTCOME_LABEL[key] + " 赔率 " + price.toFixed(2) +
+              "，模型概率 " + pct(prob) + " 未超过 30%");
+          }
+        });
+        return reasons.filter(function (item, index, list) {
+          return list.indexOf(item) === index;
+        });
+      }
+
       function modelEdgeText(match) {
         var best = modelBest(match);
+        var guard = modelGuardReasons(match);
+        if (guard.length) return "异常过滤";
         if (!best || best.edge <= 0.005) return null;
         return OUTCOME_LABEL[best.key] + " +" + (best.edge * 100).toFixed(1) + "%";
       }
@@ -1462,6 +1502,10 @@
             "预测引擎：" + match.model_source + "，最终概率 = 模型 60% + 市场 40%；" +
             "模型与市场偏差 ≥5% 才视为高置信机会"
           );
+        }
+        var guard = modelGuardReasons(match);
+        if (guard.length) {
+          flags.push("数据异常/模型过度自信，已强制过滤：" + guard.join("；"));
         }
         if (sig.homeDetail && sig.homeDetail.count) {
           flags.push("主队自动伤停：" + sig.homeDetail.count + " 人（核心 " +
@@ -1505,6 +1549,10 @@
           // 只有模型与市场相差 >=5pp 才算高置信机会。
           if (match.model_source && marketProb > 0 && Math.abs(prob - marketProb) < 0.05) return;
           var ev = prob * price - 1;
+          // 防爆仓：EV >30%、模型比市场高 >15pp、或高赔率低概率，直接过滤。
+          if (ev > MODEL_MAX_EV) return;
+          if (marketProb > 0 && prob - marketProb > MODEL_MAX_EDGE) return;
+          if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;
           if (ev <= (minEv || 0)) return;
           var kelly = Math.min(0.25, ev / (price - 1));
           if (kelly < 0.02) return;
@@ -2702,7 +2750,7 @@
         var list = state.matches.filter(function (match) {
           if (state.onlyPositive) {
             var model = modelBest(match);
-            if (!model || model.ev <= 0 || !model.significant) return false;
+            if (!model || model.ev <= 0 || !model.significant || modelGuardReasons(match).length) return false;
           }
           if (!query) return true;
           return [match.match_id, match.home_team, match.away_team].some(function (value) {
@@ -2831,7 +2879,7 @@
 
         var positive = matches.filter(function (match) {
           var model = modelBest(match);
-          return model && model.ev > 0 && model.significant;
+          return model && model.ev > 0 && model.significant && modelGuardReasons(match).length === 0;
         }).length;
         kpiPositive.textContent = matches.length ? String(positive) : "–";
       }
@@ -2893,9 +2941,9 @@
         var columns = [
           { key: "match_id", label: "比赛 ID", sortable: true },
           { key: "match", label: "对阵", sortable: false },
-          { key: "home", label: "主胜概率", sortable: true },
+          { key: "home", label: "主胜（市场/模型）", sortable: true },
           { key: "draw", label: "平局（市场/模型）", sortable: true },
-          { key: "away", label: "客胜概率", sortable: true },
+          { key: "away", label: "客胜（市场/模型）", sortable: true },
           { key: "model", label: "模型优势", sortable: false },
           { key: "payout", label: "返还率", sortable: true },
           { key: "action", label: "操作", sortable: false }
@@ -2903,6 +2951,13 @@
 
         var wrap = document.createElement("div");
         wrap.className = "table-wrap";
+
+        var legend = document.createElement("p");
+        legend.className = "table-legend";
+        legend.textContent = "概率列：上行为市场隐含概率，下行为 Dixon-Coles 融合模型概率；两者差距 ≥5pp 才进入高置信筛选。";
+        var tableBlock = document.createElement("div");
+        tableBlock.className = "table-block";
+        tableBlock.appendChild(legend);
 
         var table = document.createElement("table");
         var caption = document.createElement("caption");
@@ -2971,22 +3026,20 @@
 
           var modelForRow = modelProbabilities(match);
           OUTCOME_KEYS.forEach(function (key) {
-            if (key === "draw") {
-              var drawCell = document.createElement("td");
-              var marketDraw = document.createElement("span");
-              marketDraw.textContent = pct(match.probabilities && match.probabilities.draw);
-              var modelDraw = document.createElement("span");
-              modelDraw.className = "model-sub";
-              modelDraw.textContent = "模型 " + pct(modelForRow.draw);
-              drawCell.append(marketDraw, modelDraw);
-              row.appendChild(drawCell);
-            } else {
-              row.appendChild(td(pct(match.probabilities && match.probabilities[key])));
-            }
+            var cell = document.createElement("td");
+            var marketValue = document.createElement("span");
+            marketValue.textContent = pct(match.probabilities && match.probabilities[key]);
+            var modelValue = document.createElement("span");
+            modelValue.className = "model-sub";
+            modelValue.textContent = "模型 " + pct(modelForRow[key]);
+            cell.append(marketValue, modelValue);
+            row.appendChild(cell);
           });
 
           var edgeText = modelEdgeText(match);
           var modelCell = document.createElement("td");
+          var guard = modelGuardReasons(match);
+          if (guard.length) modelCell.title = guard.join("；");
           if (edgeText) {
             var modelPill = document.createElement("span");
             modelPill.className = "pill model-pill";
@@ -3021,7 +3074,8 @@
         });
         table.appendChild(tbody);
         wrap.appendChild(table);
-        return wrap;
+        tableBlock.appendChild(wrap);
+        return tableBlock;
       }
 
       function buildCards(rows) {
@@ -3066,12 +3120,10 @@
             var value = document.createElement("strong");
             value.textContent = pct(match.probabilities && match.probabilities[key]);
             box.append(label, value);
-            if (key === "draw") {
-              var modelValue = document.createElement("span");
-              modelValue.className = "model-sub";
-              modelValue.textContent = "模型 " + pct(modelForCard.draw);
-              box.appendChild(modelValue);
-            }
+            var modelValue = document.createElement("span");
+            modelValue.className = "model-sub";
+            modelValue.textContent = "模型 " + pct(modelForCard[key]);
+            box.appendChild(modelValue);
             probs.appendChild(box);
           });
           card.appendChild(probs);

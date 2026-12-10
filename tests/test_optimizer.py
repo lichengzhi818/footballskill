@@ -185,12 +185,46 @@ def test_risk() -> None:
     check(result["circuit"]["active"] is True, "返回熔断原因")
 
 
+def test_guardrails() -> None:
+    print("[防爆仓] 异常高 EV / 过度偏离市场 / 高赔率低概率")
+    # 模型 38%，市场 18%，赔率 4.70：EV 78.6%，同时偏离 20pp，必须过滤。
+    crazy = [{
+        "match_id": "H", "home_team": "H", "away_team": "A",
+        "probabilities": {"home": 0.18, "draw": 0.30, "away": 0.52},
+        "blended_probabilities": {"home": 0.38, "draw": 0.30, "away": 0.32},
+        "market_odds": {"home": 4.70, "draw": 3.20, "away": 1.75},
+    }]
+    result = generate_portfolio(crazy, 20, "单关", "单关")
+    check(not result["ok"], "模型 38% + 4.70 被强制过滤，不出方案")
+
+    # 高赔率低概率：7.40 赔率，模型只有 25%，即使 EV 很高也过滤。
+    cold = [{
+        "match_id": "C", "home_team": "C", "away_team": "D",
+        "probabilities": {"home": 0.60, "draw": 0.25, "away": 0.15},
+        "blended_probabilities": {"home": 0.55, "draw": 0.20, "away": 0.25},
+        "market_odds": {"home": 1.60, "draw": 3.40, "away": 7.40},
+    }]
+    result = generate_portfolio(cold, 20, "单关", "单关")
+    check(not result["ok"], "7.40 高赔 + 25% 概率被过滤")
+
+    # 正常价值单：模型 52%，市场 50%，赔率 2.10，EV 9.2%，应保留。
+    value = [{
+        "match_id": "V", "home_team": "V", "away_team": "W",
+        "probabilities": {"home": 0.50, "draw": 0.27, "away": 0.23},
+        "blended_probabilities": {"home": 0.52, "draw": 0.27, "away": 0.21},
+        "market_odds": {"home": 2.10, "draw": 3.30, "away": 3.80},
+    }]
+    result = generate_portfolio(value, 20, "单关", "单关")
+    check(result["ok"], "正常价值单保留")
+
+
 def main() -> None:
     test_single()
     test_draw_diversification()
     test_parlay()
     test_mixed()
     test_risk()
+    test_guardrails()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

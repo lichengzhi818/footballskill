@@ -29,6 +29,10 @@ MAX_KELLY = 0.25
 MIN_KELLY = 0.02
 MAX_BETS = 3
 DEFAULT_TOP_N = 5
+MAX_MODEL_EV = 0.30
+MAX_MODEL_EDGE = 0.15
+HIGH_ODDS = 5.0
+HIGH_ODDS_MIN_PROB = 0.30
 
 
 def _number(value: Any) -> float | None:
@@ -51,17 +55,31 @@ def _score(leg: dict) -> float:
 
 def _legs_for_match(match: dict, min_ev: float = 0.0) -> list[dict]:
     """一场比赛里所有 EV 超过档位阈值的可考虑方向。"""
-    probabilities = match.get("probabilities") or {}
+    model_probs = (
+        match.get("blended_probabilities")
+        or match.get("model_probabilities")
+        or match.get("probabilities")
+        or {}
+    )
+    market_probs = match.get("market_probabilities") or match.get("probabilities") or {}
     odds = match.get("market_odds") or {}
     legs = []
     for key in OUTCOME_KEYS:
-        prob = _number(probabilities.get(key))
+        prob = _number(model_probs.get(key))
+        market_prob = _number(market_probs.get(key))
         price = _number(odds.get(key))
         if prob is None or price is None:
             continue
         if not (0 < prob < 1 and price > 1):
             continue
         ev = prob * price - 1
+        # 防爆仓：异常高 EV / 过度偏离市场 / 高赔率低概率，直接过滤。
+        if ev > MAX_MODEL_EV:
+            continue
+        if market_prob is not None and market_prob > 0 and prob - market_prob > MAX_MODEL_EDGE:
+            continue
+        if price > HIGH_ODDS and prob <= HIGH_ODDS_MIN_PROB:
+            continue
         if ev <= min_ev:
             continue
         kelly = min(MAX_KELLY, ev / (price - 1))
