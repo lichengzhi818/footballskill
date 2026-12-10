@@ -19,6 +19,7 @@ ALIASES_JSON = PROJECT_ROOT / "data" / "team_aliases.json"
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
 CN_TZ = timezone(timedelta(hours=8))
+EARLY_CUTOFF = "08:00:00"
 
 # 备用数据源：ESPN 公开 scoreboard，无需 key，海外 GitHub runner 可访问。
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard"
@@ -91,24 +92,55 @@ def _match_num_date(date: str) -> str:
         return value
 
 
-def _parse_sporttery_payload(payload: dict, target: str) -> list[dict]:
-    """把竞彩 calculator JSON 解析成统一下注行。"""
+def _target_calendar_date(date: str) -> str:
+    """把 today / YYYY-MM-DD / YYMMDD 转成 YYYY-MM-DD（北京时间）。"""
+    value = (date or "today").strip().lower()
+    if value == "today":
+        return datetime.now(CN_TZ).date().isoformat()
+    if len(value) == 6 and value.isdigit():
+        return datetime.strptime("20" + value, "%Y%m%d").date().isoformat()
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return datetime.now(CN_TZ).date().isoformat()
+
+
+def _match_in_window(match: dict, target_date: str) -> bool:
+    """竞彩业务日包含次日凌晨：当天全天 + 次日 08:00 前。"""
+    match_date = str(match.get("matchDate") or "").strip()
+    match_time = str(match.get("matchTime") or "00:00:00").strip()
+    if not match_date:
+        return True
+    if match_date == target_date:
+        return True
+    next_date = (datetime.strptime(target_date, "%Y-%m-%d").date() + timedelta(days=1)).isoformat()
+    return match_date == next_date and match_time < EARLY_CUTOFF
+
+
+def _parse_sporttery_payload(payload: dict, target_date: str) -> list[dict]:
+    """把竞彩 calculator JSON 解析成统一下注行。
+
+    不能只按 matchNumDate 过滤：竞彩业务日会把次日凌晨赛事放在同一组里，
+    应优先按每场的 matchDate + matchTime 判断窗口。
+    """
     if not payload.get("success"):
         raise RuntimeError(f"上游返回失败：{payload.get('errorMessage', '未知错误')}")
 
     groups = payload.get("value", {}).get("matchInfoList") or []
     rows = []
+    skipped_no_odds = []
     for group in groups:
-        if str(group.get("matchNumDate", "")) != target:
-            continue
         for match in group.get("subMatchList") or []:
+            if not _match_in_window(match, target_date):
+                continue
             had = match.get("had") or {}
             try:
                 home_win = float(had["h"])
                 draw = float(had["d"])
                 away_win = float(had["a"])
             except (KeyError, TypeError, ValueError):
-                continue  # 未开出胜平负玩法或赔率无效
+                skipped_no_odds.append(str(match.get("matchId") or ""))
+                continue  # 未开售胜平负（例如只有让球/比分）
             rows.append({
                 "match_id": str(match.get("matchId") or match.get("matchNumStr") or ""),
                 "home": match.get("homeTeamAbbName") or match.get("homeTeamAllName") or "",
@@ -118,8 +150,10 @@ def _parse_sporttery_payload(payload: dict, target: str) -> list[dict]:
                 "away_win": away_win,
                 "source": "sporttery",
             })
+    if skipped_no_odds:
+        print(f"未开售胜平负，跳过：{', '.join(skipped_no_odds)}")
     if not rows:
-        raise RuntimeError(f"{target} 没有可用的胜平负赔率")
+        raise RuntimeError(f"{target_date} 没有可用的胜平负赔率")
     return rows
 
 
@@ -291,6 +325,7 @@ def fetch_sporttery_odds(date: str) -> list[dict]:
     import httpx  # 延迟导入：未安装 httpx 时也能走本地 CSV 回退
 
     target = _match_num_date(date)
+    target_date = _target_calendar_date(date)
     errors = []
     for name, url, params in SPORTTERY_ENDPOINTS:
         try:
@@ -303,12 +338,12 @@ def fetch_sporttery_odds(date: str) -> list[dict]:
                 trust_env=TRUST_ENV,
             )
             response.raise_for_status()
-            return _parse_sporttery_payload(response.json(), target)
+            return _parse_sporttery_payload(response.json(), target_date)
         except Exception as exc:
             errors.append(f"{name}: {exc}")
 
     raise RuntimeError(
-        f"{date}({target}) 所有竞彩接口均失败：" + "；".join(errors)
+        f"{date}({target} / {target_date}) 所有竞彩接口均失败：" + "；".join(errors)
     )
 
 

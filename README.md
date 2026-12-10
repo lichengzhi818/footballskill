@@ -13,12 +13,13 @@
 
 ## 数据更新机制
 
-- 页面打开时**优先由浏览器直连竞彩官网实时接口**，拿到当前赔率并即时去水计算
-- 直连失败（网络/地域限制）才回退到仓库里的 `today.json` 静态快照
-- 当天页面每 5 分钟自动重新拉取一次实时赔率
-- GitHub Actions 每 15 分钟也尝试更新静态 JSON，作为历史与兜底数据
-- **GitHub Pages 本身是静态托管**；实时性取决于浏览器到竞彩官网的连通性
-- 上游抓取失败时任务会回退到仓库里的 `data/odds.csv`，页面仍可展示
+- 默认改为**本地电脑抓取**：双击 `run_local.bat`，运行 `engine/pipeline.py` -> `engine/export.py` -> 自动 commit/push
+- 本地脚本使用国内网络直连竞彩，避免 GitHub 海外 runner 被 567 限制
+- 竞彩业务日包含次日凌晨：抓取“今天”时包含当天全天 + 次日 08:00 前的赛事
+- 云端 `daily.yml` 已关闭定时抓取，只保留 `push` 后的 Pages 部署；本地 push 后自动部署
+- 云端 `signals.yml` 也已关闭 schedule，保留手动触发，避免覆盖本地数据
+- 页面打开时仍优先尝试浏览器直连竞彩；失败才回退静态 `today.json`
+- 静态 JSON 现在由本地脚本生成，不再由云端 15 分钟任务覆盖
 
 ## 情报信号与资金规划
 
@@ -89,8 +90,24 @@
 
 ```powershell
 pip install -r requirements.txt
+```
+
+日常更新直接双击 `run_local.bat`，或：
+
+```powershell
+python run_local.py              # 抓取 + 导出 + commit + push
+python run_local.py --no-git     # 只抓取/导出
+python run_local.py --no-push    # 提交但不推送
+```
+
+`run_local.bat` 会自动选择已安装 `httpx` 的 Python，并保留窗口显示错误。
+
+手动调试：
+
+```powershell
 python engine/pipeline.py --date today
 python engine/export.py
+python engine/settlement.py
 python -m http.server 8000 --directory web/public
 # http://127.0.0.1:8000/
 ```
@@ -104,10 +121,11 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ## 测试
 
 ```powershell
+python tests/test_pipeline_date.py
 python tests/test_optimizer.py
 python tests/test_settlement.py
 python tests/test_signals.py
 python tests/test_end_to_end.py
 ```
 
-GitHub Actions 在抓取赔率和部署前会强制执行前三个确定性测试；不再只靠手动测试。
+`test_pipeline_date.py` 覆盖“当天 + 次日 08:00 前”的竞彩业务日窗口；其余测试覆盖资金、结算、伤停角色与端到端。

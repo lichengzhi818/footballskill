@@ -1,10 +1,6 @@
 name: Auto intelligence signals
 
 on:
-  schedule:
-    # 每天北京时间 10:00 和 18:00 各更新一次伤停/近况/新闻
-    - cron: '0 2 * * *'
-    - cron: '0 10 * * *'
   workflow_dispatch:
 
 concurrency:
