@@ -1,4 +1,4 @@
-"""资金量级自适应测试：<=50 小资金集中，>50 风控分散。"""
+"""现金保留模式：按凯利+40%上限分配，不强行花完。"""
 
 from __future__ import annotations
 
@@ -39,13 +39,6 @@ MATCHES = [
     },
 ]
 
-RISKY = {
-    "match_id": "R", "home_team": "异常", "away_team": "客",
-    "blended_probabilities": {"home": 0.50, "draw": 0.25, "away": 0.25},
-    "market_probabilities": {"home": 0.30, "draw": 0.35, "away": 0.35},
-    "market_odds": {"home": 2.50, "draw": 3.10, "away": 3.20},
-}
-
 
 def check(condition: bool, message: str) -> None:
     if not condition:
@@ -57,89 +50,90 @@ def even(value: int) -> bool:
     return value >= 2 and value % 2 == 0
 
 
-def assert_exact(result: dict, budget: int) -> None:
-    check(result["ok"], f"{budget} 元能生成方案")
-    check(result["total_stake"] == budget, "总投入严格等于预算")
-    check(result["remaining"] == 0, "剩余资金为 0")
-    check(result.get("usage_rate") == 1.0, "资金使用率 100%")
+def assert_cash(result: dict, budget: int) -> None:
+    check(result["ok"], f"{budget} 元正常返回，不报错")
+    check(result["total_stake"] <= budget, "总投入不超过预算")
+    check(result["remaining"] == budget - result["total_stake"], "剩余资金等于预算减投入")
+    check(result.get("usage_rate") is not None, "返回资金使用率")
     check(all(even(bet["stake"]) for bet in result["bets"]), "每注是 2 元整数倍")
-    max_stake = budget if budget <= 50 else max(2, (budget * 2 // 5) // 2 * 2)
-    check(all(bet["stake"] <= max_stake for bet in result["bets"]), "单注符合当前模式上限")
+    cap = max(2, (budget * 2 // 5) // 2 * 2)
+    check(all(bet["stake"] <= cap for bet in result["bets"]), f"单注不超过 40%（{cap} 元）")
     expected = sum(bet["stake"] * bet["ev"] for bet in result["bets"])
     check(abs(result["expected_profit"] - expected) < 0.02, "总 EV 等于各注之和")
-    if budget > 50:
-        distinct = {leg["match_id"] for bet in result["bets"] for leg in bet.get("legs", [])}
-        if not distinct:
-            distinct = {bet["match_id"] for bet in result["bets"]}
-        check(len(distinct) >= 3, "风控模式至少分散到 3 场")
 
 
-def test_small_budget() -> None:
-    print("[小资金] 10 元两场 -> 6 + 4")
-    result = generate_portfolio(MATCHES[:2], 10, "2串1", "单关")
-    assert_exact(result, 10)
-    check(result.get("small_mode") is True, "标记小资金模式")
-    check([bet["stake"] for bet in result["bets"]] == [6, 4], "两场按 6 + 4 集中分配")
-    check([bet["match_id"] for bet in result["bets"]] == ["A", "B"], "选 EV 最高的两场")
+def test_single_match() -> None:
+    print("[100 元一场] 买 40，留 60")
+    result = generate_portfolio(MATCHES[:1], 100, "2串1", "单关")
+    assert_cash(result, 100)
+    check(len(result["bets"]) == 1, "只买一场")
+    check(result["bets"][0]["stake"] == 40, "单注 40 元")
+    check(result["remaining"] == 60, "保留 60 元")
+    check("剩余资金" in result["cash_reason"], "返回保留现金原因")
 
-    print("[小资金] 10 元一场 -> 全部 10")
+    print("[10 元一场] 买 4，留 6")
     result = generate_portfolio(MATCHES[:1], 10, "2串1", "单关")
-    assert_exact(result, 10)
-    check(result["bets"][0]["stake"] == 10, "单场直接打满 10 元")
+    assert_cash(result, 10)
+    check(result["bets"][0]["stake"] == 4 and result["remaining"] == 6, "4 + 6")
 
-    print("[小资金] 50 元三场不受 40% 限制")
-    result = generate_portfolio(MATCHES[:3], 50, "2串1", "单关")
-    assert_exact(result, 50)
-    check(max(bet["stake"] for bet in result["bets"]) > 20, "允许超过 40%")
-    check(len(result["bets"]) == 3, "最多集中 3 场")
-
-
-def test_large_budget() -> None:
-    print("[风控模式] 52 / 100 元必须分散到 3 场")
-    for budget in (52, 100):
-        result = generate_portfolio(MATCHES, budget, "2串1", "单关")
-        assert_exact(result, budget)
-        check(result.get("small_mode") is not True, "标记风控模式")
-
-    print("[风控模式] 只有两场好比赛 -> 拒绝")
-    result = generate_portfolio(MATCHES[:2], 52, "2串1", "单关")
-    check(not result["ok"], "不足 3 场时拒绝，避免违反分散约束")
+    print("[1000 元一场] 买 400，留 600")
+    result = generate_portfolio(MATCHES[:1], 1000, "2串1", "单关")
+    assert_cash(result, 1000)
+    check(result["bets"][0]["stake"] == 400 and result["remaining"] == 600, "400 + 600")
 
 
-def test_high_risk_fallback() -> None:
-    print("[风控兜底] 安全票不足时用异常比赛补足 3 场")
-    result = generate_portfolio(MATCHES[:2] + [RISKY], 60, "2串1", "混合")
-    assert_exact(result, 60)
-    check(result["fallback_used"] is True, "标记兜底")
-    check(result["high_risk_stake"] >= 2, "高风险资金大于 0")
+def test_multiple_matches() -> None:
+    print("[100 元两场] 40 + 40，留 20")
+    result = generate_portfolio(MATCHES[:2], 100, "2串1", "单关")
+    assert_cash(result, 100)
+    check([bet["stake"] for bet in result["bets"]] == [40, 40], "两场各 40")
+    check(result["remaining"] == 20, "保留 20")
+
+    print("[100 元五场] 最多分配 3 场，剩余保留")
+    result = generate_portfolio(MATCHES, 100, "2串1", "单关")
+    assert_cash(result, 100)
+    check(len(result["bets"]) == 3, "最多 3 场")
+    check(result["remaining"] >= 0, "剩余可为 0 或正数")
+
+    print("[50 元两场] 20 + 20，留 10")
+    result = generate_portfolio(MATCHES[:2], 50, "2串1", "单关")
+    assert_cash(result, 50)
+    check([bet["stake"] for bet in result["bets"]] == [20, 20], "两场各 20")
+    check(result["remaining"] == 10, "保留 10")
 
 
-def test_negative_candidates() -> None:
-    print("[异常过滤] 低于 40% 的方向不进入小资金")
+def test_no_candidates() -> None:
+    print("[无优质比赛] 不报错，保留全部")
+    result = generate_portfolio([], 100, "2串1", "单关")
+    assert_cash(result, 100)
+    check(result["bets"] == [], "不出注")
+    check(result["remaining"] == 100, "保留 100")
+
+    print("[低于 40%] 不买")
     crazy = [{
         "match_id": "H", "home_team": "H", "away_team": "A",
         "blended_probabilities": {"home": 0.38, "draw": 0.30, "away": 0.32},
         "market_probabilities": {"home": 0.18, "draw": 0.30, "away": 0.52},
         "market_odds": {"home": 4.70, "draw": 3.20, "away": 1.75},
     }]
-    check(not generate_portfolio(crazy, 10, "2串1", "单关")["ok"], "38% 被 40% 门槛拒绝")
+    result = generate_portfolio(crazy, 100, "2串1", "单关")
+    check(result["ok"] and not result["bets"], "38% 被 40% 门槛拒绝，保留现金")
+
+
+def test_invalid_budget() -> None:
+    print("[非法预算] 仍要求 2 元整数倍")
+    check(not generate_portfolio(MATCHES, 11, "2串1", "单关")["ok"], "11 元拒绝")
+    check(not generate_portfolio(MATCHES, 1, "2串1", "单关")["ok"], "低于 2 元拒绝")
 
 
 def test_risk_profile() -> None:
-    print("[风险档位] 大资金单注仍受本金上限约束")
+    print("[风险档位] 本金上限压缩单注，但不再报错")
     result = generate_portfolio(
-        MATCHES, 100, "2串1", "混合", risk="conservative", bankroll=1000
+        MATCHES, 100, "2串1", "单关", risk="conservative", bankroll=100
     )
-    assert_exact(result, 100)
-    check(all(bet["stake"] <= 30 for bet in result["bets"]), "本金 1000 保守档单注 <=30")
-
-    print("[风险档位] 总仓位压缩后仍按输入金额判断模式")
-    result = generate_portfolio(
-        MATCHES, 100, "2串1", "混合", risk="conservative", bankroll=100
-    )
-    assert_exact(result, 14)
-    check(result["budget_capped"] is True, "预算被压缩到 14 元")
-    check(result.get("small_mode") is not True, "仍按输入 100 元走风控模式")
+    assert_cash(result, 14)
+    check(result["budget_capped"] is True, "预算压缩到 14")
+    check(all(bet["stake"] <= 4 for bet in result["bets"]), "单注不超过 14 的 40%")
 
     ledger = {
         "summary": {
@@ -151,15 +145,15 @@ def test_risk_profile() -> None:
     result = generate_portfolio(
         MATCHES, 100, "2串1", "单关", risk="balanced", bankroll=1000, ledger=ledger
     )
-    check(not result["ok"], "熔断时拒绝生成")
+    check(not result["ok"], "熔断时仍拒绝生成")
     check(result["circuit"]["active"] is True, "返回熔断原因")
 
 
 def main() -> None:
-    test_small_budget()
-    test_large_budget()
-    test_high_risk_fallback()
-    test_negative_candidates()
+    test_single_match()
+    test_multiple_matches()
+    test_no_candidates()
+    test_invalid_budget()
     test_risk_profile()
     print("\nALL OPTIMIZER TESTS PASSED")
 

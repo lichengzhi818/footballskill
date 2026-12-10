@@ -622,6 +622,72 @@ def _small_allocation(matches: list[dict], amount: int, cfg: dict) -> dict:
     return result
 
 
+def _cash_allocation(
+    matches: list[dict],
+    amount: int,
+    cfg: dict,
+    bankroll_cap: int | None = None,
+) -> dict:
+    """按凯利相对权重分配，最多 3 场；不强行花完，剩余保留现金。"""
+    candidates = []
+    for match in matches:
+        if not isinstance(match, dict):
+            continue
+        options = [
+            leg for leg in _legs_for_match(match, float(cfg["min_ev"]))
+            if leg["probability"] >= 0.40
+        ]
+        if options:
+            candidates.append(options[0])
+    candidates.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+
+    max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
+    if bankroll_cap is not None:
+        max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
+    chosen = candidates[:3]
+    bets = []
+    if chosen:
+        weights = [max(0.01, float(leg.get("kelly") or 0.0)) for leg in chosen]
+        total_weight = sum(weights)
+        for leg, weight in zip(chosen, weights):
+            target = amount * weight / total_weight
+            stake = min(max_stake, _even_floor(target))
+            if stake < MIN_STAKE:
+                continue
+            bet = dict(leg)
+            bet.update({
+                "type": "单关", "stake": stake, "high_risk": False, "risk_label": "",
+                "label": f"{leg['home_team']} {leg['outcome_label']}",
+            })
+            bets.append(bet)
+
+    total = sum(bet["stake"] for bet in bets)
+    remaining = amount - total
+    if remaining > 0:
+        reason = (
+            "基于当前风控限制（单注≤40%）与可选优质比赛数量，"
+            "剩余资金无法分配。建议留作明日本金。"
+        )
+    else:
+        reason = ""
+    result = _result(
+        "单关",
+        "单关",
+        amount,
+        bets,
+        "资金按凯利相对权重分配；单注≤40%；不强行凑单，剩余保留现金。",
+    )
+    result["small_mode"] = False
+    result["usage_rate"] = round(total / amount, 6) if amount else 0.0
+    result["high_risk_stake"] = 0
+    result["fallback_used"] = False
+    result["cash_reason"] = reason
+    if not bets:
+        result["cash_reason"] = "当前没有胜率≥40%且正 EV 的优质比赛，建议保留全部资金。"
+        result["note"] = "当前没有胜率≥40%且正 EV 的优质比赛；建议保留全部资金。"
+    return result
+
+
 def _hard_allocation(
     matches: list[dict],
     amount: int,
@@ -759,15 +825,14 @@ def generate_portfolio(
     except ValueError as exc:
         return _error(str(exc), normalized_mode, parlay_type, amount)
 
-    result = _hard_allocation(
-        matches, amount, size, normalized_mode, cfg, bankroll_cap,
-        small_mode=requested <= SMALL_BUDGET_LIMIT,
-    )
+    result = _cash_allocation(matches, amount, cfg, bankroll_cap)
     result.update({
         "risk": risk,
         "circuit": circuit,
         "budget_requested": requested,
         "budget_capped": budget_capped,
+        "mode": normalized_mode,
+        "parlay_type": "单关",
     })
     return result
 

@@ -502,6 +502,13 @@
     .budget-mode-hint.is-small { color: var(--good); }
     .budget-mode-hint.is-risk { color: var(--accent); }
 
+    .cash-note {
+      margin: 6px 0 2px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      line-height: 1.6;
+    }
+
     .portfolio-summary {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -2172,6 +2179,44 @@
         return result;
       }
 
+      function cashPortfolioJS(matches, budget, cfg, meta, bankroll) {
+        var candidates = [];
+        matches.forEach(function (match) {
+          var legs = optimizerLegs(match, cfg.minEdge, false).filter(function (leg) {
+            return leg.probability >= 0.40;
+          });
+          if (legs.length) candidates.push(legs[0]);
+        });
+        candidates.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
+        var maxStake = Math.max(2, evenFloor(budget * 0.40));
+        if (bankroll > 0) {
+          maxStake = Math.min(maxStake, Math.max(2, evenFloor(bankroll * cfg.maxSingle)));
+        }
+        var chosen = candidates.slice(0, 3);
+        var weights = chosen.map(function (leg) { return Math.max(0.01, Number(leg.kelly) || 0); });
+        var totalWeight = weights.reduce(function (sum, value) { return sum + value; }, 0);
+        var bets = [];
+        chosen.forEach(function (leg, index) {
+          var target = totalWeight > 0 ? budget * weights[index] / totalWeight : 0;
+          var stake = Math.min(maxStake, evenFloor(target));
+          if (stake < 2) return;
+          bets.push(Object.assign({}, leg, { type: "单关", stake: stake }));
+        });
+        var result = portfolioSummary(bets, budget, "单关", "单关", meta);
+        result.smallMode = false;
+        result.usageRate = budget > 0 ? result.totalStake / budget : 0;
+        result.highRiskStake = 0;
+        result.cashReason = result.remaining > 0
+          ? "基于当前风控限制（单注≤40%）与可选优质比赛数量，剩余资金无法分配。建议留作明日本金。"
+          : "";
+        result.note = "按凯利相对权重分配；单注≤40%；不强行凑单，剩余保留现金。";
+        if (!bets.length) {
+          result.cashReason = "当前没有胜率≥40%且正 EV 的优质比赛，建议保留全部资金。";
+          result.note = "当前没有胜率≥40%且正 EV 的优质比赛；建议保留全部资金。";
+        }
+        return result;
+      }
+
       function generatePortfolioJS(matches, budget, mode, parlayType, options) {
         options = options || {};
         var risk = options.risk || state.risk || "balanced";
@@ -2202,6 +2247,9 @@
         if (circuit.active) {
           return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), meta);
         }
+        meta.budget = budget;
+        return cashPortfolioJS(matches, budget, cfg, meta, bankroll);
+        // 旧凑单路径保留在下方仅作参考，不再执行。
         if (requested <= 50) {
           return smallPortfolioJS(matches, budget, cfg, meta);
         }
@@ -2397,10 +2445,17 @@
           " · 期望收益 " + (result.expectedProfit >= 0 ? "+" : "") + money(result.expectedProfit) +
           " · 潜在回报 " + money(result.potentialReturn) +
           (result.highRiskStake > 0 ? " · 高风险凑单 " + money(result.highRiskStake) : "") +
+          " · 保留资金 " + money(result.remaining) +
           " · 玩法 " + result.parlayType +
           (result.riskLabel ? " · 档位 " + result.riskLabel : "") +
           (result.budgetCapped ? " · 已按档位上限压缩到 " + money(result.budget) : "");
         portfolioResult.appendChild(summary);
+        if (result.cashReason) {
+          var cashNote = document.createElement("div");
+          cashNote.className = "cash-note";
+          cashNote.textContent = result.cashReason;
+          portfolioResult.appendChild(cashNote);
+        }
 
         var cards = document.createElement("div");
         cards.className = "portfolio-cards" + (result.bets.length === 1 ? " is-single" : "");
@@ -3206,8 +3261,8 @@
         var small = !Number.isFinite(value) || value <= 50;
         budgetModeHint.className = "budget-mode-hint " + (small ? "is-small" : "is-risk");
         budgetModeHint.textContent = small
-          ? "🟢 小资金模式：已关闭单注限额，集中资金打精品。"
-          : "🔵 风控模式：单注限额 40%，强制分散投资。";
+          ? "🟢 小资金模式：单注≤40%，按凯利分配，剩余保留现金。"
+          : "🔵 风控模式：单注≤40%，优先分配优质比赛，剩余保留现金。";
       }
 
       function renderGate() {
