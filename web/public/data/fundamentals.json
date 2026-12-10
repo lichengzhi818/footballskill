@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T10:46:03+08:00",
+  "generated_at": "2026-12-10T11:04:29+08:00",
   "source": "espn",
   "season": 2026,
   "matches": {
@@ -127,6 +127,37 @@
       "source": "espn",
       "season": 2026
     },
+    "2043355": {
+      "home": {
+        "team": "SC Freiburg",
+        "matches": 5,
+        "w": 3,
+        "d": 2,
+        "l": 0,
+        "gf": 8.0,
+        "ga": 4.0,
+        "gf_pg": 1.6,
+        "ga_pg": 0.8,
+        "home_gf_pg": 1.6,
+        "home_ga_pg": 1.4
+      },
+      "away": {
+        "team": "Panathinaikos",
+        "matches": 5,
+        "w": 5,
+        "d": 0,
+        "l": 0,
+        "gf": 12.0,
+        "ga": 1.0,
+        "gf_pg": 2.4,
+        "ga_pg": 0.2,
+        "away_gf_pg": 1.6,
+        "away_ga_pg": 0.4
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
     "2043356": {
       "home": {
         "team": "AC Milan",
@@ -215,6 +246,37 @@
         "ga_pg": 1.4,
         "away_gf_pg": 2.0,
         "away_ga_pg": 2.0
+      },
+      "h2h": null,
+      "source": "espn",
+      "season": 2026
+    },
+    "2043361": {
+      "home": {
+        "team": "Sint-Truidense",
+        "matches": 5,
+        "w": 1,
+        "d": 2,
+        "l": 2,
+        "gf": 12.0,
+        "ga": 11.0,
+        "gf_pg": 2.4,
+        "ga_pg": 2.2,
+        "home_gf_pg": 2.4,
+        "home_ga_pg": 1.6
+      },
+      "away": {
+        "team": "Ajax Amsterdam",
+        "matches": 5,
+        "w": 3,
+        "d": 2,
+        "l": 0,
+        "gf": 11.0,
+        "ga": 3.0,
+        "gf_pg": 2.2,
+        "ga_pg": 0.6,
+        "away_gf_pg": 3.0,
+        "away_ga_pg": 1.4
       },
       "h2h": null,
       "source": "espn",
