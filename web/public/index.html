@@ -3228,6 +3228,9 @@
             ["预期进球（主/客）", Number(match.model_meta.lambda_home || 0).toFixed(2) +
               " / " + Number(match.model_meta.lambda_away || 0).toFixed(2)],
             ["Dixon-Coles rho", String(match.model_meta.rho ?? "—")],
+            ["有效样本（衰减后）", String(match.model_meta.effective_matches ?? "—")],
+            ["结构重置", [match.model_meta.home_reset, match.model_meta.away_reset]
+              .filter(Boolean).join(" / ") || "无"],
             ["主队场均进/失", Number(match.model_meta.home_scored || 0).toFixed(2) +
               " / " + Number(match.model_meta.home_conceded || 0).toFixed(2)],
             ["客队场均进/失", Number(match.model_meta.away_scored || 0).toFixed(2) +

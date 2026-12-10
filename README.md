@@ -29,6 +29,23 @@
 - 每场只取模型 EV 最高的一个方向；模拟假设各场独立
 - 信号权重是经验值，尚未用历史数据校准；不构成投注建议
 
+## 时间衰减与事件重置
+
+- 球队近期状态按时间衰减，默认半衰期 90 天：`weight = 0.5 ** (days_ago / 90)`
+- 基本面使用最近 30 场，但近期比赛权重更高，输出 `effective_matches`
+- `data/team_events.csv` 记录结构性变化：`manager_change` / `squad_reset` / `promotion` / `relegation`
+- 换帅或阵容重置后，只使用事件日期之后的比赛，避免旧体系污染
+- H2H 最多最近 5 次，避免多年前交锋误导
+- 回测使用滚动赛前数据，并同时输出最近 90 天验证
+
+事件 CSV 格式：
+
+```text
+date,team,event_type,detail
+2026-06-01,某队,manager_change,新教练
+2026-07-15,某队,key_player_out,核心前锋转会
+```
+
 ## 独立预测引擎
 
 - `engine/predictor.py`：纯函数 Dixon-Coles，基于两队近 5 场进球/失球、主客场拆分和 H2H

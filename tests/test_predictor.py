@@ -11,10 +11,13 @@ sys.path.insert(0, str(ROOT))
 from engine.predictor import (  # noqa: E402
     attach_predictions,
     blend_probabilities,
+    decay_weight,
+    latest_team_reset,
     predict_dixon_coles,
     score_matrix,
     significant_edge,
     value_pick,
+    weighted_stats,
 )
 
 
@@ -68,6 +71,27 @@ def main() -> None:
     enriched = attach_predictions(rows, fundamentals)
     check(enriched[0]["model_source"] == "dixon-coles", "模型字段写入行")
     check(enriched[0]["model_meta"], "保存 lambda/特征元数据")
+
+    print("[时间衰减] 近期比赛权重更高")
+    check(abs(decay_weight(0, 90) - 1.0) < 1e-9, "当天权重 1")
+    check(abs(decay_weight(90, 90) - 0.5) < 1e-9, "半衰期权重 0.5")
+    games = [
+        {"date": "2026-01-01", "venue": "home", "gf": 1, "ga": 0},
+        {"date": "2026-03-25", "venue": "home", "gf": 3, "ga": 0},
+    ]
+    stats = weighted_stats(games, "2026-04-01", half_life_days=90)
+    check(stats["effective_matches"] > 1.0, "有效样本按权重累计")
+    check(stats["gf_pg"] > 2.0, "近期 3 球权重更高")
+
+    print("[事件重置] 换帅后只用新比赛")
+    events = [{
+        "date": "2026-02-01", "team": "A队",
+        "event_type": "manager_change", "detail": "新帅",
+    }]
+    reset = latest_team_reset(events, "A队")
+    check(reset and reset["event_type"] == "manager_change", "识别换帅事件")
+    after = weighted_stats(games, "2026-04-01", reset=reset, half_life_days=90)
+    check(after["matches"] == 1 and abs(after["gf_pg"] - 3.0) < 1e-9, "换帅前比赛被排除")
     print("\nALL PREDICTOR TESTS PASSED")
 
 

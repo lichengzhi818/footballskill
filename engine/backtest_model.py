@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import statistics
+from datetime import date, timedelta
 from pathlib import Path
 
 from predictor import (
@@ -22,39 +23,53 @@ from predictor import (
     blend_probabilities,
     log_loss,
     predict_dixon_coles,
+    weighted_team_features,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLE = ROOT / "data" / "backtest_matches.csv"
+EVENTS = ROOT / "data" / "team_events.csv"
 OUTCOMES = ("home", "draw", "away")
+HALF_LIFE_DAYS = 90.0
 
 
-def team_features(history: list[dict], team: str) -> dict | None:
+def _load_events() -> list[dict]:
+    if not EVENTS.is_file():
+        return []
+    events = []
+    with EVENTS.open("r", encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            if not row.get("date") or str(row["date"]).startswith("#"):
+                continue
+            events.append({
+                "date": row["date"].strip(),
+                "team": (row.get("team") or "").strip(),
+                "event_type": (row.get("event_type") or "").strip().lower(),
+                "detail": (row.get("detail") or "").strip(),
+            })
+    return events
+
+
+def _team_games(history: list[dict], team: str) -> list[dict]:
     games = []
     for row in history:
         if row["home"] == team:
-            games.append({"gf": row["home_goals"], "ga": row["away_goals"], "venue": "home"})
+            games.append({"date": row["date"], "venue": "home",
+                          "gf": row["home_goals"], "ga": row["away_goals"]})
         elif row["away"] == team:
-            games.append({"gf": row["away_goals"], "ga": row["home_goals"], "venue": "away"})
-    if not games:
-        return None
-    last = games[-5:]
-    gf = sum(g["gf"] for g in last) / len(last)
-    ga = sum(g["ga"] for g in last) / len(last)
-    home = [g for g in last if g["venue"] == "home"]
-    away = [g for g in last if g["venue"] == "away"]
-    features = {
-        "matches": len(last),
-        "gf_pg": gf,
-        "ga_pg": ga,
-    }
-    if home:
-        features["home_gf_pg"] = sum(g["gf"] for g in home) / len(home)
-        features["home_ga_pg"] = sum(g["ga"] for g in home) / len(home)
-    if away:
-        features["away_gf_pg"] = sum(g["gf"] for g in away) / len(away)
-        features["away_ga_pg"] = sum(g["ga"] for g in away) / len(away)
-    return features
+            games.append({"date": row["date"], "venue": "away",
+                          "gf": row["away_goals"], "ga": row["home_goals"]})
+    return games
+
+
+def team_features(history: list[dict], team: str, as_of: str, events: list[dict]) -> dict | None:
+    return weighted_team_features(
+        _team_games(history, team),
+        as_of,
+        team=team,
+        events=events,
+        half_life_days=HALF_LIFE_DAYS,
+    )
 
 
 def outcome(row: dict) -> str:
@@ -86,11 +101,12 @@ def read_rows() -> list[dict]:
 
 def main() -> None:
     rows = read_rows()
+    events = _load_events()
     history: list[dict] = []
     records = []
     for row in rows:
-        home_features = team_features(history, row["home"])
-        away_features = team_features(history, row["away"])
+        home_features = team_features(history, row["home"], row["date"], events)
+        away_features = team_features(history, row["away"], row["date"], events)
         if home_features and away_features:
             prediction = predict_dixon_coles(home_features, away_features)
             model = prediction["probabilities"]
@@ -104,6 +120,10 @@ def main() -> None:
                 "blended": blended,
                 "market": row["market"],
                 "lambda": (prediction["lambda_home"], prediction["lambda_away"]),
+                "effective": min(
+                    home_features.get("effective_matches", 0),
+                    away_features.get("effective_matches", 0),
+                ),
             })
         history.append(row)
 
@@ -124,24 +144,38 @@ def main() -> None:
             f"{pick(record['blended']):<8}{pick(record['market']):<8}"
         )
 
-    def metrics(key: str) -> tuple[float, float, float]:
+    def metrics(key: str, subset: list[dict] | None = None) -> tuple[float, float, float]:
+        data = subset if subset is not None else records
         brier = statistics.fmean(
-            brier_score(record[key], record["actual"]) for record in records
+            brier_score(record[key], record["actual"]) for record in data
         )
         loss = statistics.fmean(
-            log_loss(record[key], record["actual"]) for record in records
+            log_loss(record[key], record["actual"]) for record in data
         )
         accuracy = statistics.fmean(
             1.0 if max(OUTCOMES, key=lambda k: record[key][k]) == record["actual"] else 0.0
-            for record in records
+            for record in data
         )
         return brier, loss, accuracy
 
     print("-" * 78)
-    print(f"有效回测场次: {len(records)}")
+    print(f"有效回测场次: {len(records)} · 时间半衰期 {HALF_LIFE_DAYS:.0f} 天 · 事件 {len(events)} 条")
     for label, key in (("Dixon-Coles", "model"), ("60/40 融合", "blended"), ("市场", "market")):
         brier, loss, accuracy = metrics(key)
         print(f"{label:<12} Brier {brier:.4f}   LogLoss {loss:.4f}   Acc {accuracy:.1%}")
+
+    if records:
+        latest = max(date.fromisoformat(record["date"]) for record in records)
+        recent = [
+            record for record in records
+            if date.fromisoformat(record["date"]) >= latest - timedelta(days=90)
+        ]
+        if recent:
+            print("-" * 78)
+            print(f"最近 90 天验证（{len(recent)} 场）")
+            for label, key in (("Dixon-Coles", "model"), ("60/40 融合", "blended"), ("市场", "market")):
+                brier, loss, accuracy = metrics(key, recent)
+                print(f"{label:<12} Brier {brier:.4f}   LogLoss {loss:.4f}   Acc {accuracy:.1%}")
     print("-" * 78)
     print("注：这是小样本示例数据，结论只用于验证管线；真实结论需要完整历史赛季。")
 

@@ -4,27 +4,27 @@
     "home_team": "马赛",
     "away_team": "塞尔塔",
     "probabilities": {
-      "home": 0.454802,
-      "draw": 0.272599,
-      "away": 0.272599
+      "home": 0.461754,
+      "draw": 0.269949,
+      "away": 0.268297
     },
     "market_odds": {
-      "home": 1.93,
-      "draw": 3.22,
-      "away": 3.22
+      "home": 1.9,
+      "draw": 3.25,
+      "away": 3.27
     },
     "ev": {
-      "home": -0.122232,
-      "draw": -0.122232,
-      "away": -0.122232
+      "home": -0.122667,
+      "draw": -0.122667,
+      "away": -0.122667
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139253,
-    "payout_rate": 0.877768,
+    "overround": 0.139818,
+    "payout_rate": 0.877333,
     "market_source": "sporttery",
     "confidence": "高",
     "key_factors": [
@@ -35,28 +35,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.5845995845995846,
-      "draw": 0.22910922910922912,
-      "away": 0.18629118629118632
+      "home": 0.5973245973245973,
+      "draw": 0.22962922962922963,
+      "away": 0.17304617304617306
     },
     "blended_probabilities": {
-      "home": 0.5326805326805327,
-      "draw": 0.2465052465052465,
-      "away": 0.2208142208142208
+      "home": 0.543096,
+      "draw": 0.245757,
+      "away": 0.211147
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.129797,
+    "model_edge": 0.13557,
     "model_pick": "home",
     "model_meta": {
-      "lambda_home": 1.9984,
-      "lambda_away": 1.054,
+      "lambda_home": 1.9748,
+      "lambda_away": 0.979,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 8.68,
       "h2h_matches": 0,
-      "home_scored": 1.6425,
-      "home_conceded": 1.325,
-      "away_scored": 0.875,
-      "away_conceded": 1.6425,
+      "home_scored": 1.7138,
+      "home_conceded": 1.2938,
+      "away_scored": 0.8323,
+      "away_conceded": 1.5556,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -99,28 +100,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.514776,
-      "draw": 0.217317,
-      "away": 0.267907
+      "home": 0.449212,
+      "draw": 0.233124,
+      "away": 0.317664
     },
     "blended_probabilities": {
-      "home": 0.38354038354038356,
-      "draw": 0.21857321857321857,
-      "away": 0.3978863978863979
+      "home": 0.344202,
+      "draw": 0.228058,
+      "away": 0.42774
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.32809,
+    "model_edge": -0.275191,
     "model_pick": "home",
     "model_meta": {
-      "lambda_home": 2.1971,
-      "lambda_away": 1.5666,
+      "lambda_home": 1.9312,
+      "lambda_away": 1.6077,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 3.52,
       "h2h_matches": 0,
-      "home_scored": 1.4175,
-      "home_conceded": 1.505,
-      "away_scored": 1.145,
-      "away_conceded": 2.0925,
+      "home_scored": 1.3993,
+      "home_conceded": 1.5171,
+      "away_scored": 1.1657,
+      "away_conceded": 1.8631,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -163,28 +165,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.62616,
-      "draw": 0.251185,
-      "away": 0.122655
+      "home": 0.624043,
+      "draw": 0.244022,
+      "away": 0.131935
     },
     "blended_probabilities": {
-      "home": 0.517872,
-      "draw": 0.249633,
-      "away": 0.232495
+      "home": 0.5166015166015165,
+      "draw": 0.24533524533524534,
+      "away": 0.23806323806323806
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.274601,
+    "model_edge": 0.268604,
     "model_pick": "home",
     "model_meta": {
-      "lambda_home": 1.6819,
-      "lambda_away": 0.6097,
+      "lambda_home": 1.7603,
+      "lambda_away": 0.6846,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 7.87,
       "h2h_matches": 0,
-      "home_scored": 1.5525,
-      "home_conceded": 0.695,
-      "away_scored": 0.965,
-      "away_conceded": 1.4625,
+      "home_scored": 1.6035,
+      "home_conceded": 0.7504,
+      "away_scored": 1.0036,
+      "away_conceded": 1.482,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -227,28 +230,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.4367834367834368,
-      "draw": 0.2765672765672766,
-      "away": 0.2866492866492866
+      "home": 0.4339134339134339,
+      "draw": 0.2700842700842701,
+      "away": 0.296002296002296
     },
     "blended_probabilities": {
-      "home": 0.542965,
-      "draw": 0.237597,
-      "away": 0.219438
+      "home": 0.541243,
+      "draw": 0.233707,
+      "away": 0.22505
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.265454,
+    "model_edge": -0.268323,
     "model_pick": "away",
     "model_meta": {
-      "lambda_home": 1.4869,
-      "lambda_away": 1.1624,
+      "lambda_home": 1.5365,
+      "lambda_away": 1.2328,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 9.36,
       "h2h_matches": 0,
-      "home_scored": 1.3725,
-      "home_conceded": 1.325,
-      "away_scored": 0.965,
-      "away_conceded": 1.4625,
+      "home_scored": 1.5924,
+      "home_conceded": 1.3425,
+      "away_scored": 1.0101,
+      "away_conceded": 1.3027,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -291,28 +295,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.244156,
-      "draw": 0.280864,
-      "away": 0.47498
+      "home": 0.279754,
+      "draw": 0.276513,
+      "away": 0.443733
     },
     "blended_probabilities": {
-      "home": 0.3702636297363703,
-      "draw": 0.263985736014264,
-      "away": 0.36575063424936577
+      "home": 0.39162260837739155,
+      "draw": 0.26137473862526134,
+      "away": 0.34700265299734695
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.315269,
+    "model_edge": -0.279671,
     "model_pick": "away",
     "model_meta": {
-      "lambda_home": 0.9994,
-      "lambda_away": 1.4876,
+      "lambda_home": 1.1413,
+      "lambda_away": 1.4952,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 8.23,
       "h2h_matches": 0,
-      "home_scored": 1.4625,
-      "home_conceded": 1.235,
-      "away_scored": 1.325,
-      "away_conceded": 0.9225,
+      "home_scored": 1.7115,
+      "home_conceded": 1.1492,
+      "away_scored": 1.4312,
+      "away_conceded": 0.9002,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -346,7 +351,7 @@
     "overround": 0.138569,
     "payout_rate": 0.878296,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -355,28 +360,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.59268,
-      "draw": 0.225487,
-      "away": 0.181833
+      "home": 0.6244256244256244,
+      "draw": 0.21125821125821126,
+      "away": 0.1643161643161643
     },
     "blended_probabilities": {
-      "home": 0.580812,
-      "draw": 0.230243,
-      "away": 0.188945
+      "home": 0.599859,
+      "draw": 0.221706,
+      "away": 0.178435
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.02967,
+    "model_edge": 0.061415,
     "model_pick": null,
     "model_meta": {
-      "lambda_home": 2.0359,
-      "lambda_away": 1.054,
+      "lambda_home": 2.1841,
+      "lambda_away": 1.0496,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 9.4,
       "h2h_matches": 0,
-      "home_scored": 2.0025,
-      "home_conceded": 1.325,
-      "away_scored": 0.875,
-      "away_conceded": 1.3725,
+      "home_scored": 1.9682,
+      "home_conceded": 1.1337,
+      "away_scored": 1.0184,
+      "away_conceded": 1.4981,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -419,28 +425,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.559508,
-      "draw": 0.222644,
-      "away": 0.217848
+      "home": 0.522133,
+      "draw": 0.229967,
+      "away": 0.2479
     },
     "blended_probabilities": {
-      "home": 0.511306,
-      "draw": 0.236881,
-      "away": 0.251813
+      "home": 0.488881,
+      "draw": 0.241275,
+      "away": 0.269844
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.120505,
+    "model_edge": 0.08313,
     "model_pick": "home",
     "model_meta": {
-      "lambda_home": 2.1094,
-      "lambda_away": 1.2688,
+      "lambda_home": 2.0227,
+      "lambda_away": 1.3543,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 6.65,
       "h2h_matches": 0,
-      "home_scored": 2.8125,
-      "home_conceded": 0.875,
-      "away_scored": 1.595,
-      "away_conceded": 1.0125,
+      "home_scored": 2.6996,
+      "home_conceded": 0.8952,
+      "away_scored": 1.6642,
+      "away_conceded": 1.0115,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -483,28 +490,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.541268,
-      "draw": 0.20889,
-      "away": 0.249842
+      "home": 0.582924,
+      "draw": 0.202465,
+      "away": 0.214611
     },
     "blended_probabilities": {
-      "home": 0.592684,
-      "draw": 0.198914,
-      "away": 0.208402
+      "home": 0.617678,
+      "draw": 0.195059,
+      "away": 0.187263
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.128539,
+    "model_edge": -0.086883,
     "model_pick": "away",
     "model_meta": {
-      "lambda_home": 2.3269,
-      "lambda_away": 1.5666,
+      "lambda_home": 2.4013,
+      "lambda_away": 1.4356,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 8.22,
       "h2h_matches": 0,
-      "home_scored": 1.9125,
-      "home_conceded": 1.145,
-      "away_scored": 1.505,
-      "away_conceded": 1.6425,
+      "home_scored": 2.0294,
+      "home_conceded": 1.0897,
+      "away_scored": 1.4491,
+      "away_conceded": 1.5974,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05
@@ -538,7 +546,7 @@
     "overround": 0.139467,
     "payout_rate": 0.877603,
     "market_source": "sporttery",
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -547,28 +555,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.302882,
-      "draw": 0.206572,
-      "away": 0.490546
+      "home": 0.235767,
+      "draw": 0.20288,
+      "away": 0.561353
     },
     "blended_probabilities": {
-      "home": 0.2881052881052881,
-      "draw": 0.22145422145422147,
-      "away": 0.49044049044049043
+      "home": 0.247836,
+      "draw": 0.21924,
+      "away": 0.532924
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.037207,
-    "model_pick": null,
+    "model_edge": 0.071071,
+    "model_pick": "away",
     "model_meta": {
-      "lambda_home": 1.8529,
-      "lambda_away": 2.3549,
+      "lambda_home": 1.5554,
+      "lambda_away": 2.417,
       "rho": -0.08,
       "shrinkage": 0.55,
+      "effective_matches": 7.86,
       "h2h_matches": 0,
-      "home_scored": 1.8225,
-      "home_conceded": 1.325,
-      "away_scored": 1.955,
-      "away_conceded": 1.3725,
+      "home_scored": 1.6745,
+      "home_conceded": 1.4281,
+      "away_scored": 1.8617,
+      "away_conceded": 1.2539,
       "weight_model": 0.6,
       "weight_market": 0.4,
       "edge_threshold": 0.05

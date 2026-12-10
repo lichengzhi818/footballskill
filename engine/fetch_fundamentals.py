@@ -15,12 +15,28 @@ from typing import Any
 
 import httpx
 
+try:
+    from predictor import (
+        DEFAULT_HALF_LIFE_DAYS,
+        latest_team_reset,
+        weighted_stats,
+    )
+except ModuleNotFoundError:  # 从项目根导入时
+    from engine.predictor import (
+        DEFAULT_HALF_LIFE_DAYS,
+        latest_team_reset,
+        weighted_stats,
+    )
+
 ROOT = Path(__file__).resolve().parent.parent
 ALIASES_JSON = ROOT / "data" / "team_aliases.json"
+TEAM_EVENTS_CSV = ROOT / "data" / "team_events.csv"
 OUTPUT_JSON = ROOT / "web" / "public" / "data" / "fundamentals.json"
 CN_TZ = timezone(timedelta(hours=8))
 SEASON = int(os.environ.get("FUNDAMENTALS_SEASON", datetime.now(CN_TZ).year))
-LIMIT = 5
+HALF_LIFE_DAYS = float(os.environ.get("FUNDAMENTALS_HALF_LIFE", DEFAULT_HALF_LIFE_DAYS))
+LIMIT = 30
+H2H_LIMIT = 5
 
 
 def _load(path: Path, default):
@@ -28,6 +44,25 @@ def _load(path: Path, default):
         return default
     with path.open("r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def _load_events(path: Path = TEAM_EVENTS_CSV) -> list[dict]:
+    if not path.is_file():
+        return []
+    import csv
+
+    events = []
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            if not row.get("date") or str(row["date"]).startswith("#"):
+                continue
+            events.append({
+                "date": row["date"].strip(),
+                "team": (row.get("team") or "").strip(),
+                "event_type": (row.get("event_type") or "").strip().lower(),
+                "detail": (row.get("detail") or "").strip(),
+            })
+    return events
 
 
 def _aliases(name: str, aliases: dict) -> list[str]:
@@ -171,7 +206,7 @@ def _h2h(home_games: list[dict], away_team: dict, away_name: str) -> dict | None
         same_name = str(opponent.get("displayName") or "").lower() == str(away_name).lower()
         if same_id or same_name:
             selected.append(game)
-    selected = selected[:LIMIT]
+    selected = selected[:H2H_LIMIT]
     if not selected:
         return None
     home_wins = draws = away_wins = 0
@@ -195,6 +230,8 @@ def _h2h(home_games: list[dict], away_team: dict, away_name: str) -> dict | None
 
 def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
     aliases = _load(ALIASES_JSON, {})
+    events = _load_events()
+    as_of = datetime.now(CN_TZ).date()
     cache: dict = {}
     result: dict[str, Any] = {}
     for row in rows:
@@ -208,10 +245,26 @@ def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
             continue
         home_games = _games(_schedule(home_team, cache), home_team["team_id"])
         away_games = _games(_schedule(away_team, cache), away_team["team_id"])
-        home_all = _stats(home_games)
-        away_all = _stats(away_games)
-        home_split = _stats(home_games, "home")
-        away_split = _stats(away_games, "away")
+        home_reset = (
+            latest_team_reset(events, home_name)
+            or latest_team_reset(events, home_team["name"])
+        )
+        away_reset = (
+            latest_team_reset(events, away_name)
+            or latest_team_reset(events, away_team["name"])
+        )
+        home_all = weighted_stats(
+            home_games, as_of, half_life_days=HALF_LIFE_DAYS, reset=home_reset
+        )
+        away_all = weighted_stats(
+            away_games, as_of, half_life_days=HALF_LIFE_DAYS, reset=away_reset
+        )
+        home_split = weighted_stats(
+            home_games, as_of, "home", half_life_days=HALF_LIFE_DAYS, reset=home_reset
+        )
+        away_split = weighted_stats(
+            away_games, as_of, "away", half_life_days=HALF_LIFE_DAYS, reset=away_reset
+        )
         if not home_all or not away_all:
             print(f"  基本面跳过 {match_id} {home_name} vs {away_name}：比赛样本不足")
             continue
@@ -229,12 +282,15 @@ def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
             "h2h": _h2h(home_games, away_team, away_team["name"]),
             "source": "espn",
             "season": SEASON,
+            "half_life_days": HALF_LIFE_DAYS,
         }
         print(f"  基本面 {match_id}: {home_name} vs {away_name} OK")
     payload = {
         "generated_at": datetime.now(CN_TZ).isoformat(timespec="seconds"),
         "source": "espn",
         "season": SEASON,
+        "half_life_days": HALF_LIFE_DAYS,
+        "events": len(events),
         "matches": result,
     }
     output.parent.mkdir(parents=True, exist_ok=True)

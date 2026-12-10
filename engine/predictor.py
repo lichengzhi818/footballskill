@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 MAX_GOALS = 10
@@ -18,9 +19,12 @@ DEFAULT_LEAGUE_HOME = 1.35
 DEFAULT_LEAGUE_AWAY = 1.10
 DEFAULT_RHO = -0.08
 DEFAULT_SHRINKAGE = 0.55
+DEFAULT_HALF_LIFE_DAYS = 90.0
 MODEL_WEIGHT = 0.60
 MARKET_WEIGHT = 0.40
 EDGE_THRESHOLD = 0.05
+CN_TZ = timezone(timedelta(hours=8))
+RESET_EVENTS = {"manager_change", "squad_reset", "promotion", "relegation"}
 
 
 def _num(value: Any, default: float = 0.0) -> float:
@@ -98,6 +102,130 @@ def _split(features: dict, key: str, fallback: str) -> float:
     return max(0.15, value)
 
 
+def as_date(value: Any) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def decay_weight(days_ago: float, half_life_days: float = DEFAULT_HALF_LIFE_DAYS) -> float:
+    """指数时间衰减：half_life 天后权重减半。"""
+    if half_life_days <= 0:
+        return 1.0
+    return 0.5 ** (max(0.0, days_ago) / half_life_days)
+
+
+def latest_team_reset(events: list[dict], team: str) -> dict | None:
+    """返回球队最近一次结构性变化（换帅/阵容重置/升降级）。"""
+    latest = None
+    team_norm = str(team or "").strip().lower()
+    for event in events or []:
+        if str(event.get("team") or "").strip().lower() != team_norm:
+            continue
+        event_type = str(event.get("event_type") or "").strip().lower()
+        if event_type not in RESET_EVENTS:
+            continue
+        event_date = as_date(event.get("date"))
+        if event_date is None:
+            continue
+        if latest is None or event_date > latest["date"]:
+            latest = {
+                "date": event_date,
+                "event_type": event_type,
+                "detail": event.get("detail") or "",
+            }
+    return latest
+
+
+def weighted_stats(
+    games: list[dict],
+    as_of: str | date | datetime,
+    venue: str | None = None,
+    limit: int = 30,
+    half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
+    reset: dict | None = None,
+) -> dict | None:
+    """按时间衰减计算球队近期攻防，而不是简单平均最近 5 场。"""
+    cutoff = as_date(as_of)
+    reset_date = reset["date"] if reset else None
+    selected = []
+    for game in games or []:
+        game_date = as_date(game.get("date"))
+        if game_date is None or cutoff is None or game_date > cutoff:
+            continue
+        if reset_date is not None and game_date <= reset_date:
+            continue
+        if venue is not None and game.get("venue") != venue:
+            continue
+        selected.append((game_date, game))
+    selected.sort(key=lambda item: item[0], reverse=True)
+    selected = selected[:limit]
+    if not selected:
+        return None
+
+    weighted_gf = weighted_ga = 0.0
+    total_weight = 0.0
+    wins = draws = losses = 0
+    for game_date, game in selected:
+        days_ago = max(0, (cutoff - game_date).days) if cutoff else 0
+        weight = decay_weight(days_ago, half_life_days)
+        weighted_gf += weight * _num(game.get("gf"))
+        weighted_ga += weight * _num(game.get("ga"))
+        total_weight += weight
+        if _num(game.get("gf")) > _num(game.get("ga")):
+            wins += 1
+        elif _num(game.get("gf")) == _num(game.get("ga")):
+            draws += 1
+        else:
+            losses += 1
+    if total_weight <= 0:
+        return None
+    return {
+        "matches": len(selected),
+        "effective_matches": round(total_weight, 2),
+        "w": wins,
+        "d": draws,
+        "l": losses,
+        "gf": round(weighted_gf, 3),
+        "ga": round(weighted_ga, 3),
+        "gf_pg": round(weighted_gf / total_weight, 4),
+        "ga_pg": round(weighted_ga / total_weight, 4),
+        "half_life_days": half_life_days,
+        "reset_date": reset_date.isoformat() if reset_date else None,
+        "reset_type": reset["event_type"] if reset else None,
+    }
+
+
+def weighted_team_features(
+    games: list[dict],
+    as_of: str | date | datetime,
+    team: str | None = None,
+    events: list[dict] | None = None,
+    half_life_days: float = DEFAULT_HALF_LIFE_DAYS,
+) -> dict | None:
+    reset = latest_team_reset(events or [], team or "") if team else None
+    overall = weighted_stats(games, as_of, half_life_days=half_life_days, reset=reset)
+    if not overall:
+        return None
+    home = weighted_stats(games, as_of, "home", half_life_days=half_life_days, reset=reset)
+    away = weighted_stats(games, as_of, "away", half_life_days=half_life_days, reset=reset)
+    if home:
+        overall["home_gf_pg"] = home["gf_pg"]
+        overall["home_ga_pg"] = home["ga_pg"]
+    if away:
+        overall["away_gf_pg"] = away["gf_pg"]
+        overall["away_ga_pg"] = away["ga_pg"]
+    return overall
+
+
 def predict_dixon_coles(
     home: dict,
     away: dict,
@@ -119,6 +247,9 @@ def predict_dixon_coles(
     league_home = max(0.4, _num(league_home, DEFAULT_LEAGUE_HOME))
     league_away = max(0.4, _num(league_away, DEFAULT_LEAGUE_AWAY))
     shrink = max(0.0, min(0.9, _num(shrinkage, DEFAULT_SHRINKAGE)))
+    effective_home = _num(home.get("effective_matches"), _num(home.get("matches"), 0.0))
+    effective_away = _num(away.get("effective_matches"), _num(away.get("matches"), 0.0))
+    effective = min(effective_home, effective_away) if effective_home and effective_away else 0.0
     home_scored = _split(home, "home_gf_pg", "gf_pg")
     home_conceded = _split(home, "home_ga_pg", "ga_pg")
     away_scored = _split(away, "away_gf_pg", "gf_pg")
@@ -157,6 +288,7 @@ def predict_dixon_coles(
         "lambda_away": round(lam_away, 4),
         "rho": rho,
         "shrinkage": shrink,
+        "effective_matches": round(effective, 2),
         "h2h_matches": h2h_matches,
         "home_scored": round(home_scored, 4),
         "home_conceded": round(home_conceded, 4),
@@ -277,11 +409,14 @@ def attach_predictions(
                 "lambda_away": prediction["lambda_away"],
                 "rho": prediction["rho"],
                 "shrinkage": prediction["shrinkage"],
+                "effective_matches": prediction["effective_matches"],
                 "h2h_matches": prediction["h2h_matches"],
                 "home_scored": prediction["home_scored"],
                 "home_conceded": prediction["home_conceded"],
                 "away_scored": prediction["away_scored"],
                 "away_conceded": prediction["away_conceded"],
+                "home_reset": features["home"].get("reset_date"),
+                "away_reset": features["away"].get("reset_date"),
                 "weight_model": weight_model,
                 "weight_market": weight_market,
                 "edge_threshold": threshold,
