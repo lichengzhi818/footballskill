@@ -153,7 +153,8 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
     ):
         base_for_news = blended_probabilities or model_probabilities or probabilities
         news_adjusted = adjust_for_news(
-            base_for_news, news_item["home"], news_item["away"]
+            base_for_news, news_item["home"], news_item["away"],
+            confidence=float(news_item.get("confidence", 1.0)),
         )
 
     return {

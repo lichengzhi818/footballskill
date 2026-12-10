@@ -1343,11 +1343,14 @@
       function signalOf(match) {
         var auto = state.autoSignals[match.match_id] || {};
         var manual = state.signals[match.match_id] || {};
+        var confidence = Number(auto.confidence);
+        if (!Number.isFinite(confidence)) confidence = 1;
         return {
           home: sanitizeTeamSignal(Object.assign({}, auto.home, manual.home)),
           away: sanitizeTeamSignal(Object.assign({}, auto.away, manual.away)),
           homeDetail: (auto.home && auto.home.injury_detail) || null,
           awayDetail: (auto.away && auto.away.injury_detail) || null,
+          confidence: Math.max(0, Math.min(1, confidence)),
           auto: Boolean(auto.home || auto.away),
           manual: Boolean(manual.home || manual.away)
         };
@@ -1404,8 +1407,9 @@
         // 新闻 Agent 已经在 pipeline/export 中调整过时，不再重复叠加自动信号；
         // 人工修改仍允许覆盖。
         var applySignals = !match.news_applied || sig.manual;
-        var dh = applySignals ? teamDelta(sig.home) : 0;
-        var da = applySignals ? teamDelta(sig.away) : 0;
+        var signalScale = sig.manual ? 1 : sig.confidence;
+        var dh = applySignals ? teamDelta(sig.home) * signalScale : 0;
+        var da = applySignals ? teamDelta(sig.away) * signalScale : 0;
 
         // 平局校正：双方同时被降权时，去掉“共同变弱”的对称分量，
         // 避免平局 logit 不动、主客 logit 同时下降导致平局概率被动抬高。

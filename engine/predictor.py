@@ -301,6 +301,7 @@ def adjust_for_news(
     probabilities: dict,
     home: dict,
     away: dict,
+    confidence: float = 1.0,
 ) -> dict[str, float]:
     """按网页约定权重调整 AI 情报后的概率。
 
@@ -323,6 +324,9 @@ def adjust_for_news(
         )
 
     dh, da = delta(home), delta(away)
+    scale = max(0.0, min(1.0, _num(confidence, 1.0)))
+    dh *= scale
+    da *= scale
     if dh < 0 and da < 0:
         common = (dh + da) / 2
         dh -= common

@@ -42,6 +42,12 @@ def main() -> None:
     check(abs(sum(adjusted.values()) - 1) < 1e-9, "调整后概率和为 1")
     check(adjusted["home"] > 0.50, "主队利好时主胜概率上升")
     check(adjusted["away"] < 0.23, "客队利空时客胜概率下降")
+    low_confidence = adjust_for_news(
+        {"home": 0.50, "draw": 0.27, "away": 0.23},
+        parsed["home"], parsed["away"], confidence=0.2,
+    )
+    check(abs(low_confidence["home"] - 0.50) < abs(adjusted["home"] - 0.50),
+          "低置信度新闻调整幅度更小")
 
     class FakeResponse:
         def raise_for_status(self):
@@ -52,7 +58,7 @@ def main() -> None:
 
     with patch.object(news_agent, "DEEPSEEK_KEY", "test-key"), \
             patch.object(news_agent, "_post_json", return_value=FakeResponse()):
-        result = news_agent.call_deepseek("马赛", "塞尔塔", [{"title": "test"}])
+        result = news_agent.call_deepseek("马赛", "塞尔塔", [{"title": "test"}], [])
     check(result and result.get("source") == "deepseek", "DeepSeek 调用链路（mock）返回 JSON")
 
     row = {

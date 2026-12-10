@@ -71,7 +71,7 @@ def _get(url: str, params: dict | None = None, timeout: float = 30.0) -> httpx.R
 
 
 def _search_google_news(team_name: str) -> list[dict]:
-    query = f'"{team_name}" (injury OR injured OR suspension OR form OR news) when:{SEARCH_DAYS}d'
+    query = f'{team_name} injury OR suspension OR "team news" OR preview when:{SEARCH_DAYS}d'
     url = (
         "https://news.google.com/rss/search?q=" + quote(query)
         + "&hl=en-US&gl=US&ceid=US:en"
@@ -155,14 +155,27 @@ def _search_espn(team_name: str) -> list[dict]:
         return []
 
 
+def _relevant(article: dict, names: list[str]) -> bool:
+    text = (str(article.get("title") or "") + " " + str(article.get("summary") or "")).lower()
+    if not text.strip():
+        return False
+    for name in names:
+        for token in re.findall(r"[a-z0-9]{4,}", name.lower()):
+            if token in text:
+                return True
+        for char in name:
+            if "\u4e00" <= char <= "\u9fff" and char in text:
+                return True
+    return False
+
+
 def search_team(team_cn: str, aliases: dict) -> list[dict]:
     names = _aliases(team_cn, aliases)
     articles = []
     for name in names[:2]:
         articles.extend(_search_google_news(name))
-        for suffix in ("伤停", "近期状态", "战意"):
-            query = f"{name} {suffix}"
-            articles.extend(_search_duckduckgo(query))
+        for suffix in ("injury", "team news", "preview"):
+            articles.extend(_search_duckduckgo(f"{name} {suffix}"))
             time.sleep(0.3)
     if not articles:
         for name in names[:2]:
@@ -173,6 +186,8 @@ def search_team(team_cn: str, aliases: dict) -> list[dict]:
         key = (article.get("title") or "")[:80]
         if not key or key in seen:
             continue
+        if not _relevant(article, names):
+            continue
         seen.add(key)
         output.append(article)
         if len(output) >= MAX_RESULTS:
@@ -180,20 +195,27 @@ def search_team(team_cn: str, aliases: dict) -> list[dict]:
     return output
 
 
-def _prompt(home: str, away: str, articles: list[dict]) -> str:
-    news = "\n".join(
-        f"- [{item.get('date', '')}] {item.get('title', '')}：{item.get('summary', '')}"
-        for item in articles
-    ) or "（没有搜到明确新闻，请保守判断）"
+def _prompt(home: str, away: str, home_articles: list[dict], away_articles: list[dict]) -> str:
+    def block(name: str, articles: list[dict]) -> str:
+        if not articles:
+            return f"{name}：没有找到相关新闻。"
+        return name + "：\n" + "\n".join(
+            f"- [{item.get('date', '')}] {item.get('title', '')}：{item.get('summary', '')}"
+            for item in articles
+        )
+
     return (
-        "你是足球赛前情报分析员。只根据下面最近新闻，评估主队和客队。"
+        "你是足球赛前情报分析员。只根据下面最近 3 天新闻，分别评估主队和客队。"
         "严格输出 JSON，不要 markdown，不要解释。格式：\n"
         '{"home":{"injury_impact":"none|minor|core|multiple",'
         '"form_trend":"up|stable|down","motivation":"high|medium|low",'
         '"news_sentiment":"positive|neutral|negative"},'
         '"away":{...},"confidence":0.0}'
-        f"\n比赛：{home} vs {away}\n新闻：\n{news}\n"
-        "没有证据时填 none/stable/medium/neutral，confidence 填 0~1。"
+        f"\n比赛：{home} vs {away}\n\n{block('主队 ' + home, home_articles)}\n\n"
+        f"{block('客队 ' + away, away_articles)}\n"
+        "规则：没有证据时填 none/stable/medium/neutral；不要根据球队名气猜测。"
+        "confidence 含义：0=没有相关新闻；0.2-0.4=只有泛泛新闻；"
+        "0.5-0.7=有可信预览/近况；0.8-1=有明确伤停/首发/官方消息。"
     )
 
 
@@ -248,10 +270,15 @@ def _post_json(url: str, payload: dict, headers: dict, timeout: float = 60.0) ->
         return httpx.post(url, json=payload, headers=headers, timeout=timeout, proxy=NEWS_PROXY)
 
 
-def call_deepseek(home: str, away: str, articles: list[dict]) -> dict | None:
+def call_deepseek(
+    home: str,
+    away: str,
+    home_articles: list[dict],
+    away_articles: list[dict],
+) -> dict | None:
     if not DEEPSEEK_KEY:
         return None
-    prompt = _prompt(home, away, articles)
+    prompt = _prompt(home, away, home_articles, away_articles)
     for attempt in range(2):
         try:
             response = _post_json(
@@ -329,11 +356,14 @@ def generate_for_match(row: dict, aliases: dict, dry_run: bool = False) -> dict 
     match_id = str(row.get("match_id") or "")
     home = str(row.get("home") or row.get("home_team") or "")
     away = str(row.get("away") or row.get("away_team") or "")
-    articles = search_team(home, aliases) + search_team(away, aliases)
-    print(f"[{match_id}] {home} vs {away}：新闻 {len(articles)} 条")
-    for article in articles[:3]:
+    articles_home = search_team(home, aliases)
+    articles_away = search_team(away, aliases)
+    print(f"[{match_id}] {home} vs {away}：主队新闻 {len(articles_home)} 条，客队新闻 {len(articles_away)} 条")
+    for article in (articles_home + articles_away)[:4]:
         print(f"  - {article.get('title', '')[:90]}")
-    result = call_deepseek(home, away, articles) or heuristic(home, away, articles)
+    result = call_deepseek(home, away, articles_home, articles_away)
+    if not result:
+        result = heuristic(home, away, articles_home + articles_away)
     if not DEEPSEEK_KEY:
         print("  DEEPSEEK_API_KEY 未设置：本次为 heuristic，不覆盖旧伤停")
     if dry_run:
