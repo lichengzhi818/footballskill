@@ -509,6 +509,27 @@
       line-height: 1.6;
     }
 
+    .portfolio-scheme-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin: 2px 0 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .portfolio-scheme-head strong { color: var(--text); font-size: 0.95rem; }
+
+    .risk-warning {
+      margin: 0 0 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      color: var(--red);
+      background: rgba(248, 81, 73, 0.06);
+      font-size: 0.76rem;
+    }
+
     .portfolio-summary {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -521,6 +542,46 @@
     }
 
     .portfolio-summary strong { color: var(--text); }
+
+    .portfolio-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 10px;
+      max-width: 980px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .portfolio-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+    }
+
+    .portfolio-tab strong { color: var(--text); font-size: 0.86rem; }
+    .portfolio-tab span { font-size: 0.72rem; }
+    .portfolio-tab.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .portfolio-tab.is-high { border-color: var(--red-border); }
+    .portfolio-tab.is-high strong { color: var(--red); }
+    .portfolio-tab.is-high.is-active { border-color: var(--red); background: rgba(248, 81, 73, 0.08); }
+
+    @media (max-width: 700px) {
+      .portfolio-tabs { grid-template-columns: 1fr; }
+    }
 
     .portfolio-cards {
       display: grid;
@@ -924,6 +985,7 @@
       </div>
     </main>
 
+    <div class="portfolio-tabs" id="portfolioTabs" hidden></div>
     <section class="portfolio-result" id="portfolioResult" aria-live="polite"></section>
 
     <section class="planner" id="planner" aria-labelledby="plannerTitle">
@@ -1034,6 +1096,7 @@
       var portfolioMode = document.getElementById("portfolioMode");
       var portfolioGenerate = document.getElementById("portfolioGenerate");
       var portfolioResult = document.getElementById("portfolioResult");
+      var portfolioTabs = document.getElementById("portfolioTabs");
       var gateBanner = document.getElementById("gateBanner");
       var budgetModeHint = document.getElementById("budgetModeHint");
       var signalOverlay = document.getElementById("signalOverlay");
@@ -1090,6 +1153,8 @@
         audit: null,
         auditSummary: null,
         gate: null,
+        portfolios: null,
+        activePortfolio: "conservative",
         plan: null,
         portfolio: null,
         portfolioDate: "",
@@ -2179,6 +2244,220 @@
         return result;
       }
 
+      function allocateCashCandidatesJS(candidates, budget, cfg, bankroll, maxBets) {
+        var maxStake = Math.max(2, evenFloor(budget * 0.40));
+        if (bankroll > 0) {
+          maxStake = Math.min(maxStake, Math.max(2, evenFloor(bankroll * cfg.maxSingle)));
+        }
+        var chosen = candidates.slice(0, maxBets || 3);
+        var weights = chosen.map(function (leg) { return Math.max(0.01, Number(leg.kelly) || 0); });
+        var totalWeight = weights.reduce(function (sum, value) { return sum + value; }, 0);
+        var bets = [];
+        chosen.forEach(function (leg, index) {
+          var target = totalWeight > 0 ? budget * weights[index] / totalWeight : 0;
+          var stake = Math.min(maxStake, evenFloor(target));
+          if (stake < 2) return;
+          bets.push(Object.assign({}, leg, { type: "单关", stake: stake }));
+        });
+        return { bets: bets, remaining: budget - bets.reduce(function (s, b) { return s + b.stake; }, 0) };
+      }
+
+      function schemeResultJS(key, name, level, budget, bets, note, cashReason) {
+        var result = portfolioSummary(bets, budget, "单关", "单关", {});
+        result.key = key;
+        result.name = name;
+        result.level = level;
+        result.usageRate = budget > 0 ? result.totalStake / budget : 0;
+        result.cashReason = result.remaining > 0 ? cashReason : "";
+        result.highRiskStake = bets.filter(function (bet) { return bet.high_risk; })
+          .reduce(function (sum, bet) { return sum + bet.stake; }, 0);
+        result.note = note;
+        if (!bets.length) result.cashReason = "当前没有符合该策略的优质比赛，建议保留全部资金。";
+        return result;
+      }
+
+      function balancedSchemeJS(matches, budget, cfg, bankroll, meta) {
+        var safe = [];
+        matches.forEach(function (match) {
+          var legs = optimizerLegs(match, cfg.minEdge, false).filter(function (leg) {
+            return leg.probability >= 0.40;
+          });
+          if (legs.length) safe.push(legs[0]);
+        });
+        safe.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
+        var tickets = safe.map(function (leg) { return makeTicket("单关", [leg], false); });
+        if (safe.length >= 2) {
+          combineItems(safe, 2).forEach(function (group) {
+            var ticket = makeTicket("2串1", group, false);
+            if (ticket.ev > 0) tickets.push(ticket);
+          });
+        }
+        tickets.sort(function (a, b) { return b.ev - a.ev; });
+        tickets = tickets.slice(0, 80);
+        var maxStake = Math.max(2, evenFloor(budget * 0.40));
+        if (bankroll > 0) {
+          maxStake = Math.min(maxStake, Math.max(2, evenFloor(bankroll * cfg.maxSingle)));
+        }
+        tickets.forEach(function (ticket) { ticket.maxUnits = Math.max(1, Math.floor(maxStake / 2)); });
+        var units = Math.floor(budget / 2);
+        var selected = solveUpToJS(tickets, units, safe.length > 0);
+        var bets = selected.map(function (item) {
+          return Object.assign({}, item.ticket, {
+            stake: item.units * 2,
+            high_risk: Boolean(item.ticket.high_risk),
+            risk_label: item.ticket.high_risk ? "高风险" : ""
+          });
+        });
+        bets.sort(function (a, b) { return (b.stake - a.stake) || (b.ev - a.ev); });
+        return schemeResultJS(
+          "balanced", "⚖️ 均衡型", "medium", budget, bets,
+          "均衡型：胜率≥40%；单关保底 + 2串1；单注≤40%；不强行花完。",
+          "基于单注≤40%与可选比赛数量，剩余资金保留。"
+        );
+      }
+
+      function solveUpToJS(tickets, units, requireSingle) {
+        if (units <= 0 || !tickets.length) return [];
+        var count = tickets.length;
+        var dp = [];
+        var take = [];
+        var prevFlag = [];
+        for (var x = 0; x <= count; x++) {
+          dp.push([new Array(units + 1).fill(null), new Array(units + 1).fill(null)]);
+          take.push([new Array(units + 1).fill(0), new Array(units + 1).fill(0)]);
+          prevFlag.push([new Array(units + 1).fill(0), new Array(units + 1).fill(0)]);
+        }
+        dp[0][0][0] = 0;
+        tickets.forEach(function (ticket, index) {
+          var cap = Math.max(1, ticket.maxUnits || 1);
+          var isSingle = ticket.type === "单关" ? 1 : 0;
+          for (var used = 0; used <= units; used++) {
+            for (var flag = 0; flag <= 1; flag++) {
+              var value = dp[index][flag][used];
+              if (value === null || value === undefined) continue;
+              if (dp[index + 1][flag][used] === null ||
+                  value > dp[index + 1][flag][used] + 1e-12) {
+                dp[index + 1][flag][used] = value;
+                take[index + 1][flag][used] = 0;
+              }
+              for (var stake = 1; stake <= Math.min(cap, units - used); stake++) {
+                var target = used + stake;
+                var newFlag = flag | isSingle;
+                var candidate = value + stake * ticket.ev;
+                if (dp[index + 1][newFlag][target] === null ||
+                    candidate > dp[index + 1][newFlag][target] + 1e-12) {
+                  dp[index + 1][newFlag][target] = candidate;
+                  take[index + 1][newFlag][target] = stake;
+                  prevFlag[index + 1][newFlag][target] = flag;
+                }
+              }
+            }
+          }
+        });
+        var bestUsed = -1;
+        var bestFlag = 0;
+        var bestValue = null;
+        for (var used = 0; used <= units; used++) {
+          var flags = requireSingle ? [1] : [0, 1];
+          flags.forEach(function (flag) {
+            var value = dp[count][flag][used];
+            if (value === null || value === undefined) return;
+            if (bestValue === null || value > bestValue + 1e-12) {
+              bestValue = value;
+              bestUsed = used;
+              bestFlag = flag;
+            }
+          });
+        }
+        if (bestUsed < 0) return [];
+        var selected = [];
+        var used = bestUsed;
+        var flag = bestFlag;
+        for (var index = count; index > 0; index--) {
+          var stake = take[index][flag][used];
+          if (stake) {
+            selected.push({ ticket: tickets[index - 1], units: stake });
+            var oldUsed = used;
+            used -= stake;
+            flag = prevFlag[index][flag][oldUsed];
+          }
+        }
+        return selected;
+      }
+
+      function generatePortfoliosJS(matches, budget, options) {
+        options = options || {};
+        var risk = options.risk || state.risk || "balanced";
+        var cfg = RISK_PROFILES[risk] || RISK_PROFILES.balanced;
+        var bankroll = Number(options.bankroll || state.bankroll || 0);
+        var ledger = options.ledger || state.ledger || null;
+        budget = Math.floor(Number(budget));
+        if (!Number.isFinite(budget) || budget < 2) {
+          return portfolioError("投资金额至少 2 元", { risk: risk });
+        }
+        if (budget % 2 !== 0) {
+          return portfolioError("投资金额必须是 2 元的整数倍", { risk: risk });
+        }
+        var requested = budget;
+        var budgetCapped = false;
+        if (bankroll > 0) {
+          var riskCap = evenFloor(bankroll * cfg.maxTotal);
+          if (riskCap >= 2 && budget > riskCap) {
+            budget = riskCap;
+            budgetCapped = true;
+          }
+        }
+        var circuit = circuitStatus(cfg, bankroll, ledger);
+        if (circuit.active) {
+          return portfolioError("风险熔断已触发：" + circuit.reasons.join("；"), { circuit: circuit });
+        }
+        var meta = { risk: risk, riskLabel: cfg.label, bankroll: bankroll,
+          budgetRequested: requested, budgetCapped: budgetCapped, circuit: circuit };
+
+        var stableCandidates = [];
+        var aggressiveCandidates = [];
+        matches.forEach(function (match) {
+          var safe = optimizerLegs(match, cfg.minEdge, false).filter(function (leg) {
+            return leg.probability >= 0.50;
+          });
+          if (safe.length) stableCandidates.push(safe[0]);
+          var all = optimizerLegs(match, 0, true).filter(function (leg) {
+            return leg.probability >= 0.35;
+          });
+          if (all.length) aggressiveCandidates.push(all[0]);
+        });
+        stableCandidates.sort(function (a, b) { return (b.score - a.score) || (b.ev - a.ev); });
+        aggressiveCandidates.sort(function (a, b) {
+          return (Number(b.high_risk) - Number(a.high_risk)) ||
+            (b.score - a.score) || (b.ev - a.ev);
+        });
+
+        var stable = allocateCashCandidatesJS(stableCandidates, budget, cfg, bankroll, 3);
+        var aggressive = allocateCashCandidatesJS(aggressiveCandidates, budget, cfg, bankroll, 3);
+        var stableResult = schemeResultJS(
+          "conservative", "🛡️ 稳健型", "low", budget, stable.bets,
+          "稳健型：仅胜率≥50%、无异常；单注≤40%；不足则保留现金。",
+          "优质比赛不足，保留资金。"
+        );
+        var aggressiveResult = schemeResultJS(
+          "aggressive", "🎲 激进型", "high", budget, aggressive.bets,
+          "激进型：允许异常过滤/高赔率方向，风险更高；单注≤40%。",
+          "高风险机会不足，保留资金。"
+        );
+        var balanced = balancedSchemeJS(matches, budget, cfg, bankroll, meta);
+        return {
+          ok: true,
+          budget: budget,
+          budgetRequested: requested,
+          budgetCapped: budgetCapped,
+          risk: risk,
+          riskLabel: cfg.label,
+          bankroll: bankroll,
+          circuit: circuit,
+          portfolios: [stableResult, balanced, aggressiveResult]
+        };
+      }
+
       function cashPortfolioJS(matches, budget, cfg, meta, bankroll) {
         var candidates = [];
         matches.forEach(function (match) {
@@ -2338,6 +2617,43 @@
 
       function clearPortfolio() {
         if (portfolioResult) portfolioResult.textContent = "";
+        if (portfolioTabs) {
+          portfolioTabs.hidden = true;
+          portfolioTabs.textContent = "";
+        }
+        state.portfolios = null;
+      }
+
+      function renderPortfolioTabs(portfolios) {
+        if (!portfolioTabs) return;
+        portfolioTabs.textContent = "";
+        if (!portfolios || !portfolios.length) {
+          portfolioTabs.hidden = true;
+          return;
+        }
+        portfolioTabs.hidden = false;
+        portfolios.forEach(function (portfolio) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "portfolio-tab" +
+            (portfolio.key === state.activePortfolio ? " is-active" : "") +
+            (portfolio.level === "high" ? " is-high" : "");
+          var name = document.createElement("strong");
+          name.textContent = portfolio.name;
+          var ev = document.createElement("span");
+          var roi = portfolio.budget > 0 ? portfolio.expectedProfit / portfolio.budget : 0;
+          ev.textContent = "综合 EV " + signedPct(roi) + " · 保留 " + money(portfolio.remaining);
+          button.append(name, ev);
+          button.addEventListener("click", function () {
+            state.activePortfolio = portfolio.key;
+            state.portfolio = portfolio;
+            renderPortfolioTabs(portfolios);
+            renderPortfolio(portfolio);
+            state.plan = plannerFromPortfolio(portfolio);
+            renderPlanner();
+          });
+          portfolioTabs.appendChild(button);
+        });
       }
 
       function currentPortfolioMode() {
@@ -2386,26 +2702,41 @@
           return empty;
         }
 
-        var selected = currentPortfolioMode();
-        var result = generatePortfolioJS(
+        var selectedMode = currentPortfolioMode();
+        var aggregate = generatePortfoliosJS(
           state.matches,
           budget,
-          selected.mode,
-          selected.parlayType,
           { risk: state.risk, bankroll: state.bankroll, ledger: state.ledger }
         );
-        state.portfolio = result;
-        state.portfolioDate = state.date;
-        if (observation && result.ok) {
-          result.observation = true;
-          result.note = "观察模式模拟凑单，不执行实盘。" + (result.note || "");
+        if (!aggregate.ok) {
+          clearPortfolio();
+          state.portfolio = aggregate;
+          state.plan = null;
+          renderPortfolio(aggregate);
+          renderPlanner();
+          return aggregate;
         }
-        state.plan = plannerFromPortfolio(result);
-        state.savedPortfolio = { budget: budget, mode: selected.value };
-        renderPortfolio(result);
+        state.portfolios = aggregate.portfolios;
+        var keys = aggregate.portfolios.map(function (item) { return item.key; });
+        if (keys.indexOf(state.activePortfolio) === -1) state.activePortfolio = keys[0];
+        aggregate.portfolios.forEach(function (item) {
+          if (observation) {
+            item.observation = true;
+            item.note = "观察模式模拟方案，不执行实盘。" + (item.note || "");
+          }
+        });
+        var selected = aggregate.portfolios.filter(function (item) {
+          return item.key === state.activePortfolio;
+        })[0] || aggregate.portfolios[0];
+        state.portfolio = selected;
+        state.portfolioDate = state.date;
+        state.plan = plannerFromPortfolio(selected);
+        state.savedPortfolio = { budget: budget, mode: selectedMode.value };
+        renderPortfolioTabs(aggregate.portfolios);
+        renderPortfolio(selected);
         renderPlanner();
         if (save !== false) savePrefs();
-        return result;
+        return aggregate;
       }
 
       function restoreSavedPortfolio() {
@@ -2434,6 +2765,24 @@
           error.textContent = (result && result.error) || "无法生成方案";
           portfolioResult.appendChild(error);
           return;
+        }
+
+        if (result.name) {
+          var schemeHead = document.createElement("div");
+          schemeHead.className = "portfolio-scheme-head";
+          var schemeName = document.createElement("strong");
+          schemeName.textContent = result.name;
+          var schemeEv = document.createElement("span");
+          var schemeRoi = result.budget > 0 ? result.expectedProfit / result.budget : 0;
+          schemeEv.textContent = "综合 EV " + signedPct(schemeRoi);
+          schemeHead.append(schemeName, schemeEv);
+          portfolioResult.appendChild(schemeHead);
+          if (result.level === "high") {
+            var warning = document.createElement("div");
+            warning.className = "risk-warning";
+            warning.textContent = "高风险方案：可能包含异常过滤、高赔率或高风险凑单，请谨慎对待。";
+            portfolioResult.appendChild(warning);
+          }
         }
 
         var summary = document.createElement("div");

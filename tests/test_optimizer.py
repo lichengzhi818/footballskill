@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine.optimizer import generate_portfolio  # noqa: E402
+from engine.optimizer import generate_portfolio, generate_portfolios  # noqa: E402
 
 
 MATCHES = [
@@ -38,6 +38,13 @@ MATCHES = [
         "market_odds": {"home": 2.40, "draw": 3.10, "away": 2.80},
     },
 ]
+
+RISKY = {
+    "match_id": "R", "home_team": "异常", "away_team": "客",
+    "blended_probabilities": {"home": 0.50, "draw": 0.25, "away": 0.25},
+    "market_probabilities": {"home": 0.30, "draw": 0.35, "away": 0.35},
+    "market_odds": {"home": 2.50, "draw": 3.10, "away": 3.20},
+}
 
 
 def check(condition: bool, message: str) -> None:
@@ -149,12 +156,37 @@ def test_risk_profile() -> None:
     check(result["circuit"]["active"] is True, "返回熔断原因")
 
 
+def test_three_schemes() -> None:
+    print("[多方案] 同时输出稳健/均衡/激进")
+    result = generate_portfolios(MATCHES, 100)
+    check(result["ok"], "组合接口返回 ok")
+    check(len(result["portfolios"]) == 3, "输出 3 个方案")
+    names = [item["name"] for item in result["portfolios"]]
+    check("🛡️ 稳健型" in names and "⚖️ 均衡型" in names and "🎲 激进型" in names,
+          "三个策略名称正确")
+    for item in result["portfolios"]:
+        check(item["total_stake"] <= 100, f"{item['name']} 不超预算")
+        check(item["remaining"] >= 0, f"{item['name']} 剩余不为负")
+
+    one = generate_portfolios(MATCHES[:1], 100)
+    stable = one["portfolios"][0]
+    check(stable["total_stake"] == 40 and stable["remaining"] == 60, "稳健型单场 40 + 60")
+
+    balanced = generate_portfolios(MATCHES, 10)["portfolios"][1]
+    types = {bet["type"] for bet in balanced["bets"]}
+    check("单关" in types and "2串1" in types, "均衡型同时包含单关和 2串1")
+
+    aggressive = generate_portfolios(MATCHES[:2] + [RISKY], 60)["portfolios"][2]
+    check(aggressive["high_risk_stake"] > 0, "激进型包含高风险资金")
+
+
 def main() -> None:
     test_single_match()
     test_multiple_matches()
     test_no_candidates()
     test_invalid_budget()
     test_risk_profile()
+    test_three_schemes()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

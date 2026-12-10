@@ -688,6 +688,245 @@ def _cash_allocation(
     return result
 
 
+def _cash_from_candidates(
+    candidates: list[dict],
+    amount: int,
+    cfg: dict,
+    bankroll_cap: int | None = None,
+    max_bets: int = 3,
+) -> tuple[list[dict], int]:
+    max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
+    if bankroll_cap is not None:
+        max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
+    chosen = candidates[:max_bets]
+    if not chosen:
+        return [], amount
+    weights = [max(0.01, float(leg.get("kelly") or 0.0)) for leg in chosen]
+    total_weight = sum(weights)
+    bets = []
+    for leg, weight in zip(chosen, weights):
+        target = amount * weight / total_weight if total_weight else 0
+        stake = min(max_stake, _even_floor(target))
+        if stake < MIN_STAKE:
+            continue
+        bet = dict(leg)
+        bet.update({
+            "type": "单关", "stake": stake,
+            "high_risk": bool(leg.get("high_risk")),
+            "risk_label": "高风险" if leg.get("high_risk") else "",
+            "label": f"{leg['home_team']} {leg['outcome_label']}",
+        })
+        bets.append(bet)
+    return bets, amount - sum(bet["stake"] for bet in bets)
+
+
+def _scheme_result(
+    key: str,
+    name: str,
+    level: str,
+    amount: int,
+    bets: list[dict],
+    note: str,
+    cash_reason: str,
+) -> dict:
+    result = _result("单关", "单关", amount, bets, note)
+    result.update({
+        "key": key,
+        "name": name,
+        "level": level,
+        "usage_rate": round(result["total_stake"] / amount, 6) if amount else 0,
+        "cash_reason": cash_reason if result["remaining"] > 0 else "",
+        "high_risk_stake": sum(bet["stake"] for bet in bets if bet.get("high_risk")),
+    })
+    if not bets:
+        result["cash_reason"] = "当前没有符合该策略的优质比赛，建议保留全部资金。"
+    return result
+
+
+def _solve_up_to(tickets: list[dict], units: int, require_single: bool = False):
+    """每张票最多一次，投入不要求花完，返回最大 EV 的选择。"""
+    if units <= 0 or not tickets:
+        return []
+    count = len(tickets)
+    dp = [[[None, None] for _ in range(units + 1)] for _ in range(count + 1)]
+    take = [[[0, 0] for _ in range(units + 1)] for _ in range(count + 1)]
+    prev_flag = [[[0, 0] for _ in range(units + 1)] for _ in range(count + 1)]
+    dp[0][0][0] = 0.0
+    for index, ticket in enumerate(tickets):
+        cap = max(1, int(ticket["max_units"]))
+        is_single = 1 if ticket["type"] == "单关" else 0
+        for used in range(units + 1):
+            for flag in (0, 1):
+                value = dp[index][used][flag]
+                if value is None:
+                    continue
+                if dp[index + 1][used][flag] is None or value > dp[index + 1][used][flag] + 1e-12:
+                    dp[index + 1][used][flag] = value
+                    take[index + 1][used][flag] = 0
+                for stake in range(1, min(cap, units - used) + 1):
+                    target = used + stake
+                    new_flag = flag | is_single
+                    candidate = value + stake * float(ticket["ev"])
+                    if (dp[index + 1][target][new_flag] is None
+                            or candidate > dp[index + 1][target][new_flag] + 1e-12):
+                        dp[index + 1][target][new_flag] = candidate
+                        take[index + 1][target][new_flag] = stake
+                        prev_flag[index + 1][target][new_flag] = flag
+    best_used = None
+    best_flag = 0 if require_single else 0
+    best_value = None
+    for used in range(units + 1):
+        for flag in ((1,) if require_single else (0, 1)):
+            value = dp[count][used][flag]
+            if value is None:
+                continue
+            if best_value is None or value > best_value + 1e-12:
+                best_value = value
+                best_used = used
+                best_flag = flag
+    if best_used is None:
+        return []
+    selected = []
+    used, flag = best_used, best_flag
+    for index in range(count, 0, -1):
+        stake = take[index][used][flag]
+        if stake:
+            selected.append((tickets[index - 1], stake))
+            used -= stake
+            flag = prev_flag[index][used + stake][flag]
+    return selected
+
+
+def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: int | None):
+    safe = []
+    for match in matches:
+        legs = [
+            leg for leg in _legs_for_match(match, float(cfg["min_ev"]))
+            if leg["probability"] >= 0.40
+        ]
+        if legs:
+            safe.append(legs[0])
+    safe.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    tickets = [_ticket("单关", [leg]) for leg in safe]
+    for combo in itertools.combinations(safe, 2):
+        if len({leg["match_id"] for leg in combo}) < 2:
+            continue
+        ticket = _ticket("2串1", list(combo))
+        if ticket["ev"] > 0:
+            tickets.append(ticket)
+    tickets.sort(key=lambda item: item["ev"], reverse=True)
+    tickets = tickets[:80]
+    max_stake = max(MIN_STAKE, _even_floor(amount * 0.40))
+    if bankroll_cap is not None:
+        max_stake = min(max_stake, max(MIN_STAKE, bankroll_cap))
+    for ticket in tickets:
+        ticket["max_units"] = max(1, max_stake // MIN_STAKE)
+    selected = _solve_up_to(tickets, amount // MIN_STAKE, require_single=bool(safe))
+    bets = []
+    for ticket, stake_units in selected:
+        bet = dict(ticket)
+        bet["stake"] = stake_units * MIN_STAKE
+        bet["high_risk"] = False
+        bet["risk_label"] = ""
+        bets.append(bet)
+    bets.sort(key=lambda item: (-item["stake"], -item["ev"]))
+    used = sum(bet["stake"] for bet in bets)
+    note = "均衡型：胜率≥40%；单关保底 + 2串1；单注≤40%；不强行花完。"
+    cash = "基于单注≤40%与可选比赛数量，剩余资金保留。" if used < amount else ""
+    return _scheme_result("balanced", "⚖️ 均衡型", "medium", amount, bets, note, cash)
+
+
+def generate_portfolios(
+    matches: list[dict],
+    budget: Any,
+    risk: str = "balanced",
+    bankroll: Any = None,
+    ledger: dict | None = None,
+) -> dict:
+    cfg = get_profile(risk)
+    try:
+        requested = _parse_budget(budget)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc), "portfolios": [], "budget": 0}
+    bankroll_value = _number(bankroll)
+    if bankroll_value is not None and bankroll_value <= 0:
+        bankroll_value = None
+    amount = requested
+    capped = False
+    if bankroll_value:
+        cap = _even_floor(bankroll_value * float(cfg["max_total"]))
+        if cap >= MIN_STAKE and amount > cap:
+            amount = cap
+            capped = True
+    circuit = circuit_breaker(ledger, bankroll_value or 0.0, risk)
+    if circuit["active"]:
+        return {
+            "ok": False,
+            "error": "风险熔断已触发：" + "；".join(circuit["reasons"]),
+            "portfolios": [],
+            "budget": amount,
+            "circuit": circuit,
+        }
+    if not isinstance(matches, list):
+        return {"ok": False, "error": "matches 必须是数组", "portfolios": [], "budget": amount}
+    bankroll_cap = (
+        _even_floor(bankroll_value * float(cfg["max_single"]))
+        if bankroll_value else None
+    )
+
+    safe_high = []
+    safe_mid = []
+    aggressive = []
+    for match in matches:
+        if not isinstance(match, dict):
+            continue
+        legs = _legs_for_match(match, float(cfg["min_ev"]))
+        aggressive.extend(
+            leg for leg in _legs_for_match(match, 0.0, include_risky=True)
+            if leg["probability"] >= 0.35
+        )
+        if not legs:
+            continue
+        best = legs[0]
+        if best["probability"] >= 0.50:
+            safe_high.append(best)
+        if best["probability"] >= 0.40:
+            safe_mid.append(best)
+    safe_high.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    safe_mid.sort(key=lambda item: (item["score"], item["ev"]), reverse=True)
+    aggressive.sort(
+        key=lambda item: (bool(item.get("high_risk")), item["score"], item["ev"]),
+        reverse=True,
+    )
+
+    stable_bets, stable_remaining = _cash_from_candidates(
+        safe_high, amount, cfg, bankroll_cap, max_bets=3
+    )
+    stable = _scheme_result(
+        "conservative", "🛡️ 稳健型", "low", amount, stable_bets,
+        "稳健型：仅胜率≥50%、无异常过滤；单注≤40%；不足则保留现金。",
+        "优质比赛不足，保留资金。",
+    )
+    balanced = _balanced_scheme(matches, amount, cfg, bankroll_cap)
+    aggr_bets, aggr_remaining = _cash_from_candidates(
+        aggressive, amount, cfg, bankroll_cap, max_bets=3
+    )
+    aggressive_result = _scheme_result(
+        "aggressive", "🎲 激进型", "high", amount, aggr_bets,
+        "激进型：允许异常过滤/高赔率方向，风险更高；单注≤40%。",
+        "高风险机会不足，保留资金。",
+    )
+    return {
+        "ok": True,
+        "budget": amount,
+        "budget_requested": requested,
+        "budget_capped": capped,
+        "risk": risk,
+        "circuit": circuit,
+        "portfolios": [stable, balanced, aggressive_result],
+    }
+
+
 def _hard_allocation(
     matches: list[dict],
     amount: int,

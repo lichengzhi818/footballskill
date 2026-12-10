@@ -40,14 +40,16 @@
 - 单场测试：`python engine/news_agent.py --match-id 2043351 --dry-run`
 - 全量：`python engine/news_agent.py`，或 `python engine/pipeline.py --predict --news`
 
-## 资金分配（允许保留现金）
+## 资金分配（多方案 + 保留现金）
 
-- [engine/optimizer.py](engine/optimizer.py) 按凯利相对权重分配
-- 单注不超过预算的 40%
-- 最多分配 3 场优质比赛（正 EV、模型胜率 ≥40%）
-- 不强行凑单：剩余资金保留，显示“保留资金”
-- 没有合法注单或优质比赛时返回 0 注，不报“无法花完”错误
-- 前端展示：总投入、保留资金、资金使用率、保留原因
+- [engine/optimizer.py](engine/optimizer.py) 的 `generate_portfolios()` 同时输出三种方案：
+  - 🛡️ 稳健型：胜率≥50%，无异常，单注≤40%，不足则保留
+  - ⚖️ 均衡型：胜率≥40%，单关保底 + 2串1，单注≤40%
+  - 🎲 激进型：允许异常/高赔方向，标红风险
+- 每个方案总投入不超过预算，允许保留现金
+- 最多分配 3 场优质比赛
+- 前端用 Tab 同时展示三种方案、综合 EV、每注金额和剩余金额
+- 不强行凑单；没有合法注单时不报“无法花完”错误
 
 ## 交易闸门
 
