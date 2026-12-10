@@ -23,9 +23,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from results import fetch_date, find_match, fetch_closing_odds
+except ModuleNotFoundError:
+    from engine.results import fetch_date, find_match, fetch_closing_odds
+
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER_CSV = ROOT / "data" / "ledger.csv"
 OUTPUT_JSON = ROOT / "web" / "public" / "data" / "ledger.json"
+ALIASES_JSON = ROOT / "data" / "team_aliases.json"
 CN_TZ = timezone(timedelta(hours=8))
 FIELDS = [
     "date", "match_id", "home_team", "away_team", "outcome",
@@ -99,6 +105,60 @@ def append_bet(
     rows.append(row)
     write_rows(rows)
     return row
+
+
+def auto_settle_pending() -> int:
+    """在抓今日比赛前，自动结算所有早于今天的 pending 推单。"""
+    rows = read_rows()
+    if not rows:
+        return 0
+    today = datetime.now(CN_TZ).date().isoformat()
+    aliases = json.loads(ALIASES_JSON.read_text(encoding="utf-8")) if ALIASES_JSON.is_file() else {}
+    cache: dict[str, list] = {}
+    updated = 0
+    for row in rows:
+        if str(row.get("result") or "pending").lower() != "pending":
+            continue
+        date = str(row.get("date") or "")
+        if not date or date >= today:
+            continue
+        if date not in cache:
+            try:
+                cache[date] = fetch_date(date)
+            except Exception as exc:
+                print(f"  {date} 赛果失败：{exc}")
+                cache[date] = []
+        events = cache[date]
+        match_ids = str(row.get("match_id") or "").split("|")
+        outcomes = str(row.get("outcome") or "").split("|")
+        homes = str(row.get("home_team") or "").split(" + ")
+        aways = str(row.get("away_team") or "").split(" + ")
+        if len(match_ids) == 1:
+            event = find_match(events, row.get("home_team", ""), row.get("away_team", ""), aliases)
+            if not event:
+                continue
+            row["result"] = "win" if str(row.get("outcome")) == event["result"] else "loss"
+        else:
+            won = True
+            found = True
+            for index, _ in enumerate(match_ids):
+                if index >= len(outcomes) or index >= len(homes) or index >= len(aways):
+                    found = False
+                    break
+                event = find_match(events, homes[index].strip(), aways[index].strip(), aliases)
+                if not event:
+                    found = False
+                    break
+                if outcomes[index].strip() != event["result"]:
+                    won = False
+            if not found:
+                continue
+            row["result"] = "win" if won else "loss"
+        updated += 1
+    if updated:
+        write_rows(rows)
+        print(f"昨日推单自动结算：{updated} 笔")
+    return updated
 
 
 def build_ledger(rows: list[dict] | None = None) -> dict:
@@ -192,6 +252,49 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
 
     settled = wins + losses
     clvs = [bet["clv"] for bet in bets if bet.get("clv") is not None]
+
+    cutoff = (datetime.now(CN_TZ).date() - timedelta(days=29)).isoformat()
+    recent_bets = [
+        bet for bet in bets
+        if bet["date"] >= cutoff and bet["result"] in {"win", "loss"}
+    ]
+    recent_stake = sum(bet["stake"] for bet in recent_bets)
+    recent_pnl = sum(bet["pnl"] for bet in recent_bets)
+    recent_wins = sum(1 for bet in recent_bets if bet["result"] == "win")
+    curve = []
+    running = 0.0
+    for item in sorted(
+        {bet["date"]: 0 for bet in recent_bets}.items()
+    ):
+        day = item[0]
+        day_pnl = sum(bet["pnl"] for bet in recent_bets if bet["date"] == day)
+        running += day_pnl
+        curve.append({"date": day, "equity": round(running, 2)})
+    settled_dates = sorted({
+        bet["date"] for bet in bets if bet["result"] in {"win", "loss"}
+    })
+    last5_dates = settled_dates[-5:]
+    last5_bets = [bet for bet in bets if bet["date"] in last5_dates and bet["result"] in {"win", "loss"}]
+    last5_wins = sum(1 for bet in last5_bets if bet["result"] == "win")
+    last5_rate = last5_wins / len(last5_bets) if last5_bets else None
+    pause_alert = bool(last5_bets and last5_rate is not None and last5_rate < 0.40)
+    max_losing_streak = 0
+    current = 0
+    for result in settled_results:
+        if result == "loss":
+            current += 1
+            max_losing_streak = max(max_losing_streak, current)
+        else:
+            current = 0
+    recent_30 = {
+        "days": len({bet["date"] for bet in recent_bets}),
+        "bets": len(recent_bets),
+        "wins": recent_wins,
+        "stake": round(recent_stake, 2),
+        "pnl": round(recent_pnl, 2),
+        "roi": round(recent_pnl / recent_stake, 6) if recent_stake else 0.0,
+        "win_rate": round(recent_wins / len(recent_bets), 6) if recent_bets else 0.0,
+    }
     return {
         "generated_at": datetime.now(CN_TZ).isoformat(timespec="seconds"),
         "source": "data/ledger.csv",
@@ -216,6 +319,19 @@ def build_ledger(rows: list[dict] | None = None) -> dict:
             "positive_clv_rate": round(
                 sum(1 for value in clvs if value > 0) / len(clvs), 6
             ) if clvs else None,
+            "last_5_win_rate": round(last5_rate, 6) if last5_rate is not None else None,
+            "last_5_bets": len(last5_bets),
+            "pause_alert": pause_alert,
+            "recent_30_roi": recent_30["roi"],
+            "recent_30_win_rate": recent_30["win_rate"],
+            "max_losing_streak": max_losing_streak,
+        },
+        "recent_30": recent_30,
+        "equity_curve": curve,
+        "last_5": {
+            "dates": last5_dates,
+            "bets": len(last5_bets),
+            "win_rate": round(last5_rate, 6) if last5_rate is not None else None,
         },
         "by_date": [
             {
@@ -249,7 +365,11 @@ def main() -> int:
     parser.add_argument("--source", default="manual")
     parser.add_argument("--mode", default="单关")
     parser.add_argument("--note", default="")
+    parser.add_argument("--no-settle", action="store_true", help="只重建看板，不自动拉昨日赛果")
     args = parser.parse_args()
+
+    if not args.no_settle:
+        auto_settle_pending()
 
     if args.add:
         date, match_id, outcome, odds, stake, result = args.add

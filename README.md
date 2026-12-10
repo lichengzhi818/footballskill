@@ -49,6 +49,19 @@
   - 今日无可单关赛事，已为您自动切换至 2串1 模式
 - 串关仍必须满足 EV、胜率、单注上限和预算约束
 
+## 自动结算与战绩看板
+
+- `engine/settlement.py` 在每日抓取前自动拉取昨日 pending 推单赛果
+- 支持单关和 `2串1`（用 `|` 分隔多腿）自动结算
+- `engine/record_plan.py` 将当天 balanced 推荐写入 `data/ledger.csv`
+- 账本字段：日期、场次、投入、赔率、结果、盈亏、模式
+- 前端战绩看板展示：
+  - 最近 30 天 ROI
+  - 最近 30 天胜率
+  - 最大连黑
+  - ECharts 真实资金曲线
+- 最近 5 天胜率低于 40% 时亮红灯并提示“暂停下注，模型需重新校准”
+
 ## 资金分配（三档覆盖 + 保留现金）
 
 - 所有异常过滤比赛永久排除，包括激进型
@@ -231,6 +244,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ```powershell
 python tests/test_pipeline_date.py
 python tests/test_single.py
+python tests/test_settlement_dashboard.py
 python tests/test_predictor.py
 python tests/test_news.py
 python tests/test_gate.py

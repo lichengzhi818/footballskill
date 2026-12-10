@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-10T17:10:43+08:00",
+  "generated_at": "2026-12-10T23:22:39+08:00",
   "source": "data/ledger.csv",
   "summary": {
-    "total_bets": 0,
+    "total_bets": 2,
     "settled": 0,
     "wins": 0,
     "losses": 0,
     "voids": 0,
-    "pending": 0,
+    "pending": 2,
     "total_stake": 0.0,
     "total_pnl": 0.0,
     "roi": 0.0,
@@ -19,8 +19,70 @@
     "max_drawdown": 0.0,
     "equity": 0.0,
     "avg_clv": null,
-    "positive_clv_rate": null
+    "positive_clv_rate": null,
+    "last_5_win_rate": null,
+    "last_5_bets": 0,
+    "pause_alert": false,
+    "recent_30_roi": 0.0,
+    "recent_30_win_rate": 0.0,
+    "max_losing_streak": 0
   },
-  "by_date": [],
-  "bets": []
+  "recent_30": {
+    "days": 0,
+    "bets": 0,
+    "wins": 0,
+    "stake": 0,
+    "pnl": 0,
+    "roi": 0.0,
+    "win_rate": 0.0
+  },
+  "equity_curve": [],
+  "last_5": {
+    "dates": [],
+    "bets": 0,
+    "win_rate": null
+  },
+  "by_date": [
+    {
+      "date": "2026-12-10",
+      "stake": 0.0,
+      "pnl": 0.0,
+      "bets": 0,
+      "roi": 0.0
+    }
+  ],
+  "bets": [
+    {
+      "date": "2026-12-10",
+      "match_id": "2043356|2043351",
+      "home_team": "AC米兰 + 马赛",
+      "away_team": "桑德兰 + 塞尔塔",
+      "outcome": "home|home",
+      "odds": 2.826,
+      "stake": 2.0,
+      "result": "pending",
+      "pnl": 0.0,
+      "closing_odds": null,
+      "clv": null,
+      "source": "model",
+      "mode": "2串1",
+      "note": "balanced"
+    },
+    {
+      "date": "2026-12-10",
+      "match_id": "2043356|2043361",
+      "home_team": "AC米兰 + 圣图尔登",
+      "away_team": "桑德兰 + 阿贾克斯",
+      "outcome": "home|away",
+      "odds": 2.826,
+      "stake": 2.0,
+      "result": "pending",
+      "pnl": 0.0,
+      "closing_odds": null,
+      "clv": null,
+      "source": "model",
+      "mode": "2串1",
+      "note": "balanced"
+    }
+  ]
 }

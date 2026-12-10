@@ -686,6 +686,25 @@
     .ledger-panel.is-warn, .ledger-panel .is-warn { color: var(--red); }
     .ledger-panel.is-good, .ledger-panel .is-good { color: var(--good-text); }
 
+    .ledger-chart {
+      height: 220px;
+      margin: 0 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 8px;
+    }
+
+    .ledger-alert {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      background: rgba(248, 81, 73, 0.08);
+      color: var(--red);
+      font-size: 0.8rem;
+    }
+
     /* 资金规划 */
     .planner {
       margin-top: 20px;
@@ -1032,6 +1051,7 @@
       </div>
       <div class="planner-kpis" id="plannerKpis"></div>
       <div class="ledger-panel" id="ledgerPanel" aria-live="polite"></div>
+      <div class="ledger-chart" id="ledgerChart" hidden></div>
       <div class="ledger-panel" id="auditPanel" aria-live="polite"></div>
       <div class="planner-body">
         <div class="bet-panel" id="betPanel"></div>
@@ -1080,6 +1100,7 @@
     </div>
   </div>
 
+  <script src="assets/echarts.min.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1110,6 +1131,8 @@
       var modalClose = document.getElementById("modalClose");
       var plannerKpis = document.getElementById("plannerKpis");
       var ledgerPanel = document.getElementById("ledgerPanel");
+      var ledgerChart = document.getElementById("ledgerChart");
+      var ledgerChartInstance = null;
       var auditPanel = document.getElementById("auditPanel");
       var betPanel = document.getElementById("betPanel");
       var simPanel = document.getElementById("simPanel");
@@ -3861,26 +3884,77 @@
         render();
       }
 
+      function renderLedgerChart() {
+        if (!ledgerChart) return;
+        var curve = state.ledger && state.ledger.equity_curve;
+        if (!curve || !curve.length || !window.echarts) {
+          ledgerChart.hidden = true;
+          return;
+        }
+        ledgerChart.hidden = false;
+        if (ledgerChartInstance) ledgerChartInstance.dispose();
+        ledgerChartInstance = window.echarts.init(ledgerChart);
+        ledgerChartInstance.setOption({
+          animation: false,
+          grid: { left: 48, right: 16, top: 20, bottom: 28 },
+          tooltip: { trigger: "axis", valueFormatter: function (v) { return "¥" + Number(v).toFixed(2); } },
+          xAxis: {
+            type: "category",
+            data: curve.map(function (item) { return item.date.slice(5); }),
+            axisLabel: { color: "#8b949e", fontSize: 10 },
+            axisLine: { lineStyle: { color: "#30363d" } }
+          },
+          yAxis: {
+            type: "value",
+            axisLabel: { color: "#8b949e", fontSize: 10, formatter: "¥{value}" },
+            splitLine: { lineStyle: { color: "#21262d" } }
+          },
+          series: [{
+            name: "累计盈亏",
+            type: "line",
+            smooth: true,
+            symbol: "circle",
+            symbolSize: 5,
+            data: curve.map(function (item) { return item.equity; }),
+            lineStyle: { color: "#58a6ff", width: 2 },
+            itemStyle: { color: "#58a6ff" },
+            areaStyle: { color: "rgba(88,166,255,0.12)" }
+          }]
+        });
+      }
+
       function renderLedger() {
         if (!ledgerPanel) return;
         ledgerPanel.textContent = "";
         ledgerPanel.classList.remove("is-warn", "is-good");
         var summary = state.ledger && state.ledger.summary;
         if (!summary || !summary.settled) {
-          ledgerPanel.textContent = "已结算账本：暂无记录。将实际下注写入 data/ledger.csv 后，这里显示真实 ROI、回撤与连败。";
+          ledgerPanel.textContent = (summary && summary.pending)
+            ? "待结算 " + summary.pending + " 笔。明日自动结算后，这里显示 ROI、胜率、最大连黑和资金曲线。"
+            : "已结算账本：暂无记录。将实际下注写入 data/ledger.csv 后，这里显示真实 ROI、回撤与连败。";
+          if (ledgerChart) ledgerChart.hidden = true;
           return;
         }
-        var text = "已结算 " + summary.settled + " 笔 · ROI " + signedPct(summary.roi) +
-          " · 盈亏 " + (summary.total_pnl >= 0 ? "+" : "") + money(summary.total_pnl) +
-          " · 胜率 " + pct(summary.win_rate) +
-          " · 当前回撤 " + money(summary.current_drawdown) +
-          " · 连败 " + summary.consecutive_losses +
+        var recent = state.ledger.recent_30 || {};
+        var text = "最近 30 天 · ROI " + signedPct(recent.roi || 0) +
+          " · 胜率 " + pct(recent.win_rate || 0) +
+          " · 最大连黑 " + (summary.max_losing_streak || 0) +
+          " · 已结算 " + (recent.bets || 0) + " 笔" +
+          " · 累计盈亏 " + (recent.pnl >= 0 ? "+" : "") + money(recent.pnl || 0) +
           (summary.avg_clv !== null && summary.avg_clv !== undefined
             ? " · CLV 平均 " + signedPct(summary.avg_clv)
             : "");
         ledgerPanel.textContent = text;
-        if (summary.total_pnl < 0) ledgerPanel.classList.add("is-warn");
+        if ((recent.pnl || 0) < 0) ledgerPanel.classList.add("is-warn");
         else ledgerPanel.classList.add("is-good");
+
+        if (summary.pause_alert) {
+          var alert = document.createElement("div");
+          alert.className = "ledger-alert";
+          alert.textContent = "最近 5 天胜率 " + pct(summary.last_5_win_rate || 0) +
+            "，低于 40%：暂停下注，模型需重新校准。";
+          ledgerPanel.appendChild(alert);
+        }
 
         var gate = circuitStatus(
           RISK_PROFILES[state.risk] || RISK_PROFILES.balanced,
@@ -3893,6 +3967,7 @@
           warn.textContent = "风险熔断中：" + gate.reasons.join("；");
           ledgerPanel.appendChild(warn);
         }
+        renderLedgerChart();
       }
 
       function renderAudit() {

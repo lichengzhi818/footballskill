@@ -42,6 +42,8 @@ def main() -> int:
     print("=" * 60)
 
     run([sys.executable, "engine/snapshot_odds.py"])
+    # 先结算昨日推单，再抓今天，避免今天的比赛污染昨日账本。
+    run([sys.executable, "engine/settlement.py"])
     pipeline_command = [
         sys.executable, "engine/pipeline.py", "--date", "today", "--predict",
     ]
@@ -51,6 +53,7 @@ def main() -> int:
         print("\n[skip] DEEPSEEK_API_KEY 未设置，跳过赛前 AI 情报（不影响赔率）")
     run(pipeline_command)
     run([sys.executable, "engine/export.py"])
+    run([sys.executable, "engine/record_plan.py", "--scheme", "balanced"])
     run([sys.executable, "engine/audit_filters.py"])
     run([sys.executable, "engine/update_closing.py"])
     run([sys.executable, "engine/settle_results.py"])
