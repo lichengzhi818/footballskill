@@ -51,10 +51,11 @@ OUTCOMES = (
 )
 
 
-def read_rows(path: Path = INPUT_CSV) -> list[dict]:
+def read_rows(path: Path | None = None) -> list[dict]:
     """读取去水结果 CSV，返回 list[dict]。"""
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        return list(csv.DictReader(f))
+    path = path or INPUT_CSV
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        return list(csv.DictReader(fh))
 
 
 def _round6(value: float) -> float:

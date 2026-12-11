@@ -1330,8 +1330,20 @@
         portfolio: null,
         portfolioDate: "",
         savedPortfolio: null,
-        manualTotals: {}
+        manualTotals: {},
+        manualPlans: {}
       };
+
+      var MANUAL_STORAGE_KEY = "footballskill.manualTTG.v1";
+      try {
+        var savedManual = JSON.parse(localStorage.getItem(MANUAL_STORAGE_KEY) || "null");
+        if (savedManual && typeof savedManual === "object") {
+          state.manualTotals = savedManual.totals || {};
+          state.manualPlans = savedManual.plans || {};
+        }
+      } catch (err) {
+        /* ignore corrupt localStorage */
+      }
 
       var loadSeq = 0;
       var loadController = null;
@@ -3381,6 +3393,7 @@
           error.className = "portfolio-error";
           error.textContent = (result && result.error) || "无法生成方案";
           portfolioResult.appendChild(error);
+          renderManualPlans();
           return;
         }
 
@@ -3522,6 +3535,7 @@
         note.textContent = "每注 2 元起、金额为 2 元的整数倍；单关集中前 1~3 场，平局最多占总预算 50%；" +
           "同一场比赛不能在串关中重复；不强行花完预算；信号/赔率变化后请重新生成。";
         portfolioResult.appendChild(note);
+        renderManualPlans();
       }
 
       function average(values) {
@@ -4361,6 +4375,7 @@
           clearPortfolio();
         }
         renderPlanner();
+        renderManualPlans();
 
         var rows = visibleMatches();
         var hint = state.matches.length
@@ -4796,6 +4811,87 @@
         modalBody.appendChild(section);
       }
 
+      function saveManualState() {
+        try {
+          localStorage.setItem(MANUAL_STORAGE_KEY, JSON.stringify({
+            totals: state.manualTotals || {},
+            plans: state.manualPlans || {}
+          }));
+        } catch (err) {
+          /* ignore private mode/quota */
+        }
+      }
+
+      function renderManualPlans() {
+        if (!portfolioResult) return;
+        var old = document.getElementById("manualPlanWrap");
+        if (old) old.remove();
+        var plans = Object.keys(state.manualPlans || {}).map(function (key) {
+          return state.manualPlans[key];
+        }).filter(Boolean);
+        if (!plans.length) return;
+        var wrap = document.createElement("div");
+        wrap.id = "manualPlanWrap";
+        var heading = document.createElement("div");
+        heading.className = "manual-plan-heading";
+        heading.textContent = "手动录单方案";
+        wrap.appendChild(heading);
+        var cards = document.createElement("div");
+        cards.className = "portfolio-cards";
+        plans.forEach(function (plan) {
+          var card = document.createElement("article");
+          card.className = "portfolio-card manual-plan-card";
+          var head = document.createElement("div");
+          head.className = "portfolio-card-head";
+          var title = document.createElement("strong");
+          title.textContent = "总进球数 " + plan.goals + " 球";
+          var tag = document.createElement("span");
+          tag.className = "pill model-pill";
+          tag.textContent = "手工赔率";
+          head.append(title, tag);
+          card.appendChild(head);
+          var line = document.createElement("div");
+          line.className = "portfolio-leg";
+          line.textContent = plan.home_team + " vs " + plan.away_team +
+            " · 买 总进球数 " + plan.goals + " 球 @" + Number(plan.odds).toFixed(2) +
+            "（体彩直接买总进球数 " + plan.goals + "）";
+          card.appendChild(line);
+          var meta = document.createElement("div");
+          meta.className = "portfolio-meta";
+          meta.textContent = "模型概率 " + pct(plan.prob) +
+            " · EV " + signedPct(plan.ev) +
+            " · 建议投入 " + money(plan.stake);
+          card.appendChild(meta);
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "sig-btn";
+          remove.textContent = "移除";
+          remove.addEventListener("click", function () {
+            delete state.manualPlans[plan.match_id];
+            saveManualState();
+            renderManualPlans();
+          });
+          card.appendChild(remove);
+          cards.appendChild(card);
+        });
+        wrap.appendChild(cards);
+        portfolioResult.appendChild(wrap);
+      }
+
+      function manualPlanFor(match, best, oddsMap) {
+        return {
+          match_id: String(match.match_id || ""),
+          home_team: match.home_team || "",
+          away_team: match.away_team || "",
+          goals: best.goals,
+          odds: best.odds,
+          prob: best.prob,
+          ev: best.ev,
+          stake: best.stake,
+          odds_map: oddsMap
+        };
+      }
+
       function openManualTotals(match) {
         if (!match) return;
         var probabilities = match.total_goals_probabilities || {};
@@ -4807,7 +4903,7 @@
 
         var note = document.createElement("p");
         note.className = "manual-note";
-        note.textContent = "把实体店「总进球数」赔率填进来，系统用本场泊松概率计算真实 EV。只填真实赔率，不要编造。";
+        note.textContent = "把实体店「总进球数」赔率填进来，按回车或点计算；系统用本场泊松概率立即算 EV 和凯利投入。只填真实赔率。";
         modalBody.appendChild(note);
 
         var grid = document.createElement("div");
@@ -4822,8 +4918,9 @@
           input.type = "number";
           input.min = "1.01";
           input.step = "0.01";
+          input.inputMode = "decimal";
           input.placeholder = "赔率";
-          input.dataset.goals = key;
+          input.setAttribute("data-goals", key);
           var saved = state.manualTotals && state.manualTotals[match.match_id];
           if (saved && saved[key]) input.value = saved[key];
           var p = document.createElement("small");
@@ -4844,9 +4941,11 @@
         result.className = "manual-result";
         modalBody.appendChild(result);
 
-        calculate.addEventListener("click", function () {
+        function readRows() {
           var cfg = RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
           var bankroll = Number(state.bankroll) || 1000;
+          var maxSingle = Number(cfg.maxSingle) || 0.05;
+          var fraction = Number(cfg.fraction) || 0.5;
           var rows = [];
           var oddsMap = {};
           keys.forEach(function (key) {
@@ -4856,17 +4955,24 @@
             oddsMap[key] = odds;
             var ev = prob * odds - 1;
             var kelly = Math.max(0, ev / (odds - 1));
-            var stake = Math.min(bankroll * cfg.maxSingle, bankroll * kelly * cfg.fraction);
+            var stake = Math.min(bankroll * maxSingle, bankroll * kelly * fraction);
             stake = Math.floor(stake / 2) * 2;
             rows.push({ goals: key, odds: odds, prob: prob, ev: ev, stake: stake });
           });
+          rows.sort(function (a, b) { return (b.ev - a.ev) || (b.prob - a.prob); });
+          return { rows: rows, oddsMap: oddsMap };
+        }
+
+        function calculateNow() {
+          var parsed = readRows();
+          var rows = parsed.rows;
           if (!rows.length) {
             result.textContent = "请至少填写一个真实赔率（必须大于 1.00）。";
             return;
           }
           state.manualTotals = state.manualTotals || {};
-          state.manualTotals[match.match_id] = oddsMap;
-          rows.sort(function (a, b) { return (b.ev - a.ev) || (b.prob - a.prob); });
+          state.manualTotals[match.match_id] = parsed.oddsMap;
+          saveManualState();
           var best = rows[0];
           result.textContent = "";
           var summary = document.createElement("div");
@@ -4902,13 +5008,44 @@
           });
           table.appendChild(tbody);
           result.appendChild(table);
+
+          state.manualPlans = state.manualPlans || {};
+          if (best.ev > 0) {
+            state.manualPlans[match.match_id] = manualPlanFor(match, best, parsed.oddsMap);
+            saveManualState();
+            renderManualPlans();
+            var saved = document.createElement("p");
+            saved.className = "manual-saved";
+            saved.textContent = "已加入下方资金规划：总进球数 " + best.goals + " 球 @" + best.odds.toFixed(2);
+            result.appendChild(saved);
+          } else {
+            delete state.manualPlans[match.match_id];
+            saveManualState();
+            renderManualPlans();
+            window.alert("根据您输入的赔率，该选项为负 EV，建议放弃。");
+          }
+        }
+
+        calculate.addEventListener("click", calculateNow);
+        keys.forEach(function (key) {
+          inputs[key].addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              calculateNow();
+            }
+          });
+          inputs[key].addEventListener("change", function () {
+            var parsed = readRows();
+            state.manualTotals = state.manualTotals || {};
+            state.manualTotals[match.match_id] = parsed.oddsMap;
+            saveManualState();
+          });
         });
 
         lastFocus = document.activeElement;
         modalOverlay.classList.add("open");
         syncBodyLock();
         modalClose.focus();
-        modalBadge.textContent = "TTG 手动赔率";
       }
 
       function openModal(match) {
