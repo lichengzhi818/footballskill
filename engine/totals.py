@@ -142,14 +142,8 @@ def attach_totals(rows: list[dict], fundamentals: dict, date_str: str) -> list[d
         total = raw_over + raw_under
         market_over = raw_over / total
         market_under = raw_under / total
-        over_edge = probabilities["over25"] - market_over
-        under_edge = probabilities["under25"] - market_under
-        if over_edge >= 0.03 and probabilities["over25"] >= 0.40:
-            recommendation = "推荐：大 2.5 球"
-        elif under_edge >= 0.03 and probabilities["under25"] >= 0.40:
-            recommendation = "推荐：小 2.5 球"
-        else:
-            recommendation = ""
+        # 国内体彩没有大/小 2.5 单选项，禁止在这里生成组合推荐。
+        recommendation = ""
         row.update({
             "over25_prob": probabilities["over25"],
             "under25_prob": probabilities["under25"],

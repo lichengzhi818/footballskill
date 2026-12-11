@@ -1122,7 +1122,7 @@
     <div class="auto-note" id="portfolioAutoNote" hidden>今日无可单关赛事，已为您自动切换至 2串1 模式。</div>
     <section class="portfolio-result" id="portfolioResult" aria-live="polite"></section>
     <div class="bet-market-note">
-      ⚠️ 体彩玩法说明：『小 2.5 球』需在店内勾选 0、1、2 三个选项；『大 2.5 球』需勾选 3、4、5、6、7+ 五个选项。如果资金有限，建议参考系统推荐的『精准进球数』单买。
+      ⚠️ 体彩玩法说明：资金方案不再推荐大/小 2.5 球；如需购买，请参考“录单”功能，单挑概率最高的进球数。只有录入真实 TTG 赔率且 EV &gt; 0，才会进入资金方案。
     </div>
 
     <section class="planner" id="planner" aria-labelledby="plannerTitle">
@@ -2696,89 +2696,6 @@
               best = leg;
             }
           });
-          var totalsModel = match.totals_probabilities || {};
-          var totalsMarket = match.totals_market_probabilities || {};
-          var totalsOdds = match.totals_odds || {};
-          Object.keys(TOTALS_LABEL).forEach(function (key) {
-            var prob = Number(totalsModel[key]);
-            var marketProb = Number(totalsMarket[key]) || 0;
-            var price = Number(totalsOdds[key]);
-            if (!(prob > 0 && prob < 1 && price > 1) || prob < minProb) return;
-            var edge = prob - marketProb;
-            if (marketProb <= 0 || edge < (window.__OPTIMIZER_MIN_EDGE || 0.03)) return;
-            var ev = prob * price - 1;
-            if (ev > MODEL_MAX_EV || edge > MODEL_MAX_EDGE) return;
-            if (price > HIGH_ODDS && prob <= HIGH_ODDS_MIN_PROB) return;
-            var leg = {
-              match_id: String(match.match_id || ""),
-              home_team: match.home_team || "",
-              away_team: match.away_team || "",
-              outcome: key,
-              outcome_label: TOTALS_LABEL[key],
-              single_supported: false,
-              is_totals: true,
-              probability: prob,
-              marketProbability: marketProb,
-              edge: edge,
-              odds: price,
-              expectedReturn: prob * price,
-              ev: ev,
-              kelly: Math.min(0.25, ev / (price - 1)),
-              score: prob + edge,
-              is_home: false,
-              form_factor: 1,
-              last5: null,
-              venue_form: null,
-              bet_note: key === "over25"
-                ? "（体彩对应：买总进球数 3、4、5、6、7+）"
-                : "（体彩对应：买总进球数 0、1、2）",
-              high_risk: false,
-              risk_reasons: []
-            };
-            leg.reason = legReasonJS(leg);
-            if (!best || (leg.score > best.score) ||
-                (leg.score === best.score && leg.edge > best.edge)) {
-              best = leg;
-            }
-          });
-          var exactKey = match.best_exact_goals;
-          var exactProb = Number(match.best_exact_goals_prob);
-          var exactOdds = Number(match.best_exact_goals_odds);
-          if (exactKey && exactProb > 0 && exactOdds > 1) {
-            var exactEv = exactProb * exactOdds - 1;
-            if (exactEv > 0 && exactProb >= 0.08) {
-              var exactLeg = {
-                match_id: String(match.match_id || ""),
-                home_team: match.home_team || "",
-                away_team: match.away_team || "",
-                outcome: "exact_" + exactKey,
-                outcome_label: "总进球数 " + exactKey + " 球",
-                single_supported: false,
-                is_totals: true,
-                is_exact: true,
-                probability: exactProb,
-                marketProbability: 1 / exactOdds,
-                edge: exactProb - 1 / exactOdds,
-                odds: exactOdds,
-                expectedReturn: exactProb * exactOdds,
-                ev: exactEv,
-                kelly: Math.min(0.25, exactEv / (exactOdds - 1)),
-                score: exactProb + exactEv,
-                is_home: false,
-                form_factor: 1,
-                last5: null,
-                venue_form: null,
-                bet_note: "（体彩直接买总进球数 " + exactKey + "）",
-                high_risk: false,
-                risk_reasons: []
-              };
-              exactLeg.reason = legReasonJS(exactLeg);
-              if (!best || (exactLeg.score > best.score) ||
-                  (exactLeg.score === best.score && exactLeg.edge > best.edge)) {
-                best = exactLeg;
-              }
-            }
-          }
           if (best) legs.push(best);
         });
         legs.sort(function (a, b) { return (b.score - a.score) || (b.edge - a.edge); });
@@ -4633,12 +4550,6 @@
             under.className = "model-sub";
             under.textContent = "小 " + pct(totals.under25);
             totalsCell.append(over, under);
-            if (match.totals_recommendation) {
-              var rec = document.createElement("span");
-              rec.className = "totals-rec";
-              rec.textContent = match.totals_recommendation;
-              totalsCell.appendChild(rec);
-            }
             if (match.best_exact_goals) {
               var exact = document.createElement("span");
               exact.className = "exact-goals";

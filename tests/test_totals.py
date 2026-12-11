@@ -31,7 +31,7 @@ def match(match_id: str, home: str, away: str, *, wdl: bool, totals: bool) -> di
             "draw": 0.20,
             "away": 0.20 if wdl else 0.45,
         },
-        "market_odds": {"home": 1.8, "draw": 3.3, "away": 3.9},
+        "market_odds": {"home": 1.8, "draw": 3.3, "away": 2.4},
         "totals_probabilities": {"over25": 0.60 if totals else 0.45, "under25": 0.38 if totals else 0.55},
         "totals_market_probabilities": {"over25": 0.50, "under25": 0.50},
         "totals_odds": {"over25": 2.0, "under25": 1.9},
@@ -66,23 +66,15 @@ def main() -> None:
         "totals_odds": {"over25": 1.8, "under25": 2.1},
     })
     exact_legs = _edge_legs([exact_match], get_profile("balanced"))
-    check(any(leg.get("is_exact") for leg in exact_legs), "正 EV 精准进球数进入候选池")
+    check(not any(leg.get("is_exact") for leg in exact_legs), "精准进球数不再自动进入串关池")
 
     matches = [
         match("1", "A", "B", wdl=True, totals=False),
         match("2", "C", "D", wdl=False, totals=True),
     ]
-    portfolios = generate_portfolios(matches, 10)["portfolios"]
-    legs = [
-        leg for portfolio in portfolios for bet in portfolio["bets"]
-        for leg in bet.get("legs", [])
-    ]
-    check(any(not leg.get("is_totals") for leg in legs), "方案包含胜平负")
-    check(any(leg.get("is_totals") for leg in legs), "方案包含大小球")
-    for portfolio in portfolios:
-        for bet in portfolio["bets"]:
-            ids = [leg["match_id"] for leg in bet.get("legs", [])]
-            check(len(ids) == len(set(ids)), "2串1 不含同场胜平负+大小球")
+    legs = _edge_legs(matches, get_profile("balanced"))
+    check(any(not leg.get("is_totals") for leg in legs), "候选池包含胜平负")
+    check(not any(leg.get("is_totals") for leg in legs), "资金方案禁止大/小2.5")
     print("\nALL TOTALS TESTS PASSED")
 
 
