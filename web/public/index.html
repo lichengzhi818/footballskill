@@ -243,6 +243,16 @@
     }
     .single-badge.is-single { color: var(--good); border: 1px solid rgba(63,185,80,.4); }
     .single-badge.is-parlay-only { color: var(--warn); border: 1px solid rgba(210,153,34,.4); }
+    .form-line { margin-top: 3px; }
+    .form-badge {
+      display: inline-block;
+      margin-right: 4px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.64rem;
+    }
     .team { font-weight: 600; }
     .muted { color: var(--muted); }
 
@@ -2518,6 +2528,13 @@
               ev: ev,
               kelly: Math.min(0.25, ev / (price - 1)),
               score: prob + edge,
+              is_home: key === "home",
+              form_factor: Number(
+                key === "home" ? match.home_form_factor
+                  : key === "away" ? match.away_form_factor : 1
+              ) || 1,
+              venue_form: key === "home" ? match.home_venue_form
+                : key === "away" ? match.away_venue_form : null,
               high_risk: false,
               risk_reasons: []
             };
@@ -2558,7 +2575,15 @@
       }
 
       function coverStableJS(matches, budget, cfg, meta) {
-        var legs = highProbLegsJS(matches, 0.40).slice(0, 3);
+        var legs = highProbLegsJS(matches, 0.40).filter(function (leg) {
+          return leg.is_home || Number(leg.form_factor || 1) >= 0.95;
+        });
+        legs.sort(function (a, b) {
+          return (b.score - a.score) ||
+            (Number(b.is_home) - Number(a.is_home)) ||
+            (Number(b.form_factor) - Number(a.form_factor));
+        });
+        legs = legs.slice(0, 3);
         var combos = [];
         for (var i = 0; i < legs.length; i++) {
           for (var j = i + 1; j < legs.length; j++) {
@@ -4210,6 +4235,18 @@
         return cell;
       }
 
+      function formText(form) {
+        if (!form || !Number(form.matches)) return "";
+        return form.w + "胜" + form.d + "平" + form.l + "负";
+      }
+
+      function formBadge(text) {
+        var span = document.createElement("span");
+        span.className = "form-badge";
+        span.textContent = text;
+        return span;
+      }
+
       function buildTable(rows) {
         var columns = [
           { key: "match_id", label: "比赛 ID", sortable: true },
@@ -4295,6 +4332,15 @@
           away.className = "team";
           away.textContent = match.away_team || "—";
           matchCell.append(home, vs, away);
+          var homeForm = formText(match.home_form);
+          var awayForm = formText(match.away_form);
+          if (homeForm || awayForm || match.single_supported !== undefined) {
+            var formLine = document.createElement("div");
+            formLine.className = "form-line";
+            if (homeForm) formLine.appendChild(formBadge("主 " + homeForm));
+            if (awayForm) formLine.appendChild(formBadge("客 " + awayForm));
+            matchCell.appendChild(formLine);
+          }
           var singleBadge = document.createElement("span");
           var singleOk = match.single_supported !== false && String(match.single || "1") !== "0";
           singleBadge.className = "single-badge " + (singleOk ? "is-single" : "is-parlay-only");

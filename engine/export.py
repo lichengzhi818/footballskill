@@ -137,6 +137,7 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
     model_pick = row.get("model_pick") or None
     model_source = row.get("model_source") or None
     model_significant = str(row.get("model_significant") or "") == "1"
+    form_meta = (model_meta or {}).get("form") if isinstance(model_meta, dict) else None
 
     # 乘法去水：Σ(1/o) = 1 + overround，返还率 = 1 / Σ(1/o)。
     payout_rate = 1.0 / (1.0 + overround) if overround is not None else 1.0 + ev_values["home"]
@@ -184,6 +185,12 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
         "model_edge": model_edge,
         "model_pick": model_pick,
         "model_meta": model_meta,
+        "home_form": (form_meta or {}).get("home_last5"),
+        "away_form": (form_meta or {}).get("away_last5"),
+        "home_venue_form": (form_meta or {}).get("home_venue_last5"),
+        "away_venue_form": (form_meta or {}).get("away_venue_last5"),
+        "home_form_factor": (form_meta or {}).get("home_factor"),
+        "away_form_factor": (form_meta or {}).get("away_factor"),
         "news_adjusted_probabilities": news_adjusted,
         "news_applied": news_adjusted is not None,
         "news_signal": news_item if news_adjusted else None,

@@ -226,6 +226,23 @@ def weighted_team_features(
     return overall
 
 
+def form_factor(stats: dict | None) -> float:
+    """近 5 场胜率 + 净胜球 -> 0.85~1.10 的攻防修正。"""
+    if not isinstance(stats, dict):
+        return 1.0
+    count = int(_num(stats.get("matches"), 0))
+    if count <= 0:
+        return 1.0
+    wins = _num(stats.get("w"))
+    draws = _num(stats.get("d"))
+    goals_for = _num(stats.get("gf"))
+    goals_against = _num(stats.get("ga"))
+    points_per_game = (wins * 3 + draws) / count
+    goal_diff = (goals_for - goals_against) / count
+    factor = 0.88 + 0.12 * (points_per_game / 3.0) + 0.03 * goal_diff
+    return max(0.85, min(1.10, factor))
+
+
 def predict_dixon_coles(
     home: dict,
     away: dict,
@@ -264,6 +281,16 @@ def predict_dixon_coles(
     lam_home = home_scored * away_conceded / league_home
     lam_away = away_scored * home_conceded / league_away
 
+    # 近期状态与主客场特质：4胜1平上修，5连败下修。
+    home_form = form_factor(home.get("last5"))
+    away_form = form_factor(away.get("last5"))
+    home_venue = form_factor(home.get("venue_last5"))
+    away_venue = form_factor(away.get("venue_last5"))
+    home_factor = 0.6 * home_form + 0.4 * home_venue
+    away_factor = 0.6 * away_form + 0.4 * away_venue
+    lam_home *= home_factor
+    lam_away *= away_factor
+
     # H2H 只做温和修正（15%），避免小样本交锋记录盖过近期状态。
     h2h_matches = int(_num((h2h or {}).get("matches")))
     if h2h_matches >= 2:
@@ -294,6 +321,14 @@ def predict_dixon_coles(
         "home_conceded": round(home_conceded, 4),
         "away_scored": round(away_scored, 4),
         "away_conceded": round(away_conceded, 4),
+        "form": {
+            "home_last5": home.get("last5"),
+            "away_last5": away.get("last5"),
+            "home_venue_last5": home.get("venue_last5"),
+            "away_venue_last5": away.get("venue_last5"),
+            "home_factor": round(home_factor, 4),
+            "away_factor": round(away_factor, 4),
+        },
     }
 
 
@@ -471,6 +506,7 @@ def attach_predictions(
                 "home_conceded": prediction["home_conceded"],
                 "away_scored": prediction["away_scored"],
                 "away_conceded": prediction["away_conceded"],
+                "form": prediction.get("form"),
                 "home_reset": features["home"].get("reset_date"),
                 "away_reset": features["away"].get("reset_date"),
                 "weight_model": weight_model,

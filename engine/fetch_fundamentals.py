@@ -276,6 +276,10 @@ def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
         if away_split:
             away["away_gf_pg"] = away_split["gf_pg"]
             away["away_ga_pg"] = away_split["ga_pg"]
+        home["last5"] = _stats(home_games, limit=5)
+        away["last5"] = _stats(away_games, limit=5)
+        home["venue_last5"] = _stats(home_games, "home", limit=5)
+        away["venue_last5"] = _stats(away_games, "away", limit=5)
         result[match_id] = {
             "home": {"team": home_team["name"], **home},
             "away": {"team": away_team["name"], **away},

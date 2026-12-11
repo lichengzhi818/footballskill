@@ -964,6 +964,17 @@ def _edge_legs(
                 "kelly": min(MAX_KELLY, ev / (price - 1)) if price > 1 else 0,
                 "score": prob + edge,
                 "single_supported": _supports_single(match),
+                "is_home": key == "home",
+                "form_factor": _number(
+                    match.get("home_form_factor") if key == "home"
+                    else match.get("away_form_factor") if key == "away"
+                    else None
+                ) or 1.0,
+                "venue_form": (
+                    match.get("home_venue_form") if key == "home"
+                    else match.get("away_venue_form") if key == "away"
+                    else None
+                ),
                 "high_risk": False,
                 "risk_reasons": [],
             }
@@ -1072,6 +1083,20 @@ def _ticket_bet(ticket: dict, stake: int) -> dict:
 
 def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
     legs = _edge_legs(matches, cfg, 0.03, 0.40)
+    # 客场避坑：状态低于平均线的客队不进入稳健型。
+    legs = [
+        leg for leg in legs
+        if leg.get("is_home") or float(leg.get("form_factor") or 1.0) >= 0.95
+    ]
+    # 同等 Edge 下，主场龙优先。
+    legs.sort(
+        key=lambda item: (
+            item["score"],
+            bool(item.get("is_home")),
+            float(item.get("form_factor") or 1.0),
+        ),
+        reverse=True,
+    )
     combos = []
     top = legs[:3]
     for i in range(len(top)):

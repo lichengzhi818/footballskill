@@ -43,6 +43,12 @@ class AnalysisResponse(BaseModel):
     )
     single: int = Field(default=0, description="竞彩是否支持单关：1 支持，0 不支持")
     single_supported: bool = Field(default=False, description="是否允许单关")
+    home_form: dict | None = Field(default=None, description="主队近5场胜平负/进失球")
+    away_form: dict | None = Field(default=None, description="客队近5场胜平负/进失球")
+    home_venue_form: dict | None = Field(default=None, description="主队近5个主场")
+    away_venue_form: dict | None = Field(default=None, description="客队近5个客场")
+    home_form_factor: float | None = Field(default=None, description="主队状态修正系数")
+    away_form_factor: float | None = Field(default=None, description="客队状态修正系数")
     confidence: Literal["低", "中", "高"]
     key_factors: list[str]
     risk_flags: list[str]

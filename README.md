@@ -62,6 +62,15 @@
   - ECharts 真实资金曲线
 - 最近 5 天胜率低于 40% 时亮红灯并提示“暂停下注，模型需重新校准”
 
+## 近期状态与主客场修正
+
+- `fetch_fundamentals.py` 增加近 5 场胜平负、进失球，以及主/客场近 5 场拆分
+- `predictor.form_factor()` 按近 5 场积分和净胜球生成 0.85~1.10 的攻防修正
+- 近 5 场 4 胜 1 平上修，5 连败下修
+- 客队近期客场状态差时，客胜概率进一步下调
+- 稳健型 2串1 过滤近况低于平均线的客队；同等条件优先主场
+- 前端在球队名旁显示“近5场 X胜X平X负”
+
 ## 资金分配（模型优势 + 允许微负 EV）
 
 - 候选不再要求绝对 EV > 0
@@ -248,6 +257,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 ```powershell
 python tests/test_pipeline_date.py
 python tests/test_single.py
+python tests/test_form.py
 python tests/test_settlement_dashboard.py
 python tests/test_predictor.py
 python tests/test_news.py
