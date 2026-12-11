@@ -243,6 +243,28 @@
     }
     .single-badge.is-single { color: var(--good); border: 1px solid rgba(63,185,80,.4); }
     .single-badge.is-parlay-only { color: var(--warn); border: 1px solid rgba(210,153,34,.4); }
+    .smart-money-tag {
+      display: inline-block;
+      margin: 3px 0 0 5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #ff9b42;
+      background: rgba(255, 155, 66, 0.12);
+      border: 1px solid rgba(255, 155, 66, 0.35);
+      font-size: 0.66rem;
+      font-weight: 600;
+    }
+    .smart-money-heading {
+      margin: 10px 0 6px;
+      color: #ff9b42;
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    .smart-money-card {
+      border-color: rgba(255, 155, 66, 0.45);
+      background: rgba(255, 155, 66, 0.06);
+      margin-bottom: 8px;
+    }
     .form-line { margin-top: 3px; }
     .totals-cell .model-sub { display: block; margin-top: 2px; }
     .totals-rec {
@@ -1350,7 +1372,8 @@
         portfolioDate: "",
         savedPortfolio: null,
         manualTotals: {},
-        manualPlans: {}
+        manualPlans: {},
+        smartMoney: null
       };
 
       var MANUAL_STORAGE_KEY = "footballskill.manualTTG.v1";
@@ -3330,6 +3353,7 @@
           error.textContent = (result && result.error) || "无法生成方案";
           portfolioResult.appendChild(error);
           renderManualPlans();
+          renderSmartMoney();
           return;
         }
 
@@ -3472,6 +3496,7 @@
           "同一场比赛不能在串关中重复；不强行花完预算；信号/赔率变化后请重新生成。";
         portfolioResult.appendChild(note);
         renderManualPlans();
+        renderSmartMoney();
       }
 
       function average(values) {
@@ -4312,6 +4337,7 @@
         }
         renderPlanner();
         renderManualPlans();
+        renderSmartMoney();
 
         var rows = visibleMatches();
         var hint = state.matches.length
@@ -4544,6 +4570,13 @@
           singleBadge.className = "single-badge " + (singleOk ? "is-single" : "is-parlay-only");
           singleBadge.textContent = singleOk ? "支持单关" : "仅限串关";
           matchCell.appendChild(singleBadge);
+          var smart = smartSignalFor(match);
+          if (smart) {
+            var smartTag = document.createElement("span");
+            smartTag.className = "smart-money-tag";
+            smartTag.textContent = "🔥 " + smart.label;
+            matchCell.appendChild(smartTag);
+          }
           row.appendChild(matchCell);
 
           var modelForRow = modelProbabilities(match);
@@ -4750,6 +4783,49 @@
         } catch (err) {
           /* ignore private mode/quota */
         }
+      }
+
+      function smartSignalFor(match) {
+        var signals = (state.smartMoney && state.smartMoney.signals) || [];
+        var matchId = String(match && match.match_id || "");
+        return signals.find(function (signal) {
+          return String(signal.match_id) === matchId;
+        }) || null;
+      }
+
+      function renderSmartMoney() {
+        if (!portfolioResult) return;
+        var old = document.getElementById("smartMoneyWrap");
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var signals = ((state.smartMoney && state.smartMoney.signals) || []).filter(function (signal) {
+          var date = String(signal.kickoff || "").slice(0, 10);
+          return !date || date === state.date;
+        });
+        if (!signals.length) return;
+        var wrap = document.createElement("div");
+        wrap.id = "smartMoneyWrap";
+        var heading = document.createElement("div");
+        heading.className = "smart-money-heading";
+        heading.textContent = "🔥 聪明钱资金异动";
+        wrap.appendChild(heading);
+        signals.forEach(function (signal) {
+          var card = document.createElement("article");
+          card.className = "portfolio-card smart-money-card";
+          var title = document.createElement("strong");
+          title.textContent = "跟单推荐 · " + signal.home + " vs " + signal.away;
+          var line = document.createElement("div");
+          line.className = "portfolio-leg";
+          line.textContent = "赛前 2 小时主胜 " + Number(signal.opening_home).toFixed(2) +
+            " → " + Number(signal.current_home).toFixed(2) +
+            "（" + (Number(signal.drop_pct) * 100).toFixed(1) + "%） · 买 主胜 @" +
+            Number(signal.current_home).toFixed(2);
+          var meta = document.createElement("div");
+          meta.className = "portfolio-meta";
+          meta.textContent = "资金异动跟单 · 验证仓 ¥2 · 不构成加仓建议";
+          card.append(title, line, meta);
+          wrap.appendChild(card);
+        });
+        portfolioResult.appendChild(wrap);
       }
 
       function renderManualPlans() {
@@ -5457,6 +5533,12 @@
       fetchJson(freshUrl("data/risk_config.json"), { cache: "no-store" })
         .then(applyRiskConfig)
         .catch(function () { /* 保留内置默认值 */ });
+      fetchJson(freshUrl("data/smart_money.json"), { cache: "no-store" })
+        .then(function (data) {
+          state.smartMoney = data;
+          render();
+        })
+        .catch(function () { /* 没有异动数据时静默 */ });
 
       // 当天数据每 5 分钟静默刷新（页面可见时）。离线单文件版是快照，不刷新。
       setInterval(function () {

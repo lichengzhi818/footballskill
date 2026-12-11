@@ -53,6 +53,7 @@ def main() -> int:
         print("\n[skip] DEEPSEEK_API_KEY 未设置，跳过赛前 AI 情报（不影响赔率）")
     run(pipeline_command)
     run([sys.executable, "engine/export.py"])
+    run([sys.executable, "engine/smart_money.py", "--snapshot", "--signals"])
     run([sys.executable, "engine/record_plan.py", "--scheme", "balanced"])
     run([sys.executable, "engine/audit_filters.py"])
     run([sys.executable, "engine/update_closing.py"])

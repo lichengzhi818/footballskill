@@ -300,6 +300,18 @@ date,team,event_type,detail
   - 大 2.5 = 总进球 3、4、5、6、7+
   - 精准进球数 = 直接买对应总进球数（仅手动录单）
 
+## 聪明钱 / CLV
+
+- `python engine/smart_money.py --snapshot --signals`：记录当前赔率并生成资金异动信号
+- 记录字段：开盘、赛前 2 小时、主胜赔率变化
+- 主胜赔率从开盘到赛前 2 小时跌幅 ≥10%：生成“主胜资金异动”跟单标签
+- 前端显示橙色“🔥 主胜资金异动”标签和验证仓跟单卡片
+- 历史回测：`python engine/smart_money.py --backtest`
+  - 使用 `history_matches.csv` 开盘/收盘价（收盘作为赛前价格代理）
+  - 只买主胜跌幅 ≥10% 的比赛
+  - 当前结果：412 个信号，胜率 33.3%，ROI -9.89%，最终 665.82 元
+  - **当前仍为负收益，严禁实盘**
+
 ## Git 安全与 SSL
 
 如果 `git fetch` 报 SSL 错误：
