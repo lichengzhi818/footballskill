@@ -10,6 +10,10 @@ pydantic>=2,<3
 # 本地回测资金曲线绘图（engine/backtest.py）
 matplotlib>=3.8,<4
 
+# 机器学习三分类
+xgboost>=2,<4
+scikit-learn>=1.3,<2
+
 # 赛前新闻搜索（可选；未安装时自动回退 Google News RSS/ESPN）
 duckduckgo-search>=8,<9
 

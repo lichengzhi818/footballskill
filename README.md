@@ -62,6 +62,15 @@
   - ECharts 真实资金曲线
 - 最近 5 天胜率低于 40% 时亮红灯并提示“暂停下注，模型需重新校准”
 
+## XGBoost 三分类
+
+- `python engine/ml_model.py` 训练并保存 `output/model.pkl`
+- 特征：近 5 场进球/失球/积分、主客场拆分、H2H、休息天数、去水市场概率
+- 时间顺序 8:2 切分，避免未来数据泄漏
+- 当前测试集 Accuracy 50.27%，市场基准 52.26%
+- `pipeline.py --predict` 会加载模型；Accuracy 低于 45% 时自动回退 Dixon-Coles
+- 依赖：`xgboost`、`scikit-learn`、`joblib`
+
 ## 历史回测
 
 - `python engine/backtest.py`
@@ -280,6 +289,7 @@ python engine/standalone.py   # 生成 football-dashboard.html，可双击打开
 python tests/test_pipeline_date.py
 python tests/test_single.py
 python tests/test_form.py
+python tests/test_ml.py
 python tests/test_settlement_dashboard.py
 python tests/test_predictor.py
 python tests/test_news.py

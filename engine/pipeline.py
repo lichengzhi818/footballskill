@@ -514,9 +514,14 @@ def main():
 
             fundamentals = build_fundamentals(rows)
             results = attach_predictions(results, fundamentals)
+            try:
+                from ml_model import apply_ml_predictions
+            except ModuleNotFoundError:
+                from engine.ml_model import apply_ml_predictions
+            results = apply_ml_predictions(results, fundamentals)
             write_probabilities(OUTPUT_CSV, results)
             model_count = sum(1 for row in results if row.get("model_source"))
-            print(f"Dixon-Coles 已接入：{model_count}/{len(results)} 场有模型概率")
+            print(f"预测模型已接入：{model_count}/{len(results)} 场")
         except Exception as exc:
             print(f"警告：预测模型接入失败，保留市场概率：{exc}")
 

@@ -915,9 +915,9 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
 
 
 def _form_text(stats: dict | None) -> str:
-    if not isinstance(stats, dict) or not int(_num(stats.get("matches"), 0)):
+    if not isinstance(stats, dict) or not int(_number(stats.get("matches")) or 0):
         return ""
-    return f"{int(_num(stats.get('w')))}胜{int(_num(stats.get('d')))}平{int(_num(stats.get('l')))}负"
+    return f"{int(_number(stats.get('w')) or 0)}胜{int(_number(stats.get('d')) or 0)}平{int(_number(stats.get('l')) or 0)}负"
 
 
 def _leg_reason(leg: dict) -> str:

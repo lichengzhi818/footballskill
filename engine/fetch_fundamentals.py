@@ -270,6 +270,16 @@ def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
             continue
         home = dict(home_all)
         away = dict(away_all)
+        for side, games in (("home", home_games), ("away", away_games)):
+            target = home if side == "home" else away
+            if games:
+                try:
+                    last = datetime.fromisoformat(games[0]["date"].replace("Z", "+00:00")).date()
+                    target["rest_days"] = max(0, (as_of - last).days)
+                except (ValueError, TypeError):
+                    target["rest_days"] = 7
+            else:
+                target["rest_days"] = 7
         if home_split:
             home["home_gf_pg"] = home_split["gf_pg"]
             home["home_ga_pg"] = home_split["ga_pg"]
