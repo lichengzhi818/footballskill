@@ -12,6 +12,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import statistics
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -22,13 +23,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kelly import ev, kelly_fraction  # noqa: E402
 from predictor import adjust_for_news  # noqa: E402
 
-DATA_DIR = PROJECT_ROOT / "web" / "public" / "data"
-INPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
+
+def _env_path(name: str, default: Path) -> Path:
+    value = os.environ.get(name)
+    return Path(value) if value else default
+
+
+DATA_DIR = _env_path("EXPORT_DATA_DIR", PROJECT_ROOT / "web" / "public" / "data")
+INPUT_CSV = _env_path("EXPORT_INPUT_CSV", PROJECT_ROOT / "output" / "probabilities.csv")
 OUTPUT_JSON = DATA_DIR / "today.json"
 META_JSON = DATA_DIR / "meta.json"
 HISTORY_DIR = DATA_DIR / "history"
 HISTORY_INDEX = HISTORY_DIR / "index.json"
-PIPELINE_META = PROJECT_ROOT / "data" / "pipeline_meta.json"
+PIPELINE_META = _env_path("EXPORT_PIPELINE_META", PROJECT_ROOT / "data" / "pipeline_meta.json")
 NEWS_JSON = DATA_DIR / "news_signals.json"
 CN_TZ = timezone(timedelta(hours=8))
 
@@ -223,6 +230,43 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
     }
 
 
+def _merge_previous(record: dict, previous: dict | None) -> dict:
+    """CSV 缺列时保留上一份合法模型/大小球字段，避免空值覆盖。"""
+    if not previous:
+        return record
+    scalar_keys = (
+        "model_source", "model_edge", "model_pick", "model_meta",
+        "home_form", "away_form", "home_venue_form", "away_venue_form",
+        "home_form_factor", "away_form_factor",
+        "best_exact_goals", "best_exact_goals_prob",
+        "best_exact_goals_odds", "best_exact_goals_ev",
+        "totals_recommendation", "totals_source",
+    )
+    for key in scalar_keys:
+        if record.get(key) in (None, "", 0, 0.0) and previous.get(key) not in (None, "", 0, 0.0):
+            record[key] = previous[key]
+    for key in ("model_probabilities", "blended_probabilities", "total_goals_probabilities",
+                "exact_goals_odds"):
+        if not record.get(key) and previous.get(key):
+            record[key] = previous[key]
+    totals = record.get("totals_probabilities") or {}
+    if float(totals.get("over25") or 0) <= 0:
+        if previous.get("totals_probabilities"):
+            record["totals_probabilities"] = previous["totals_probabilities"]
+    if not (record.get("totals_odds") or {}).get("over25"):
+        if previous.get("totals_odds"):
+            record["totals_odds"] = previous["totals_odds"]
+    if not (record.get("totals_market_probabilities") or {}).get("over25"):
+        if previous.get("totals_market_probabilities"):
+            record["totals_market_probabilities"] = previous["totals_market_probabilities"]
+    meta = record.get("model_meta")
+    old_meta = previous.get("model_meta")
+    if isinstance(meta, dict) and isinstance(old_meta, dict) and "form" not in meta and old_meta.get("form"):
+        meta["form"] = old_meta["form"]
+        record["model_meta"] = meta
+    return record
+
+
 def build_meta(
     records: list[dict],
     generated_at: str | None = None,
@@ -360,7 +404,18 @@ def export(
 ) -> list[dict]:
     """写出 today.json、历史备份、meta.json 与历史索引，返回记录列表。"""
     news = _load_news()
-    records = [row_to_analysis(row, news=news) for row in read_rows()]
+    previous = {}
+    if path.is_file():
+        try:
+            for item in json.loads(path.read_text(encoding="utf-8")):
+                if isinstance(item, dict) and item.get("match_id"):
+                    previous[str(item["match_id"])] = item
+        except (OSError, json.JSONDecodeError, TypeError):
+            previous = {}
+    records = [
+        _merge_previous(row_to_analysis(row, news=news), previous.get(str(row.get("match_id"))))
+        for row in read_rows()
+    ]
     match_ids = [record["match_id"] for record in records]
     if len(match_ids) != len(set(match_ids)):
         raise ValueError("probabilities.csv 中提取到重复的 match_id")

@@ -38,3 +38,7 @@ Thumbs.db
 *.pkl
 /output/backtest_ml_curve.png
 
+
+# 管道元数据：generated_at 每次运行都变，不纳入版本库
+/data/pipeline_meta.json
+

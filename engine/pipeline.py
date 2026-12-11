@@ -15,10 +15,17 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-INPUT_CSV = PROJECT_ROOT / "data" / "odds.csv"
-OUTPUT_CSV = PROJECT_ROOT / "output" / "probabilities.csv"
-ALIASES_JSON = PROJECT_ROOT / "data" / "team_aliases.json"
-PIPELINE_META = PROJECT_ROOT / "data" / "pipeline_meta.json"
+
+
+def _env_path(name: str, default: Path) -> Path:
+    value = os.environ.get(name)
+    return Path(value) if value else default
+
+
+INPUT_CSV = _env_path("PIPELINE_INPUT_CSV", PROJECT_ROOT / "data" / "odds.csv")
+OUTPUT_CSV = _env_path("PIPELINE_OUTPUT_CSV", PROJECT_ROOT / "output" / "probabilities.csv")
+ALIASES_JSON = _env_path("PIPELINE_ALIASES", PROJECT_ROOT / "data" / "team_aliases.json")
+PIPELINE_META = _env_path("PIPELINE_META", PROJECT_ROOT / "data" / "pipeline_meta.json")
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
 CN_TZ = timezone(timedelta(hours=8))
@@ -452,7 +459,7 @@ def main():
     parser.add_argument("--date", default="today", help="目标日期：today / YYYY-MM-DD / YYMMDD")
     parser.add_argument(
         "--source",
-        choices=("auto", "sporttery", "espn"),
+        choices=("auto", "sporttery", "espn", "local"),
         default="auto",
         help="auto=先 Sporttery 再 ESPN；sporttery=只直连；espn=强制备用源",
     )
@@ -471,6 +478,12 @@ def main():
 
     rows = None
     errors = []
+
+    if args.source == "local":
+        rows = read_odds(INPUT_CSV)
+        for row in rows:
+            row.setdefault("source", "local_csv")
+        print(f"local：读取 {len(rows)} 场本地赔率")
 
     if args.source in ("auto", "sporttery"):
         try:

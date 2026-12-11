@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,10 +18,28 @@ from engine.kelly import ev, kelly_fraction
 
 TODAY = ROOT / "web" / "public" / "data" / "today.json"
 SERVER = ROOT / "mcp_server.py"
+PRODUCTION_FILES = [
+    ROOT / "data" / "odds.csv",
+    ROOT / "data" / "odds_snapshots.csv",
+    ROOT / "data" / "pipeline_meta.json",
+    ROOT / "output" / "probabilities.csv",
+    TODAY,
+    ROOT / "web" / "public" / "data" / "meta.json",
+    ROOT / "web" / "public" / "data" / "fundamentals.json",
+    ROOT / "web" / "public" / "data" / "ledger.json",
+    ROOT / "web" / "public" / "data" / "history" / "index.json",
+]
 
 
 def sha() -> str:
     return hashlib.sha256(TODAY.read_bytes()).hexdigest()
+
+
+def snapshot() -> dict:
+    return {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in PRODUCTION_FILES if path.is_file()
+    }
 
 
 def run(message: str) -> None:
@@ -30,7 +49,7 @@ def run(message: str) -> None:
 def main() -> None:
     # Keep the MCP tool calls deterministic: no real DeepSeek request in tests.
     os.environ.pop("DEEPSEEK_API_KEY", None)
-    before = sha()
+    before = snapshot()
     data = json.loads(TODAY.read_text(encoding="utf-8"))
     assert isinstance(data, list) and len(data) >= 1
     run("[1] JSON parse OK, ids: " + str([m["match_id"] for m in data]))
@@ -123,17 +142,39 @@ def main() -> None:
     assert isinstance(b, list) and len(b) == 2
     run("[4] JSON-RPC batch OK")
 
-    for script in ("engine/pipeline.py", "engine/kelly.py"):
+    # P0: 所有 pipeline/export 写操作都在 tempfile sandbox 中进行。
+    sandbox = tempfile.TemporaryDirectory(prefix=".e2e-", dir=ROOT)
+    tmp = Path(sandbox.name)
+    for sub in ("data", "output", "web/public/data/history"):
+        (tmp / sub).mkdir(parents=True, exist_ok=True)
+    for source in ("data/odds.csv", "data/team_aliases.json", "data/team_events.csv",
+                   "output/probabilities.csv", "data/pipeline_meta.json"):
+        src = ROOT / source
+        if src.is_file():
+            shutil.copy2(src, tmp / source)
+    sandbox_env = os.environ.copy()
+    sandbox_env.update({
+        "PIPELINE_INPUT_CSV": str(tmp / "data/odds.csv"),
+        "PIPELINE_OUTPUT_CSV": str(tmp / "output/probabilities.csv"),
+        "PIPELINE_META": str(tmp / "data/pipeline_meta.json"),
+        "PIPELINE_ALIASES": str(tmp / "data/team_aliases.json"),
+        "EXPORT_INPUT_CSV": str(tmp / "output/probabilities.csv"),
+        "EXPORT_DATA_DIR": str(tmp / "web/public/data"),
+        "EXPORT_PIPELINE_META": str(tmp / "data/pipeline_meta.json"),
+    })
+
+    for script, extra in (("engine/pipeline.py", ["--source", "local"]), ("engine/kelly.py", [])):
         r = subprocess.run(
-            [sys.executable, str(ROOT / script)],
-            capture_output=True, text=True, encoding="utf-8",
+            [sys.executable, str(ROOT / script), *extra],
+            capture_output=True, text=True, encoding="utf-8", env=sandbox_env,
         )
         assert r.returncode == 0, (script, r.stderr)
         tail = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "(no output)"
-        run("[5] " + script + " OK: " + tail)
+        run("[5] " + script + " OK (sandbox): " + tail)
 
-    assert sha() == before
-    run("[6] read-only check OK, sha256 unchanged: " + before[:16])
+    after = snapshot()
+    assert after == before, {key: (before.get(key), after.get(key)) for key in set(before)|set(after) if before.get(key)!=after.get(key)}
+    run("[6] read-only check OK: production hashes unchanged (%d files)" % len(before))
 
     try:
         from engine.pipeline import fetch_sporttery_odds, process_rows
@@ -175,27 +216,37 @@ def main() -> None:
     run("[8] DeepSeek mock OK: narrative replaced, model/prompt correct")
 
     # export.py: today.json + history/YYYY-MM-DD.json + meta.json + index.json.
-    # 用工作区内的临时目录（而不是系统 tempfile）：Windows 上 tempfile 会给目录
-    # 收紧 ACL，受限令牌下反而无法写入；工作区目录继承的权限更稳定。
     from datetime import date
-    from engine.export import export as export_records
+    import engine.export as export_module
 
-    tmp = ROOT / f".tmp-e2e-{os.getpid()}"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    export_module.INPUT_CSV = tmp / "output/probabilities.csv"
+    export_module.PIPELINE_META = tmp / "data/pipeline_meta.json"
+    export_target = tmp / "web/public/data/today.json"
+    first_row = next(iter(export_module.read_rows()))
+    first_id = str(first_row["match_id"])
+    export_target.write_text(json.dumps([{
+        "match_id": first_id,
+        "model_source": "dixon-coles",
+        "model_probabilities": {"home": 0.41, "draw": 0.27, "away": 0.32},
+        "blended_probabilities": {"home": 0.40, "draw": 0.28, "away": 0.32},
+        "totals_probabilities": {"over25": 0.55, "under25": 0.45},
+    }], ensure_ascii=False), encoding="utf-8")
     try:
-        exported = export_records(
-            path=tmp / "today.json",
-            history_dir=tmp / "history",
+        exported = export_module.export(
+            path=export_target,
+            history_dir=tmp / "web/public/data/history",
             day=date(2026, 1, 2),
         )
-        main_json = json.loads((tmp / "today.json").read_text(encoding="utf-8"))
+        assert exported[0]["model_source"] == "dixon-coles"
+        assert exported[0]["model_probabilities"]["home"] == 0.41
+        assert exported[0]["totals_probabilities"]["over25"] == 0.55
+        main_json = json.loads(export_target.read_text(encoding="utf-8"))
         backup_json = json.loads(
-            (tmp / "history" / "2026-01-02.json").read_text(encoding="utf-8")
+            (tmp / "web/public/data/history/2026-01-02.json").read_text(encoding="utf-8")
         )
-        meta = json.loads((tmp / "meta.json").read_text(encoding="utf-8"))
+        meta = json.loads((tmp / "web/public/data/meta.json").read_text(encoding="utf-8"))
         index = json.loads(
-            (tmp / "history" / "index.json").read_text(encoding="utf-8")
+            (tmp / "web/public/data/history/index.json").read_text(encoding="utf-8")
         )
         assert exported == main_json == backup_json
         assert backup_json and all("narrative" in m for m in backup_json)
@@ -207,8 +258,8 @@ def main() -> None:
         assert index["dates"][0]["date"] == "2026-01-02"
         assert index["dates"][0]["match_count"] == len(exported)
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    run("[9] export history/meta/index OK")
+        sandbox.cleanup()
+    run("[9] export history/meta/index OK (sandbox)")
 
     # index.html: 日期选择、历史路径、搜索/排序、详情弹窗、可访问性标记。
     html = (ROOT / "web" / "public" / "index.html").read_text(encoding="utf-8")
@@ -238,6 +289,12 @@ def main() -> None:
         js_file.unlink(missing_ok=True)
     run("[11] index.html filters/sort/modal/signals/planner markers OK")
 
+    after = snapshot()
+    assert after == before, {
+        key: (before.get(key), after.get(key))
+        for key in set(before) | set(after) if before.get(key) != after.get(key)
+    }
+    run("[12] production hashes unchanged after sandbox")
     run("ALL TESTS PASSED")
 
 
