@@ -461,6 +461,8 @@ def export(
             payload = json.loads(CLV_JSON.read_text(encoding="utf-8"))
             for signal in payload.get("signals", []):
                 clv_map[str(signal.get("match_id"))] = signal
+            for outflow in payload.get("outflows", []):
+                clv_map.setdefault(str(outflow.get("match_id")), outflow)
         except (OSError, json.JSONDecodeError, TypeError):
             clv_map = {}
     for record in records:
