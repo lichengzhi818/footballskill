@@ -4629,7 +4629,8 @@
               exact.className = "exact-goals";
               exact.textContent = "精准 " + match.best_exact_goals + " 球 " +
                 pct(match.best_exact_goals_prob) + " @" +
-                Number(match.best_exact_goals_odds || 0).toFixed(2);
+                Number(match.best_exact_goals_odds || 0).toFixed(2) +
+                " · 需手动录赔率";
               totalsCell.appendChild(exact);
             }
           } else {
