@@ -276,6 +276,28 @@ date,team,event_type,detail
 - 自动结算也支持 `data/ledger.csv` 中 `pending` 的真实下注
 - 运行 `python run_local.py` 时会自动执行审计与结算步骤
 
+## Git 安全与 SSL
+
+如果 `git fetch` 报 SSL 错误：
+
+```powershell
+git config --global http.sslBackend openssl
+git fetch origin
+```
+
+不要把 PAT 明文写进 remote URL。推荐：
+
+```powershell
+git remote set-url origin https://github.com/lichengzhi818/footballskill.git
+git config --global credential.helper manager
+```
+
+下次 push 会由 Git Credential Manager 安全保存凭据；也可以改用 SSH：
+
+```powershell
+git remote set-url origin git@github.com:lichengzhi818/footballskill.git
+```
+
 ## 本地运行
 
 ```powershell

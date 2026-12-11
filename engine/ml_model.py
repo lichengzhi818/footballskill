@@ -40,7 +40,7 @@ FEATURES = [
     "home_rest", "away_rest",
     "market_home", "market_draw", "market_away", "overround",
 ]
-MIN_ACCURACY = 0.45  # 仅保留给旧脚本兼容，接入判定已改为相对市场指标
+# 准入判定使用相对市场 Brier/LogLoss/CLV，不再使用绝对 Accuracy 阈值。
 
 
 def _num(value: Any, default: float = 0.0) -> float:
