@@ -451,7 +451,7 @@ def evaluate_exact_goals(
     bankroll: float = 1000.0,
     risk: str = "balanced",
 ) -> dict:
-    """手动录入 TTG 赔率后的真实 EV 与建议投入。"""
+    """手动录入 TTG 赔率后的 EV；低概率/高赔率强制风控。"""
     cfg = get_profile(risk)
     outcomes = []
     for key in ("0", "1", "2", "3", "4", "5", "6", "7+"):
@@ -460,26 +460,35 @@ def evaluate_exact_goals(
         if probability is None or price is None or probability <= 0 or price <= 1:
             continue
         ev = probability * price - 1
+        blocked = probability < 0.20 or price > 6.0
         kelly = max(0.0, ev / (price - 1))
         stake = min(
             max(0.0, bankroll * float(cfg["max_single"])),
             max(0.0, bankroll * kelly * float(cfg["fraction"])),
         )
+        if probability < 0.30:
+            stake = min(stake, 2.0)
         stake = math.floor(stake / 2) * 2
+        if blocked:
+            stake = 0
         outcomes.append({
             "goals": key,
             "probability": probability,
             "odds": price,
             "ev": ev,
             "stake": stake,
-            "value": ev > 0,
+            "value": ev > 0 and not blocked,
+            "blocked": blocked,
+            "risk_reason": "极端小概率事件，系统已拦截" if blocked else "",
         })
     outcomes.sort(key=lambda item: (item["ev"], item["probability"]), reverse=True)
+    eligible = [item for item in outcomes if not item["blocked"]]
     return {
         "risk": risk,
         "outcomes": outcomes,
-        "best": outcomes[0] if outcomes else None,
-        "has_value": bool(outcomes and outcomes[0]["ev"] > 0),
+        "best": eligible[0] if eligible else None,
+        "has_value": bool(eligible and eligible[0]["ev"] > 0),
+        "blocked_count": sum(1 for item in outcomes if item["blocked"]),
     }
 
 

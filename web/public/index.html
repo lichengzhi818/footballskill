@@ -630,6 +630,13 @@
     .manual-table th, .manual-table td { padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: right; }
     .manual-table th:first-child, .manual-table td:first-child { text-align: left; }
     .manual-table tr.manual-best { color: var(--good); font-weight: 600; }
+    .manual-table tr.manual-blocked { color: var(--muted); background: rgba(110, 118, 129, 0.10); }
+    .manual-risk-label { color: var(--warn) !important; font-size: 0.68rem; }
+    .manual-plan-card.is-extreme {
+      opacity: 0.68;
+      border-style: dashed;
+      background: var(--panel-2);
+    }
 
     .risk-warning {
       margin: 0 0 8px;
@@ -4736,7 +4743,7 @@
       function renderManualPlans() {
         if (!portfolioResult) return;
         var old = document.getElementById("manualPlanWrap");
-        if (old) old.remove();
+        if (old && old.parentNode) old.parentNode.removeChild(old);
         var plans = Object.keys(state.manualPlans || {}).map(function (key) {
           return state.manualPlans[key];
         }).filter(Boolean);
@@ -4751,7 +4758,14 @@
         cards.className = "portfolio-cards";
         plans.forEach(function (plan) {
           var card = document.createElement("article");
-          card.className = "portfolio-card manual-plan-card";
+          card.className = "portfolio-card manual-plan-card" +
+            (plan.prob < 0.20 || plan.odds > 6 ? " is-extreme" : "");
+          if (plan.prob < 0.20 || plan.odds > 6) {
+            var warning = document.createElement("div");
+            warning.className = "manual-risk-label";
+            warning.textContent = "⚠️ 高风险博冷，系统已拦截（不建议重仓）";
+            card.appendChild(warning);
+          }
           var head = document.createElement("div");
           head.className = "portfolio-card-head";
           var title = document.createElement("strong");
@@ -4865,10 +4879,15 @@
             if (!(odds > 1) || !(prob > 0)) return;
             oddsMap[key] = odds;
             var ev = prob * odds - 1;
+            var blocked = prob < 0.20 || odds > 6.0;
             var kelly = Math.max(0, ev / (odds - 1));
             var stake = Math.min(bankroll * maxSingle, bankroll * kelly * fraction);
+            if (prob < 0.30) stake = Math.min(stake, 2);
             stake = Math.floor(stake / 2) * 2;
-            rows.push({ goals: key, odds: odds, prob: prob, ev: ev, stake: stake });
+            if (blocked) stake = 0;
+            rows.push({ goals: key, odds: odds, prob: prob, ev: ev, stake: stake,
+              blocked: blocked,
+              risk_reason: blocked ? "极端小概率事件，系统已拦截" : "" });
           });
           rows.sort(function (a, b) { return (b.ev - a.ev) || (b.prob - a.prob); });
           return { rows: rows, oddsMap: oddsMap };
@@ -4881,18 +4900,18 @@
             result.textContent = "请至少填写一个真实赔率（必须大于 1.00）。";
             return;
           }
+          var eligible = rows.filter(function (row) { return !row.blocked; });
           state.manualTotals = state.manualTotals || {};
           state.manualTotals[match.match_id] = parsed.oddsMap;
           saveManualState();
-          var best = rows[0];
           result.textContent = "";
-          var summary = document.createElement("div");
-          summary.className = "manual-summary " + (best.ev > 0 ? "is-good" : "is-bad");
-          summary.textContent = best.ev > 0
-            ? "✅ 最值得买：总进球数 " + best.goals + " 球 @ " + best.odds.toFixed(2) +
-              " · EV " + signedPct(best.ev) + " · 建议投入 " + money(best.stake)
-            : "⚠️ 当前没有正 EV 选项；最高项 " + best.goals + " 球 EV " + signedPct(best.ev);
-          result.appendChild(summary);
+          if (!eligible.length) {
+            var blockedSummary = document.createElement("div");
+            blockedSummary.className = "manual-summary is-bad";
+            blockedSummary.textContent = "⚠️ 所有选项均为极端小概率或高赔率，系统已全部拦截。";
+            result.appendChild(blockedSummary);
+          }
+          var best = eligible[0] || null;
 
           var table = document.createElement("table");
           table.className = "manual-table";
@@ -4908,19 +4927,32 @@
           var tbody = document.createElement("tbody");
           rows.forEach(function (row) {
             var tr = document.createElement("tr");
-            if (row === best && row.ev > 0) tr.className = "manual-best";
+            if (row.blocked) tr.className = "manual-blocked";
+            else if (row === best && row.ev > 0) tr.className = "manual-best";
             [row.goals + " 球", row.odds.toFixed(2), pct(row.prob),
-             signedPct(row.ev), row.ev > 0 ? money(row.stake) : "—"].forEach(function (text) {
+             signedPct(row.ev), row.blocked ? "拦截" : (row.ev > 0 ? money(row.stake) : "—")].forEach(function (text) {
               var cell = document.createElement("td");
               cell.textContent = text;
               tr.appendChild(cell);
             });
+            if (row.blocked) {
+              var risk = document.createElement("td");
+              risk.className = "manual-risk-label";
+              risk.textContent = "⚠️ 高风险博冷，系统已拦截（不建议重仓）";
+              tr.appendChild(risk);
+            }
             tbody.appendChild(tr);
           });
           table.appendChild(tbody);
           result.appendChild(table);
 
           state.manualPlans = state.manualPlans || {};
+          if (!best) {
+            delete state.manualPlans[match.match_id];
+            saveManualState();
+            renderManualPlans();
+            return;
+          }
           if (best.ev > 0) {
             state.manualPlans[match.match_id] = manualPlanFor(match, best, parsed.oddsMap);
             saveManualState();

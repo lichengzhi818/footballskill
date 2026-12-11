@@ -54,6 +54,16 @@ def main() -> None:
     )
     check(manual["best"]["goals"] == "2", "手动赔率找出最高 EV 的 2 球")
     check(manual["best"]["stake"] >= 2, "给出建议投入金额")
+    check(manual["best"]["stake"] <= 2, "低概率 20-30% 单注封顶 2 元")
+
+    blocked = evaluate_exact_goals(
+        {"0": 0.05, "7+": 0.10},
+        {"0": 12.0, "7+": 21.0},
+        bankroll=1000,
+        risk="balanced",
+    )
+    check(blocked["best"] is None, "低概率/高赔率全部拦截")
+    check(blocked["blocked_count"] == 2, "极端选项标记为拦截")
 
     exact_match = match("3", "E", "F", wdl=False, totals=False)
     exact_match.update({
