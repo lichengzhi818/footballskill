@@ -60,6 +60,7 @@ class AnalysisResponse(BaseModel):
     totals_market_probabilities: dict | None = Field(default=None, description="大/小2.5市场去水概率")
     totals_recommendation: str = Field(default="", description="大小球推荐标签")
     totals_source: str = Field(default="", description="大小球赔率来源")
+    clv_signal: dict | None = Field(default=None, description="CLV 资金异动信号")
     confidence: Literal["低", "中", "高"]
     key_factors: list[str]
     risk_flags: list[str]

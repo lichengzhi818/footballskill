@@ -312,6 +312,26 @@ date,team,event_type,detail
   - 当前结果：412 个信号，胜率 33.3%，ROI -9.89%，最终 665.82 元
   - **当前仍为负收益，严禁实盘**
 
+## CLV 收盘线价值
+
+- `pipeline.py` 每次抓取后追加 `data/odds_history.csv` 快照
+- `engine/clv_analyzer.py` 比对同场最早/最新赔率，跌幅 ≥8% 标记聪明钱异动
+- 输出 `web/public/data/clv_signals.json`
+- 前端比赛表新增“资金异动”列，异动显示绿色 🔥
+- `optimizer.py` 对异动方向增加资金优先级
+- CLV 回测：`python engine/backtest.py --clv`
+
+当前 CLV 回测：
+
+```text
+信号 643 场
+胜率 26.7%
+ROI -26.24%
+最终本金 48.71 元
+```
+
+结论：CLV 异动单买历史仍为负收益，不能实盘。
+
 ## Git 安全与 SSL
 
 如果 `git fetch` 报 SSL 错误：

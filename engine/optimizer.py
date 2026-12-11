@@ -999,6 +999,9 @@ def _leg_reason(leg: dict) -> str:
     if odds > 1:
         implied = 1.0 / odds
         parts.append(f"赔率 {odds:.2f}（市场隐含 {implied:.1%}），价值区间充分")
+    signal = leg.get("clv_signal") or {}
+    if signal.get("type") == "inflow":
+        parts.append(f"收盘线异动：{signal.get('label', '赔率下降')}")
     return "；".join(parts) + "。"
 
 
@@ -1051,7 +1054,13 @@ def _edge_legs(
                 "expected_return": prob * price,
                 "ev": ev,
                 "kelly": min(MAX_KELLY, ev / (price - 1)) if price > 1 else 0,
-                "score": prob + edge,
+                "score": prob + edge + (
+                    0.035 if (match.get("clv_signal") or {}).get("type") == "inflow"
+                    and (match.get("clv_signal") or {}).get("outcome") == key else 0
+                ),
+                "clv_signal": match.get("clv_signal") if (
+                    (match.get("clv_signal") or {}).get("outcome") == key
+                ) else None,
                 "single_supported": _supports_single(match),
                 "is_home": key == "home",
                 "form_factor": _number(

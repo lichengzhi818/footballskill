@@ -254,6 +254,13 @@
       font-size: 0.66rem;
       font-weight: 600;
     }
+    .clv-inflow {
+      color: var(--good);
+      font-size: 0.7rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .clv-outflow { color: var(--muted); font-size: 0.68rem; }
     .smart-money-heading {
       margin: 10px 0 6px;
       color: #ff9b42;
@@ -2682,6 +2689,9 @@
         if (odds > 1) {
           parts.push("赔率 " + odds.toFixed(2) + "（市场隐含 " + pct(1 / odds) + "），价值区间充分");
         }
+        if (leg.clv_signal && leg.clv_signal.type === "inflow") {
+          parts.push("收盘线异动：" + (leg.clv_signal.label || "赔率下降"));
+        }
         return parts.join("；") + "。";
       }
 
@@ -2719,7 +2729,12 @@
               expectedReturn: prob * price,
               ev: ev,
               kelly: Math.min(0.25, ev / (price - 1)),
-              score: prob + edge,
+              score: prob + edge + (
+                match.clv_signal && match.clv_signal.type === "inflow" &&
+                match.clv_signal.outcome === key ? 0.035 : 0
+              ),
+              clv_signal: match.clv_signal && match.clv_signal.outcome === key
+                ? match.clv_signal : null,
               is_home: key === "home",
               form_factor: Number(
                 key === "home" ? match.home_form_factor
@@ -4478,6 +4493,7 @@
           { key: "draw", label: "平局（市场/模型）", sortable: true },
           { key: "away", label: "客胜（市场/模型）", sortable: true },
           { key: "totals", label: "大小球 2.5", sortable: false },
+          { key: "clv", label: "资金异动", sortable: false },
           { key: "model", label: "模型优势", sortable: false },
           { key: "payout", label: "返还率", sortable: true },
           { key: "action", label: "操作", sortable: false }
@@ -4616,6 +4632,24 @@
             totalsCell.textContent = "—";
           }
           row.appendChild(totalsCell);
+
+          var clvCell = document.createElement("td");
+          clvCell.className = "clv-cell";
+          if (match.clv_signal && match.clv_signal.type === "inflow") {
+            var clvTag = document.createElement("span");
+            clvTag.className = "clv-inflow";
+            clvTag.textContent = "🔥 " + match.clv_signal.label;
+            clvCell.appendChild(clvTag);
+          } else if (match.clv_signal && match.clv_signal.type === "outflow") {
+            var outTag = document.createElement("span");
+            outTag.className = "clv-outflow";
+            outTag.textContent = "↓ " + match.clv_signal.label;
+            clvCell.appendChild(outTag);
+          } else {
+            clvCell.className += " muted";
+            clvCell.textContent = "—";
+          }
+          row.appendChild(clvCell);
 
           var modelCell = document.createElement("td");
           var guard = modelGuardReasons(match);

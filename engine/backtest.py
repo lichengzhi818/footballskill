@@ -18,7 +18,9 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
+import json
 import statistics
 from datetime import date
 from pathlib import Path
@@ -275,5 +277,81 @@ def main() -> int:
     return 0
 
 
+def clv_backtest() -> int:
+    """只买开盘到收盘跌幅 >=8% 的方向，按收盘价结算。"""
+    rows = read_rows()
+    bankroll = INITIAL_BANKROLL
+    peak = bankroll
+    max_drawdown = 0.0
+    staked = 0.0
+    pnl_total = 0.0
+    wins = 0
+    bets = 0
+    for row in rows:
+        open_odds = row.get("open_odds") or {}
+        close_odds = row.get("close_odds") or {}
+        if not all(key in open_odds and key in close_odds for key in ("home", "draw", "away")):
+            continue
+        best = None
+        for key in ("home", "draw", "away"):
+            if open_odds[key] <= 1 or close_odds[key] <= 1:
+                continue
+            change = close_odds[key] / open_odds[key] - 1
+            if best is None or change < best[2]:
+                best = (key, close_odds[key], change)
+        if not best or best[2] > -0.08:
+            continue
+        key, price, change = best
+        actual = row.get("actual") or (
+            "home" if row["home_goals"] > row["away_goals"] else
+            "draw" if row["home_goals"] == row["away_goals"] else "away"
+        )
+        stake = min(bankroll * MAX_STAKE_PCT, bankroll)
+        if stake < 2:
+            continue
+        win = key == actual
+        pnl = stake * (price - 1) if win else -stake
+        bankroll += pnl
+        staked += stake
+        pnl_total += pnl
+        wins += int(win)
+        bets += 1
+        peak = max(peak, bankroll)
+        max_drawdown = max(max_drawdown, peak - bankroll)
+    report = {
+        "signals": bets,
+        "wins": wins,
+        "win_rate": round(wins / bets, 6) if bets else 0.0,
+        "staked": round(staked, 2),
+        "pnl": round(pnl_total, 2),
+        "roi": round(pnl_total / staked, 6) if staked else 0.0,
+        "max_drawdown": round(max_drawdown, 2),
+        "initial": INITIAL_BANKROLL,
+        "final": round(bankroll, 2),
+    }
+    out = ROOT / "output" / "backtest_clv.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("=" * 64)
+    print("CLV 回测：只买开盘→收盘跌幅 >=8% 的方向")
+    print("=" * 64)
+    for label, value in (
+        ("信号场次", report["signals"]), ("胜率", f"{report['win_rate']:.1%}"),
+        ("总投入", f"{report['staked']:.2f}"), ("总盈亏", f"{report['pnl']:+.2f}"),
+        ("总 ROI", f"{report['roi']:+.2%}"), ("最大回撤", f"{report['max_drawdown']:.2f}"),
+        ("最终本金", f"{report['final']:.2f}"),
+    ):
+        print(f"{label:<10}: {value}")
+    print(f"报告：{out}")
+    if report["roi"] <= 0:
+        print("警告：CLV 单买异动方向仍为负收益，严禁实盘。")
+    else:
+        print("提示：历史为正收益，仍需样本外复核。")
+    return 0
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--clv", action="store_true", help="运行 CLV 异动回测")
+    args = parser.parse_args()
+    raise SystemExit(clv_backtest() if args.clv else main())

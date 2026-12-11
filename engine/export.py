@@ -36,6 +36,7 @@ META_JSON = DATA_DIR / "meta.json"
 HISTORY_DIR = DATA_DIR / "history"
 HISTORY_INDEX = HISTORY_DIR / "index.json"
 PIPELINE_META = _env_path("EXPORT_PIPELINE_META", PROJECT_ROOT / "data" / "pipeline_meta.json")
+CLV_JSON = _env_path("EXPORT_CLV_JSON", DATA_DIR / "clv_signals.json")
 NEWS_JSON = DATA_DIR / "news_signals.json"
 CN_TZ = timezone(timedelta(hours=8))
 
@@ -225,6 +226,7 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
         } if row.get("totals_market_over") not in (None, "") else None,
         "totals_recommendation": row.get("totals_recommendation") or "",
         "totals_source": row.get("totals_source") or "",
+        "clv_signal": None,
         "news_adjusted_probabilities": news_adjusted,
         "news_applied": news_adjusted is not None,
         "news_signal": news_item if news_adjusted else None,
@@ -452,6 +454,17 @@ def export(
     generated_at = now.isoformat(timespec="seconds")
     for record in records:
         record["match_date"] = backup_day.isoformat()
+
+    clv_map = {}
+    if CLV_JSON.is_file():
+        try:
+            payload = json.loads(CLV_JSON.read_text(encoding="utf-8"))
+            for signal in payload.get("signals", []):
+                clv_map[str(signal.get("match_id"))] = signal
+        except (OSError, json.JSONDecodeError, TypeError):
+            clv_map = {}
+    for record in records:
+        record["clv_signal"] = clv_map.get(str(record["match_id"]))
 
     _write_json(records, path)
     print(f"已写出：{path}（{len(records)} 场）")

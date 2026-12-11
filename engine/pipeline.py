@@ -26,6 +26,11 @@ INPUT_CSV = _env_path("PIPELINE_INPUT_CSV", PROJECT_ROOT / "data" / "odds.csv")
 OUTPUT_CSV = _env_path("PIPELINE_OUTPUT_CSV", PROJECT_ROOT / "output" / "probabilities.csv")
 ALIASES_JSON = _env_path("PIPELINE_ALIASES", PROJECT_ROOT / "data" / "team_aliases.json")
 PIPELINE_META = _env_path("PIPELINE_META", PROJECT_ROOT / "data" / "pipeline_meta.json")
+ODDS_HISTORY = _env_path("PIPELINE_ODDS_HISTORY", PROJECT_ROOT / "data" / "odds_history.csv")
+ODDS_HISTORY_FIELDS = [
+    "captured_at", "date", "match_id", "home", "away", "kickoff",
+    "home_win", "draw", "away_win", "source",
+]
 
 ODDS_KEYS = ("home_win", "draw", "away_win")
 CN_TZ = timezone(timedelta(hours=8))
@@ -454,6 +459,43 @@ def write_probabilities(path, results):
         writer.writerows(results)
 
 
+def append_odds_history(results: list[dict]) -> None:
+    """原子时间戳快照：每次 pipeline 都追加当前赔率，供 CLV 比对。"""
+    now = datetime.now(CN_TZ).isoformat(timespec="seconds")
+    existing = []
+    if ODDS_HISTORY.is_file():
+        with ODDS_HISTORY.open("r", encoding="utf-8-sig", newline="") as fh:
+            existing = list(csv.DictReader(fh))
+    seen = {(row.get("captured_at"), row.get("match_id")) for row in existing}
+    additions = []
+    for row in results:
+        match_date = str(row.get("match_date") or "")
+        match_time = str(row.get("match_time") or "")
+        kickoff = f"{match_date}T{match_time}+08:00" if match_date and match_time else ""
+        item = {
+            "captured_at": now,
+            "date": match_date,
+            "match_id": row.get("match_id", ""),
+            "home": row.get("home", ""),
+            "away": row.get("away", ""),
+            "kickoff": kickoff,
+            "home_win": row.get("home_win", ""),
+            "draw": row.get("draw", ""),
+            "away_win": row.get("away_win", ""),
+            "source": row.get("source", ""),
+        }
+        if (item["captured_at"], item["match_id"]) not in seen:
+            additions.append(item)
+    if not additions:
+        return
+    ODDS_HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    with ODDS_HISTORY.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=ODDS_HISTORY_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(existing + additions)
+    print(f"已追加赔率历史快照：{len(additions)} 条 -> {ODDS_HISTORY}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="赔率去水管道")
     parser.add_argument("--date", default="today", help="目标日期：today / YYYY-MM-DD / YYMMDD")
@@ -557,6 +599,8 @@ def main():
             )
         except Exception as exc:
             print(f"警告：新闻 Agent 失败，不影响赔率：{exc}")
+
+    append_odds_history(results)
 
     pipeline_meta = dict(LAST_WINDOW_META) or {
         "target_date": _target_calendar_date(args.date),

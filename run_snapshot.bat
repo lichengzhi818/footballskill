@@ -13,6 +13,7 @@ if errorlevel 1 (
   echo Snapshot warning: Sporttery snapshot failed; smart-money will use current odds.csv.
 )
 %PY% engine\smart_money.py --snapshot --signals
+%PY% engine\clv_analyzer.py
 %PY% engine\update_closing.py
 echo Snapshot complete.
 endlocal

@@ -20,6 +20,7 @@ TODAY = ROOT / "web" / "public" / "data" / "today.json"
 SERVER = ROOT / "mcp_server.py"
 PRODUCTION_FILES = [
     ROOT / "data" / "odds.csv",
+    ROOT / "data" / "odds_history.csv",
     ROOT / "data" / "odds_snapshots.csv",
     ROOT / "data" / "pipeline_meta.json",
     ROOT / "output" / "probabilities.csv",
@@ -157,6 +158,7 @@ def main() -> None:
         "PIPELINE_INPUT_CSV": str(tmp / "data/odds.csv"),
         "PIPELINE_OUTPUT_CSV": str(tmp / "output/probabilities.csv"),
         "PIPELINE_META": str(tmp / "data/pipeline_meta.json"),
+        "PIPELINE_ODDS_HISTORY": str(tmp / "data/odds_history.csv"),
         "PIPELINE_ALIASES": str(tmp / "data/team_aliases.json"),
         "EXPORT_INPUT_CSV": str(tmp / "output/probabilities.csv"),
         "EXPORT_DATA_DIR": str(tmp / "web/public/data"),
