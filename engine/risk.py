@@ -6,7 +6,12 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_PATH = ROOT / "web" / "public" / "data" / "risk_config.json"
 
 RISK_PROFILES: dict[str, dict[str, Any]] = {
     "conservative": {
@@ -49,6 +54,30 @@ RISK_PROFILES: dict[str, dict[str, Any]] = {
         "max_losing_streak": 4,
     },
 }
+
+OPTIMIZER_CONFIG: dict[str, Any] = {}
+
+
+def _load_config() -> None:
+    global OPTIMIZER_CONFIG
+    if not CONFIG_PATH.is_file():
+        return
+    try:
+        payload = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    profiles = payload.get("profiles") or {}
+    for name, profile in profiles.items():
+        if not isinstance(profile, dict):
+            continue
+        current = RISK_PROFILES.setdefault(name, {})
+        current.update(profile)
+        caps = profile.get("caps") or {}
+        current["caps"] = {int(key): float(value) for key, value in caps.items()} or current.get("caps")
+    OPTIMIZER_CONFIG = payload.get("optimizer") or {}
+
+
+_load_config()
 
 
 def get_profile(name: str | None) -> dict[str, Any]:

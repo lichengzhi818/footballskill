@@ -33,3 +33,8 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# 机器学习模型与回测图
+*.pkl
+/output/backtest_ml_curve.png
+

@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "data" / "history_matches.csv"
 MODEL_PATH = ROOT / "output" / "model.pkl"
 CALIBRATED_PATH = ROOT / "output" / "model_calibrated.pkl"
+GATE_PATHS = [ROOT / "data" / "gate.json", ROOT / "web" / "public" / "data" / "gate.json"]
 FEATURES = [
     "home_gf5", "home_ga5", "home_ppg5",
     "away_gf5", "away_ga5", "away_ppg5",
@@ -39,7 +40,7 @@ FEATURES = [
     "home_rest", "away_rest",
     "market_home", "market_draw", "market_away", "overround",
 ]
-MIN_ACCURACY = 0.45
+MIN_ACCURACY = 0.45  # 仅保留给旧脚本兼容，接入判定已改为相对市场指标
 
 
 def _num(value: Any, default: float = 0.0) -> float:
@@ -48,6 +49,34 @@ def _num(value: Any, default: float = 0.0) -> float:
         return out if out == out else default
     except (TypeError, ValueError):
         return default
+
+
+def _brier(probs: np.ndarray, labels: np.ndarray) -> float:
+    onehot = np.zeros_like(probs)
+    onehot[np.arange(len(labels)), labels] = 1
+    return float(np.mean(np.sum((probs - onehot) ** 2, axis=1)))
+
+
+def _clv(probs: np.ndarray, records: list[dict]) -> float:
+    values = []
+    for index, record in enumerate(records):
+        best = None
+        for key_index, key in enumerate(("home", "draw", "away")):
+            prob = float(probs[index][key_index])
+            market = float(record["market"][key])
+            price = float(record["odds"][key])
+            edge = prob - market
+            if prob >= 0.40 and edge >= 0.03 and price > 1:
+                candidate = (edge, prob, key)
+                if best is None or candidate > best:
+                    best = candidate
+        if not best:
+            continue
+        key = best[2]
+        close = float(record.get("close_odds", {}).get(key) or 0)
+        if close > 1:
+            values.append(float(record["odds"][key]) / close - 1)
+    return round(sum(values) / len(values), 6) if values else 0.0
 
 
 def _summary(games: list[dict], venue: str | None = None) -> dict:
@@ -134,6 +163,11 @@ def build_dataset(
             "league": row.get("league") or "",
             "home_goals": home_goals, "away_goals": away_goals,
             "odds": odds, "market": market, "actual": label,
+            "close_odds": {
+                "home": float(row.get("close_home") or row["open_home"]),
+                "draw": float(row.get("close_draw") or row["open_draw"]),
+                "away": float(row.get("close_away") or row["open_away"]),
+            },
         })
         team_games.setdefault(home, []).append({"date": row["date"], "venue": "home",
                                                 "gf": home_goals, "ga": away_goals})
@@ -155,7 +189,7 @@ def build_dataset(
 def train(path: Path = HISTORY, output: Path = MODEL_PATH) -> dict:
     if not ML_AVAILABLE:
         raise RuntimeError("xgboost / scikit-learn 未安装")
-    X, y, dates = build_dataset(path)
+    X, y, records = build_dataset(path, return_records=True)
     if len(X) < 200:
         raise RuntimeError(f"样本不足：{len(X)}")
     split = int(len(X) * 0.8)
@@ -170,13 +204,22 @@ def train(path: Path = HISTORY, output: Path = MODEL_PATH) -> dict:
     accuracy = float(accuracy_score(y[split:], predicted))
     proba = model.predict_proba(X[split:])
     loss = float(log_loss(y[split:], proba, labels=[0, 1, 2]))
-    market_pred = np.argmax(X[split:][:, 16:19], axis=1)
+    market = X[split:][:, 16:19]
+    market_pred = np.argmax(market, axis=1)
     market_accuracy = float(accuracy_score(y[split:], market_pred))
+    market_loss = float(log_loss(y[split:], market, labels=[0, 1, 2]))
+    brier = _brier(proba, y[split:])
+    market_brier = _brier(market, y[split:])
+    clv = _clv(proba, records[split:])
     payload = {
         "model": model,
         "features": FEATURES,
         "accuracy": accuracy,
+        "brier": brier,
+        "market_brier": market_brier,
         "logloss": loss,
+        "market_logloss": market_loss,
+        "clv": clv,
         "market_accuracy": market_accuracy,
         "train_size": split,
         "test_size": len(X) - split,
@@ -199,6 +242,19 @@ def _load() -> dict | None:
         return joblib.load(path)
     except Exception:
         return None
+
+
+def _gate_allows_ml() -> tuple[bool, str]:
+    path = next((item for item in GATE_PATHS if item.is_file()), None)
+    if not path:
+        return False, "缺少 gate.json，按 fail-closed 处理"
+    try:
+        gate = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return False, f"gate.json 读取失败：{exc}"
+    if gate.get("mode") != "live" or gate.get("active") is not False:
+        return False, "闸门为 observation/fail，禁止 ML 预测"
+    return True, ""
 
 
 def _live_features(row: dict, data: dict) -> list[float]:
@@ -243,10 +299,29 @@ def _live_features(row: dict, data: dict) -> list[float]:
 def apply_ml_predictions(rows: list[dict], fundamentals: dict) -> list[dict]:
     payload = _load()
     if not payload:
-        print("ML：未找到 output/model.pkl，继续使用 Dixon-Coles")
+        print("ML：未找到模型，继续使用 Dixon-Coles")
         return rows
-    if float(payload.get("accuracy") or 0) < MIN_ACCURACY:
-        print(f"ML：Accuracy {payload.get('accuracy'):.2%} < 45%，不接入")
+    allowed, reason = _gate_allows_ml()
+    if not allowed:
+        print(f"ML：{reason}，回退 Dixon-Coles")
+        return rows
+    brier = payload.get("brier")
+    market_brier = payload.get("market_brier")
+    logloss = payload.get("logloss")
+    market_logloss = payload.get("market_logloss")
+    clv = payload.get("clv")
+    if None in (brier, market_brier, logloss, market_logloss, clv):
+        print("ML：模型缺少相对市场/CLV指标，回退 Dixon-Coles")
+        return rows
+    if (float(brier) > float(market_brier) + 0.005
+            or float(logloss) > float(market_logloss)
+            or float(clv) <= 0):
+        print(
+            "ML：未通过相对市场准入 "
+            f"(Brier {brier:.4f} vs {market_brier:.4f}, "
+            f"LogLoss {logloss:.4f} vs {market_logloss:.4f}, CLV {clv:+.2%})，"
+            "回退 Dixon-Coles"
+        )
         return rows
     model = payload["model"]
     matches = fundamentals.get("matches", fundamentals) if isinstance(fundamentals, dict) else {}

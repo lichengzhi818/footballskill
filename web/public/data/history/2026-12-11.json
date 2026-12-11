@@ -4,31 +4,31 @@
     "home_team": "阿德莱德",
     "away_team": "麦克阿瑟",
     "probabilities": {
-      "home": 0.386807,
-      "draw": 0.247338,
-      "away": 0.365855
+      "home": 0.370639,
+      "draw": 0.247441,
+      "away": 0.38192
     },
     "market_odds": {
-      "home": 2.27,
+      "home": 2.37,
       "draw": 3.55,
-      "away": 2.4
+      "away": 2.3
     },
     "ev": {
-      "home": -0.121949,
-      "draw": -0.121949,
-      "away": -0.121949
+      "home": -0.121585,
+      "draw": -0.121585,
+      "away": -0.121585
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138885,
-    "payout_rate": 0.878051,
+    "overround": 0.138414,
+    "payout_rate": 0.878415,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -37,43 +37,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.402502,
-      "draw": 0.278085,
-      "away": 0.319413
+      "home": 0.266679,
+      "draw": 0.248849,
+      "away": 0.484472
     },
     "blended_probabilities": {
-      "home": 0.396224,
-      "draw": 0.265786,
-      "away": 0.33799
+      "home": 0.308263,
+      "draw": 0.248286,
+      "away": 0.443451
     },
-    "model_source": "xgboost",
-    "model_edge": -0.046442,
-    "model_pick": null,
+    "model_source": "dixon-coles",
+    "model_edge": -0.103961,
+    "model_pick": "away",
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 1.2822,
+      "lambda_away": 1.7874,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 4.02,
+      "h2h_matches": 0,
+      "home_scored": 1.6425,
+      "home_conceded": 1.505,
+      "away_scored": 1.305,
+      "away_conceded": 1.1925,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -115,9 +101,14 @@
           "gf_pg": 1.5,
           "ga_pg": 1.0
         },
-        "home_factor": 0.8506666666666667,
-        "away_factor": 0.9873333333333333
-      }
+        "home_factor": 0.8837,
+        "away_factor": 1.0011
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -159,8 +150,8 @@
       "gf_pg": 1.5,
       "ga_pg": 1.0
     },
-    "home_form_factor": 0.8506666666666667,
-    "away_form_factor": 0.9873333333333333,
+    "home_form_factor": 0.8837,
+    "away_form_factor": 1.0011,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -195,7 +186,7 @@
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -204,43 +195,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.31924,
-      "draw": 0.232504,
-      "away": 0.448256
+      "home": 0.791882,
+      "draw": 0.146919,
+      "away": 0.061199
     },
     "blended_probabilities": {
-      "home": 0.30792630792630793,
-      "draw": 0.24287724287724288,
-      "away": 0.4491964491964492
+      "home": 0.5915114084885915,
+      "draw": 0.1915258084741915,
+      "away": 0.21696278303721692
     },
-    "model_source": "xgboost",
-    "model_edge": 0.028285,
-    "model_pick": null,
+    "model_source": "dixon-coles",
+    "model_edge": 0.500927,
+    "model_pick": "home",
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 2.5815,
+      "lambda_away": 0.6134,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 3.74,
+      "h2h_matches": 0,
+      "home_scored": 2.0821,
+      "home_conceded": 0.8352,
+      "away_scored": 0.8749,
+      "away_conceded": 1.6352,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -282,9 +259,14 @@
           "gf_pg": 0.6667,
           "ga_pg": 2.0
         },
-        "home_factor": 0.9726666666666667,
-        "away_factor": 0.9626666666666667
-      }
+        "home_factor": 1.0236,
+        "away_factor": 0.9234
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -326,8 +308,8 @@
       "gf_pg": 0.6667,
       "ga_pg": 2.0
     },
-    "home_form_factor": 0.9726666666666667,
-    "away_form_factor": 0.9626666666666667,
+    "home_form_factor": 1.0236,
+    "away_form_factor": 0.9234,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -338,31 +320,31 @@
     "home_team": "马格德堡",
     "away_team": "纽伦堡",
     "probabilities": {
-      "home": 0.493055,
-      "draw": 0.230958,
-      "away": 0.275987
+      "home": 0.516187,
+      "draw": 0.230926,
+      "away": 0.252887
     },
     "market_odds": {
-      "home": 1.78,
+      "home": 1.7,
       "draw": 3.8,
-      "away": 3.18
+      "away": 3.47
     },
     "ev": {
-      "home": -0.122361,
-      "draw": -0.122361,
-      "away": -0.122361
+      "home": -0.122482,
+      "draw": -0.122482,
+      "away": -0.122482
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139421,
-    "payout_rate": 0.877639,
+    "overround": 0.139578,
+    "payout_rate": 0.877518,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "中",
+    "confidence": "高",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -371,43 +353,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.503164,
-      "draw": 0.257962,
-      "away": 0.238874
+      "home": 0.622642,
+      "draw": 0.190767,
+      "away": 0.186591
     },
     "blended_probabilities": {
-      "home": 0.499121,
-      "draw": 0.24716,
-      "away": 0.253719
+      "home": 0.58006,
+      "draw": 0.206831,
+      "away": 0.213109
     },
-    "model_source": "xgboost",
-    "model_edge": -0.037113,
-    "model_pick": null,
+    "model_source": "dixon-coles",
+    "model_edge": 0.106455,
+    "model_pick": "home",
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 2.5439,
+      "lambda_away": 1.3738,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 8.91,
+      "h2h_matches": 0,
+      "home_scored": 2.1673,
+      "home_conceded": 1.09,
+      "away_scored": 1.4398,
+      "away_conceded": 1.4543,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -449,9 +417,14 @@
           "gf_pg": 1.6,
           "ga_pg": 1.4
         },
-        "home_factor": 1.0826666666666667,
-        "away_factor": 0.948
-      }
+        "home_factor": 1.0896,
+        "away_factor": 0.9629
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -493,8 +466,8 @@
       "gf_pg": 1.6,
       "ga_pg": 1.4
     },
-    "home_form_factor": 1.0826666666666667,
-    "away_form_factor": 0.948,
+    "home_form_factor": 1.0896,
+    "away_form_factor": 0.9629,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -505,27 +478,27 @@
     "home_team": "汉堡",
     "away_team": "沙尔克04",
     "probabilities": {
-      "home": 0.410401,
-      "draw": 0.270233,
-      "away": 0.319366
+      "home": 0.438628,
+      "draw": 0.269925,
+      "away": 0.291447
     },
     "market_odds": {
-      "home": 2.14,
+      "home": 2.0,
       "draw": 3.25,
-      "away": 2.75
+      "away": 3.01
     },
     "ev": {
-      "home": -0.121743,
-      "draw": -0.121743,
-      "away": -0.121743
+      "home": -0.122744,
+      "draw": -0.122744,
+      "away": -0.122744
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138618,
-    "payout_rate": 0.878257,
+    "overround": 0.139918,
+    "payout_rate": 0.877256,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
@@ -538,43 +511,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.34306,
-      "draw": 0.375912,
-      "away": 0.281028
+      "home": 0.611915,
+      "draw": 0.228944,
+      "away": 0.159141
     },
     "blended_probabilities": {
-      "home": 0.36999636999637,
-      "draw": 0.33364033364033363,
-      "away": 0.29636329636329634
+      "home": 0.5426,
+      "draw": 0.245336,
+      "away": 0.212064
     },
-    "model_source": "xgboost",
-    "model_edge": 0.105679,
-    "model_pick": "draw",
+    "model_source": "dixon-coles",
+    "model_edge": 0.173287,
+    "model_pick": "home",
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 1.9603,
+      "lambda_away": 0.9059,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 8.15,
+      "h2h_matches": 0,
+      "home_scored": 1.2835,
+      "home_conceded": 1.1023,
+      "away_scored": 1.0378,
+      "away_conceded": 2.0991,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -616,9 +575,14 @@
           "gf_pg": 1.2,
           "ga_pg": 2.6
         },
-        "home_factor": 0.9606666666666667,
-        "away_factor": 0.85
-      }
+        "home_factor": 0.9823,
+        "away_factor": 0.8711
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -660,8 +624,8 @@
       "gf_pg": 1.2,
       "ga_pg": 2.6
     },
-    "home_form_factor": 0.9606666666666667,
-    "away_form_factor": 0.85,
+    "home_form_factor": 0.9823,
+    "away_form_factor": 0.8711,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -696,7 +660,7 @@
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -705,43 +669,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.4058295941704058,
-      "draw": 0.28340971659028336,
-      "away": 0.3107606892393107
+      "home": 0.323123,
+      "draw": 0.261985,
+      "away": 0.414892
     },
     "blended_probabilities": {
-      "home": 0.375505,
-      "draw": 0.267584,
-      "away": 0.356911
+      "home": 0.3258803258803259,
+      "draw": 0.25472925472925473,
+      "away": 0.4193904193904194
     },
-    "model_source": "xgboost",
-    "model_edge": -0.115377,
-    "model_pick": "home",
+    "model_source": "dixon-coles",
+    "model_edge": 0.01814,
+    "model_pick": null,
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 1.3717,
+      "lambda_away": 1.5792,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 9.3,
+      "h2h_matches": 0,
+      "home_scored": 1.0753,
+      "home_conceded": 1.5122,
+      "away_scored": 1.2393,
+      "away_conceded": 1.9238,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -783,9 +733,14 @@
           "gf_pg": 1.2,
           "ga_pg": 2.8
         },
-        "home_factor": 0.9026666666666666,
-        "away_factor": 0.9666666666666667
-      }
+        "home_factor": 0.8952,
+        "away_factor": 0.9269
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -827,8 +782,8 @@
       "gf_pg": 1.2,
       "ga_pg": 2.8
     },
-    "home_form_factor": 0.9026666666666666,
-    "away_form_factor": 0.9666666666666667,
+    "home_form_factor": 0.8952,
+    "away_form_factor": 0.9269,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -872,43 +827,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.265134,
-      "draw": 0.303523,
-      "away": 0.431343
+      "home": 0.25911674088325914,
+      "draw": 0.29287070712929286,
+      "away": 0.44801255198744805
     },
     "blended_probabilities": {
-      "home": 0.24573,
-      "draw": 0.285328,
-      "away": 0.468942
+      "home": 0.242119,
+      "draw": 0.278937,
+      "away": 0.478944
     },
-    "model_source": "xgboost",
-    "model_edge": -0.093999,
+    "model_source": "dixon-coles",
+    "model_edge": -0.077329,
     "model_pick": null,
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 0.9874,
+      "lambda_away": 1.377,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 8.55,
+      "h2h_matches": 0,
+      "home_scored": 1.0584,
+      "home_conceded": 1.2077,
+      "away_scored": 1.307,
+      "away_conceded": 1.3878,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -950,9 +891,14 @@
           "gf_pg": 1.6,
           "ga_pg": 1.4
         },
-        "home_factor": 0.8693333333333333,
-        "away_factor": 0.9646666666666667
-      }
+        "home_factor": 0.9075,
+        "away_factor": 0.9596
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -994,8 +940,8 @@
       "gf_pg": 1.6,
       "ga_pg": 1.4
     },
-    "home_form_factor": 0.8693333333333333,
-    "away_form_factor": 0.9646666666666667,
+    "home_form_factor": 0.9075,
+    "away_form_factor": 0.9596,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -1006,31 +952,31 @@
     "home_team": "博尔顿",
     "away_team": "雷克斯",
     "probabilities": {
-      "home": 0.337597,
-      "draw": 0.284062,
-      "away": 0.378341
+      "home": 0.33765,
+      "draw": 0.28878,
+      "away": 0.37357
     },
     "market_odds": {
       "home": 2.6,
-      "draw": 3.09,
-      "away": 2.32
+      "draw": 3.04,
+      "away": 2.35
     },
     "ev": {
-      "home": -0.122248,
-      "draw": -0.122248,
-      "away": -0.122248
+      "home": -0.12211,
+      "draw": -0.12211,
+      "away": -0.12211
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139274,
-    "payout_rate": 0.877752,
+    "overround": 0.139095,
+    "payout_rate": 0.87789,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
       "Dixon-Coles 基本面模型",
       "市场去水融合 60/40"
@@ -1039,43 +985,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.4373065626934373,
-      "draw": 0.18536081463918538,
-      "away": 0.3773326226673773
+      "home": 0.35331664668335333,
+      "draw": 0.28161071838928164,
+      "away": 0.3650726349273651
     },
     "blended_probabilities": {
-      "home": 0.397423,
-      "draw": 0.224841,
-      "away": 0.377736
+      "home": 0.34705,
+      "draw": 0.284478,
+      "away": 0.368472
     },
-    "model_source": "xgboost",
-    "model_edge": 0.09971,
-    "model_pick": "home",
+    "model_source": "dixon-coles",
+    "model_edge": 0.015667,
+    "model_pick": null,
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 1.306,
+      "lambda_away": 1.3313,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 13.14,
+      "h2h_matches": 0,
+      "home_scored": 1.4034,
+      "home_conceded": 1.5387,
+      "away_scored": 0.9551,
+      "away_conceded": 1.2869,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -1117,9 +1049,14 @@
           "gf_pg": 0.6,
           "ga_pg": 1.0
         },
-        "home_factor": 1.0226666666666666,
-        "away_factor": 1.0413333333333332
-      }
+        "home_factor": 0.9763,
+        "away_factor": 0.9965
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -1161,8 +1098,8 @@
       "gf_pg": 0.6,
       "ga_pg": 1.0
     },
-    "home_form_factor": 1.0226666666666666,
-    "away_form_factor": 1.0413333333333332,
+    "home_form_factor": 0.9763,
+    "away_form_factor": 0.9965,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -1206,43 +1143,29 @@
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
     "model_probabilities": {
-      "home": 0.30236969763030236,
-      "draw": 0.3022226977773022,
-      "away": 0.3954076045923953
+      "home": 0.191204,
+      "draw": 0.209778,
+      "away": 0.599018
     },
     "blended_probabilities": {
-      "home": 0.2794637205362795,
-      "draw": 0.2861067138932861,
-      "away": 0.43442956557043444
+      "home": 0.212764,
+      "draw": 0.23064,
+      "away": 0.556596
     },
-    "model_source": "xgboost",
-    "model_edge": -0.097555,
-    "model_pick": "home",
+    "model_source": "dixon-coles",
+    "model_edge": 0.106055,
+    "model_pick": "away",
     "model_meta": {
-      "ml_accuracy": 0.5027173913043478,
-      "temperature": 1.67,
-      "features": [
-        "home_gf5",
-        "home_ga5",
-        "home_ppg5",
-        "away_gf5",
-        "away_ga5",
-        "away_ppg5",
-        "home_home_gf5",
-        "home_home_ga5",
-        "home_home_ppg5",
-        "away_away_gf5",
-        "away_away_ga5",
-        "away_away_ppg5",
-        "h2h_home_rate",
-        "h2h_count",
-        "home_rest",
-        "away_rest",
-        "market_home",
-        "market_draw",
-        "market_away",
-        "overround"
-      ],
+      "lambda_home": 1.2265,
+      "lambda_away": 2.256,
+      "rho": -0.08,
+      "shrinkage": 0.55,
+      "effective_matches": 9.52,
+      "h2h_matches": 0,
+      "home_scored": 1.1253,
+      "home_conceded": 1.6259,
+      "away_scored": 1.5558,
+      "away_conceded": 1.72,
       "form": {
         "home_last5": {
           "matches": 5,
@@ -1284,9 +1207,14 @@
           "gf_pg": 2.0,
           "ga_pg": 2.4
         },
-        "home_factor": 0.8546666666666667,
-        "away_factor": 0.9933333333333333
-      }
+        "home_factor": 0.8555,
+        "away_factor": 0.9811
+      },
+      "home_reset": null,
+      "away_reset": null,
+      "weight_model": 0.6,
+      "weight_market": 0.4,
+      "edge_threshold": 0.05
     },
     "home_form": {
       "matches": 5,
@@ -1328,8 +1256,8 @@
       "gf_pg": 2.0,
       "ga_pg": 2.4
     },
-    "home_form_factor": 0.8546666666666667,
-    "away_form_factor": 0.9933333333333333,
+    "home_form_factor": 0.8555,
+    "away_form_factor": 0.9811,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,

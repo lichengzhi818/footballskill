@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "profiles": {
+    "conservative": {
+      "label": "保守",
+      "fraction": 0.25,
+      "max_single": 0.03,
+      "max_total": 0.15,
+      "min_ev": 0.02,
+      "max_bets": 2,
+      "caps": {"1": 0.5, "2": 0.35, "3": 0.3},
+      "draw_cap": 0.4,
+      "max_daily_loss": 0.03,
+      "max_drawdown": 0.08,
+      "max_losing_streak": 2
+    },
+    "balanced": {
+      "label": "均衡",
+      "fraction": 0.5,
+      "max_single": 0.05,
+      "max_total": 0.3,
+      "min_ev": 0.015,
+      "max_bets": 3,
+      "caps": {"1": 0.8, "2": 0.6, "3": 0.5},
+      "draw_cap": 0.5,
+      "max_daily_loss": 0.05,
+      "max_drawdown": 0.12,
+      "max_losing_streak": 3
+    },
+    "aggressive": {
+      "label": "激进",
+      "fraction": 1.0,
+      "max_single": 0.1,
+      "max_total": 0.5,
+      "min_ev": 0.01,
+      "max_bets": 3,
+      "caps": {"1": 0.8, "2": 0.6, "3": 0.5},
+      "draw_cap": 0.5,
+      "max_daily_loss": 0.08,
+      "max_drawdown": 0.2,
+      "max_losing_streak": 4
+    }
+  },
+  "optimizer": {
+    "min_edge": 0.03,
+    "min_probability": 0.4,
+    "max_model_ev": 0.3,
+    "max_model_edge": 0.15,
+    "high_odds": 5.0,
+    "high_odds_min_probability": 0.3,
+    "max_parlay_legs": 3,
+    "min_combined_probability": 0.3,
+    "min_combined_ev": -0.1
+  }
+}

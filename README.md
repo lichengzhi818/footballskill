@@ -9,7 +9,7 @@
 - 导出 `web/public/data/today.json`、`meta.json` 和历史索引
 - 静态看板支持日期切换、排序、搜索、正 EV 筛选、详情弹窗
 - 本地 MCP 服务暴露 `get_today_matches` / `get_match_analysis` / `generate_portfolio`
-- GitHub Actions 每 15 分钟尝试更新数据，并在部署前跑确定性测试
+- GitHub Actions 只负责 Pages 部署；本地 run_local.bat 抓取数据并 push
 
 ## 数据更新机制
 
@@ -188,10 +188,10 @@ date,team,event_type,detail
 - `engine/predictor.py`：纯函数 Dixon-Coles，基于两队近 5 场进球/失球、主客场拆分和 H2H
 - 小样本向联赛均值收缩（默认 55%），避免 5 场样本推出极端概率
 - 最终概率 = 模型 60% + 市场去水 40%
-- 模型概率与市场概率相差 ≥5 个百分点，且 EV > 0，才标记为高置信机会
+- 推荐以模型优势 ≥3pp 为主；2串1 联合 EV 不得低于 -10%
 - `engine/fetch_fundamentals.py` 使用 ESPN 公开球队赛程抓取基本面，写入 `web/public/data/fundamentals.json`
 - `pipeline.py --predict` 会把模型列写进 `probabilities.csv`，再由 `export.py` 写入 `today.json`
-- 当前环境没有安装 XGBoost/LightGBM；先落地 Dixon-Coles。后续装好后可在同一接口增加 ML 概率
+- XGBoost 已接入；但相对市场 Brier/LogLoss/CLV 未达标时自动回退 Dixon-Coles
 - 回测：`python engine/backtest_model.py`（优先读取 `data/history_matches.csv`，没有时退回示例）
 - 真实历史抓取：`python engine/fetch_history.py --league eng.1 --from 2024-08-16 --to 2024-12-31`
 - 当前真实样本：五大联赛三赛季 5,516 场，事件重置后有效验证 4,532 场

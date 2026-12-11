@@ -18,9 +18,9 @@ import re
 from typing import Any
 
 try:
-    from engine.risk import RISK_PROFILES, circuit_breaker, get_profile
+    from engine.risk import OPTIMIZER_CONFIG, RISK_PROFILES, circuit_breaker, get_profile
 except ModuleNotFoundError:  # 支持从 engine/ 目录直接运行
-    from risk import RISK_PROFILES, circuit_breaker, get_profile
+    from risk import OPTIMIZER_CONFIG, RISK_PROFILES, circuit_breaker, get_profile
 
 OUTCOME_KEYS = ("home", "draw", "away")
 OUTCOME_LABELS = {"home": "主胜", "draw": "平局", "away": "客胜"}
@@ -30,10 +30,14 @@ MAX_KELLY = 0.25
 MIN_KELLY = 0.02
 MAX_BETS = 3
 DEFAULT_TOP_N = 5
-MAX_MODEL_EV = 0.30
-MAX_MODEL_EDGE = 0.15
-HIGH_ODDS = 5.0
-HIGH_ODDS_MIN_PROB = 0.30
+MAX_MODEL_EV = float(OPTIMIZER_CONFIG.get("max_model_ev", 0.30))
+MAX_MODEL_EDGE = float(OPTIMIZER_CONFIG.get("max_model_edge", 0.15))
+HIGH_ODDS = float(OPTIMIZER_CONFIG.get("high_odds", 5.0))
+HIGH_ODDS_MIN_PROB = float(OPTIMIZER_CONFIG.get("high_odds_min_probability", 0.30))
+MIN_RECOMMEND_EDGE = float(OPTIMIZER_CONFIG.get("min_edge", 0.03))
+MIN_RECOMMEND_PROB = float(OPTIMIZER_CONFIG.get("min_probability", 0.40))
+MIN_COMBINED_PROB = float(OPTIMIZER_CONFIG.get("min_combined_probability", 0.30))
+MIN_COMBINED_EV = float(OPTIMIZER_CONFIG.get("min_combined_ev", -0.10))
 
 
 def _number(value: Any) -> float | None:
@@ -1118,7 +1122,7 @@ def _ticket_bet(ticket: dict, stake: int) -> dict:
 
 
 def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    legs = _edge_legs(matches, cfg, 0.03, 0.40)
+    legs = _edge_legs(matches, cfg, MIN_RECOMMEND_EDGE, MIN_RECOMMEND_PROB)
     # 客场避坑：状态低于平均线的客队不进入稳健型。
     legs = [
         leg for leg in legs
@@ -1138,7 +1142,7 @@ def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
     for i in range(len(top)):
         for j in range(i + 1, len(top)):
             ticket = _ticket("2串1", [top[i], top[j]])
-            if ticket["ev"] >= -0.10 and ticket["probability"] > 0.30:
+            if ticket["ev"] >= MIN_COMBINED_EV and ticket["probability"] > MIN_COMBINED_PROB:
                 combos.append(ticket)
     if not combos:
         result = _scheme_result(
@@ -1159,12 +1163,12 @@ def _stable_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
 
 
 def _balanced_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    legs = _edge_legs(matches, cfg, 0.03, 0.40)
+    legs = _edge_legs(matches, cfg, MIN_RECOMMEND_EDGE, MIN_RECOMMEND_PROB)
     ticket = None
     for i in range(len(legs)):
         for j in range(i + 1, len(legs)):
             candidate = _ticket("2串1", [legs[i], legs[j]])
-            if candidate["ev"] >= -0.10 and candidate["probability"] > 0.30:
+            if candidate["ev"] >= MIN_COMBINED_EV and candidate["probability"] > MIN_COMBINED_PROB:
                 ticket = candidate
                 break
         if ticket:
@@ -1188,13 +1192,13 @@ def _balanced_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
 
 
 def _aggressive_cover(matches: list[dict], amount: int, cfg: dict) -> dict:
-    legs = _edge_legs(matches, cfg, 0.03, 0.40)
+    legs = _edge_legs(matches, cfg, MIN_RECOMMEND_EDGE, MIN_RECOMMEND_PROB)
     high_odds = sorted(legs, key=lambda item: item["odds"], reverse=True)
     parlay = None
     for i in range(len(high_odds)):
         for j in range(i + 1, len(high_odds)):
             candidate = _ticket("2串1", [high_odds[i], high_odds[j]])
-            if candidate["ev"] >= -0.10 and candidate["probability"] > 0.30:
+            if candidate["ev"] >= MIN_COMBINED_EV and candidate["probability"] > MIN_COMBINED_PROB:
                 parlay = candidate
                 break
         if parlay:
@@ -1232,12 +1236,12 @@ def _generate_cover(
     cfg: dict,
     circuit: dict,
 ) -> dict:
-    pool = _edge_legs(matches, cfg, 0.03, 0.40)
+    pool = _edge_legs(matches, cfg, MIN_RECOMMEND_EDGE, MIN_RECOMMEND_PROB)
     valid_pair = False
     for i in range(len(pool)):
         for j in range(i + 1, len(pool)):
             ticket = _ticket("2串1", [pool[i], pool[j]])
-            if ticket["ev"] >= -0.10 and ticket["probability"] > 0.30:
+            if ticket["ev"] >= MIN_COMBINED_EV and ticket["probability"] > MIN_COMBINED_PROB:
                 valid_pair = True
                 break
         if valid_pair:

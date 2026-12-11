@@ -11,8 +11,8 @@ pydantic>=2,<3
 matplotlib>=3.8,<4
 
 # 机器学习三分类
-xgboost>=2,<4
-scikit-learn>=1.3,<2
+xgboost==3.4.1
+scikit-learn==1.9.0
 
 # 赛前新闻搜索（可选；未安装时自动回退 Google News RSS/ESPN）
 duckduckgo-search>=8,<9

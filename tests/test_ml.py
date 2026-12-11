@@ -25,7 +25,9 @@ def main() -> None:
     check(MODEL_PATH.is_file(), "model.pkl 已生成")
     payload = _load()
     check(payload is not None, "模型可加载")
-    check(payload["accuracy"] >= 0.45, "测试集准确率 >=45%")
+    check("brier" in payload and "market_brier" in payload, "保存相对市场 Brier 指标")
+    check("logloss" in payload and "market_logloss" in payload, "保存相对市场 LogLoss 指标")
+    check("clv" in payload, "保存 CLV 指标")
     print(f"  accuracy {payload['accuracy']:.2%} / market {payload['market_accuracy']:.2%}")
     print("\nALL ML TESTS PASSED")
 

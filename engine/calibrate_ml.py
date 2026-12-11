@@ -66,8 +66,10 @@ def main() -> int:
             "logloss": round(float(log_loss(test_y, calibrated, labels=[0, 1, 2])), 6),
         },
     }
-    improved = (report["calibrated"]["brier"] < report["base"]["brier"]
-                or report["calibrated"]["logloss"] < report["base"]["logloss"])
+    improved = (
+        report["calibrated"]["brier"] <= report["base"]["brier"]
+        and report["calibrated"]["logloss"] <= report["base"]["logloss"]
+    )
     report["improved"] = improved
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if improved:
@@ -77,6 +79,11 @@ def main() -> int:
             "temperature": best_t,
             "accuracy": payload.get("accuracy"),
             "market_accuracy": payload.get("market_accuracy"),
+            "brier": payload.get("brier"),
+            "market_brier": payload.get("market_brier"),
+            "logloss": payload.get("logloss"),
+            "market_logloss": payload.get("market_logloss"),
+            "clv": payload.get("clv"),
             "calibration": report,
         }, OUTPUT)
         print(f"校准改善，已保存 {OUTPUT}")
