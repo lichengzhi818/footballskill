@@ -4924,6 +4924,15 @@
             result.appendChild(blockedSummary);
           }
           var best = eligible[0] || null;
+          if (best) {
+            var summary = document.createElement("div");
+            summary.className = "manual-summary " + (best.ev > 0 ? "is-good" : "is-bad");
+            summary.textContent = best.ev > 0
+              ? "✅ 最值得买：总进球数 " + best.goals + " 球 @ " + best.odds.toFixed(2) +
+                " · EV " + signedPct(best.ev) + " · 建议投入 " + money(best.stake)
+              : "⚠️ 当前没有正 EV 选项；最高项 " + best.goals + " 球 EV " + signedPct(best.ev);
+            result.appendChild(summary);
+          }
 
           var table = document.createElement("table");
           table.className = "manual-table";
