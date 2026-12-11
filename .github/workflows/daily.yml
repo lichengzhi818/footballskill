@@ -1,5 +1,7 @@
 name: Deploy Pages
 
+# 云端不抓取体彩数据：仅部署本地 run_local.bat 推送的 web/public。
+# 不设置 schedule，避免海外 IP 失败并覆盖本地真实数据。
 on:
   push:
     branches: [main]

@@ -1,13 +1,11 @@
 {
-  "target_date": "2026-12-10",
-  "fixture_count": 10,
-  "match_count": 9,
-  "unpriced_count": 1,
-  "unpriced_ids": [
-    "2043359"
-  ],
+  "target_date": "2026-12-11",
+  "fixture_count": 8,
+  "match_count": 8,
+  "unpriced_count": 0,
+  "unpriced_ids": [],
   "source_counts": {
-    "sporttery": 9
+    "sporttery": 8
   },
-  "generated_at": "2026-12-10T23:23:19+08:00"
+  "generated_at": "2026-12-11T09:33:26+08:00"
 }

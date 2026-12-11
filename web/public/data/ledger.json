@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T23:22:39+08:00",
+  "generated_at": "2026-12-11T09:33:31+08:00",
   "source": "data/ledger.csv",
   "summary": {
     "total_bets": 2,
@@ -13,7 +13,7 @@
     "roi": 0.0,
     "win_rate": 0.0,
     "today_pnl": 0,
-    "today": "2026-12-10",
+    "today": "2026-12-11",
     "consecutive_losses": 0,
     "current_drawdown": 0.0,
     "max_drawdown": 0.0,

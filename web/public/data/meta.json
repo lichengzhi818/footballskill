@@ -1,16 +1,14 @@
 {
-  "generated_at": "2026-12-10T23:22:34+08:00",
-  "match_date": "2026-12-10",
-  "match_count": 9,
-  "fixture_count": 10,
-  "unpriced_count": 1,
-  "unpriced_ids": [
-    "2043359"
-  ],
+  "generated_at": "2026-12-11T09:33:27+08:00",
+  "match_date": "2026-12-11",
+  "match_count": 8,
+  "fixture_count": 8,
+  "unpriced_count": 0,
+  "unpriced_ids": [],
   "source_counts": {
-    "sporttery": 9
+    "sporttery": 8
   },
-  "avg_payout_rate": 0.877617,
-  "avg_overround": 0.13945,
+  "avg_payout_rate": 0.877859,
+  "avg_overround": 0.139135,
   "timezone": "Asia/Shanghai"
 }

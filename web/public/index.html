@@ -3661,6 +3661,23 @@
         dataStamp.textContent = "数据加载中…";
       }
 
+      function showMissingData(dateStr, detail) {
+        state.matches = [];
+        state.meta = null;
+        state.portfolio = null;
+        state.plan = null;
+        updateKpis();
+        dataStamp.textContent = "数据日期 " + dateStr + " · 未生成";
+        resultHint.textContent = "";
+        showState({
+          icon: "⚠️",
+          title: "该日期数据尚未生成",
+          detail: "请检查本地是否运行了抓取脚本。" + (detail ? "（" + detail + "）" : ""),
+          action: "回到今天",
+          onAction: function () { go(todayStr, true); }
+        });
+      }
+
       function showError(error) {
         dataStamp.textContent = "数据日期 " + state.date + " · 未加载";
         resultHint.textContent = "";
@@ -3676,13 +3693,7 @@
           return;
         }
         if (error && error.status === 404) {
-          showState({
-            icon: "📭",
-            title: "当天没有比赛或数据未生成",
-            detail: "若为今天，请等待定时任务更新；历史日期可能没有比赛。",
-            action: "重新加载",
-            onAction: function () { loadDate(state.date); }
-          });
+          showMissingData(state.date, "JSON 不存在");
           return;
         }
         if (error && /格式/.test(error.message)) {
@@ -3790,7 +3801,18 @@
             state.dataSource = "live";
             state.liveAt = new Date();
           } else if (results[1].ok) {
-            state.matches = normalizeMatches(results[1].data);
+            var rawStatic = results[1].data;
+            var staticDate = "";
+            if (Array.isArray(rawStatic) && rawStatic.length) {
+              staticDate = String(rawStatic[0].match_date || rawStatic[0].date || "");
+            } else if (rawStatic && !Array.isArray(rawStatic)) {
+              staticDate = String(rawStatic.match_date || rawStatic.date || "");
+            }
+            if ((staticDate && staticDate !== dateStr) || (Array.isArray(rawStatic) && !rawStatic.length)) {
+              showMissingData(dateStr, staticDate ? "文件日期为 " + staticDate : "文件没有比赛");
+              return;
+            }
+            state.matches = normalizeMatches(rawStatic);
             state.dataSource = "static";
             state.liveAt = null;
           } else {
@@ -4077,9 +4099,7 @@
         if (state.dataSource === "live") {
           hint += " · 实时";
         } else if (state.liveError) {
-          hint += currentMarketSource() === "espn"
-            ? " · 实时竞彩不可用，使用 ESPN 备用赔率"
-            : " · 实时接口不可用，展示静态快照";
+          hint += " · 本地快照，运行 run_local.bat 更新";
         }
         if (state.autoMeta && state.autoMeta.generated_at) {
           hint += " · 自动情报 " + formatStamp(state.autoMeta.generated_at);
@@ -4179,9 +4199,7 @@
           dataStamp.textContent = dateLabel + sourceLabel;
         }
         if (state.liveError && state.date === todayStr) {
-          dataStamp.textContent += currentMarketSource() === "espn"
-            ? " · 实时竞彩不可用，展示 ESPN 备用快照"
-            : " · 实时接口不可用，展示静态快照";
+          dataStamp.textContent += " · 本地快照 · 需 run_local.bat 更新";
         }
       }
 

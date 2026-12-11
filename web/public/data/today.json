@@ -1,650 +1,378 @@
 [
   {
-    "match_id": "2043351",
-    "home_team": "马赛",
-    "away_team": "塞尔塔",
+    "match_id": "2043390",
+    "home_team": "阿德莱德",
+    "away_team": "麦克阿瑟",
     "probabilities": {
-      "home": 0.490281,
-      "draw": 0.26594,
-      "away": 0.243779
+      "home": 0.386807,
+      "draw": 0.247338,
+      "away": 0.365855
     },
     "market_odds": {
-      "home": 1.79,
-      "draw": 3.3,
-      "away": 3.6
+      "home": 2.27,
+      "draw": 3.55,
+      "away": 2.4
     },
     "ev": {
-      "home": -0.122397,
-      "draw": -0.122397,
-      "away": -0.122397
+      "home": -0.121949,
+      "draw": -0.121949,
+      "away": -0.121949
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139467,
-    "payout_rate": 0.877603,
+    "overround": 0.138885,
+    "payout_rate": 0.878051,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
+      "赔率乘法去水概率"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.5973245973245973,
-      "draw": 0.22962922962922963,
-      "away": 0.17304617304617306
-    },
-    "blended_probabilities": {
-      "home": 0.554507,
-      "draw": 0.244154,
-      "away": 0.201339
-    },
-    "model_source": "dixon-coles",
-    "model_edge": 0.107043,
-    "model_pick": "home",
-    "model_meta": {
-      "lambda_home": 1.9748,
-      "lambda_away": 0.979,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 8.68,
-      "h2h_matches": 0,
-      "home_scored": 1.7138,
-      "home_conceded": 1.2938,
-      "away_scored": 0.8323,
-      "away_conceded": 1.5556,
-      "home_reset": "2024-06-24",
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
-    "match_date": "2026-12-10"
+    "match_date": "2026-12-11"
   },
   {
-    "match_id": "2043352",
-    "home_team": "比亚韦",
-    "away_team": "水晶宫",
+    "match_id": "2043391",
+    "home_team": "珀斯",
+    "away_team": "墨尔本城",
     "probabilities": {
-      "home": 0.180905,
-      "draw": 0.213998,
-      "away": 0.605097
+      "home": 0.290955,
+      "draw": 0.258437,
+      "away": 0.450608
     },
     "market_odds": {
-      "home": 4.85,
-      "draw": 4.1,
-      "away": 1.45
+      "home": 3.02,
+      "draw": 3.4,
+      "away": 1.95
     },
     "ev": {
-      "home": -0.122609,
-      "draw": -0.122609,
-      "away": -0.122609
+      "home": -0.121315,
+      "draw": -0.121315,
+      "away": -0.121315
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139743,
-    "payout_rate": 0.877391,
+    "overround": 0.138064,
+    "payout_rate": 0.878685,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
+      "赔率乘法去水概率"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.449212,
-      "draw": 0.233124,
-      "away": 0.317664
-    },
-    "blended_probabilities": {
-      "home": 0.341889,
-      "draw": 0.225474,
-      "away": 0.432637
-    },
-    "model_source": "dixon-coles",
-    "model_edge": -0.287433,
-    "model_pick": "home",
-    "model_meta": {
-      "lambda_home": 1.9312,
-      "lambda_away": 1.6077,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 3.52,
-      "h2h_matches": 0,
-      "home_scored": 1.3993,
-      "home_conceded": 1.5171,
-      "away_scored": 1.1657,
-      "away_conceded": 1.8631,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
-    "match_date": "2026-12-10"
+    "match_date": "2026-12-11"
   },
   {
-    "match_id": "2043353",
-    "home_team": "安德莱",
-    "away_team": "霍芬海姆",
+    "match_id": "2043392",
+    "home_team": "马格德堡",
+    "away_team": "纽伦堡",
     "probabilities": {
-      "home": 0.359702,
-      "draw": 0.261992,
-      "away": 0.378307
+      "home": 0.493055,
+      "draw": 0.230958,
+      "away": 0.275987
     },
     "market_odds": {
-      "home": 2.44,
-      "draw": 3.35,
+      "home": 1.78,
+      "draw": 3.8,
+      "away": 3.18
+    },
+    "ev": {
+      "home": -0.122361,
+      "draw": -0.122361,
+      "away": -0.122361
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "overround": 0.139421,
+    "payout_rate": 0.877639,
+    "market_source": "sporttery",
+    "single": 0,
+    "single_supported": false,
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
+    "match_date": "2026-12-11"
+  },
+  {
+    "match_id": "2043393",
+    "home_team": "汉堡",
+    "away_team": "沙尔克04",
+    "probabilities": {
+      "home": 0.398865,
+      "draw": 0.270001,
+      "away": 0.331133
+    },
+    "market_odds": {
+      "home": 2.2,
+      "draw": 3.25,
+      "away": 2.65
+    },
+    "ev": {
+      "home": -0.122496,
+      "draw": -0.122496,
+      "away": -0.122496
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "overround": 0.139596,
+    "payout_rate": 0.877504,
+    "market_source": "sporttery",
+    "single": 0,
+    "single_supported": false,
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
+    "match_date": "2026-12-11"
+  },
+  {
+    "match_id": "2043394",
+    "home_team": "乌迪内斯",
+    "away_team": "弗洛西诺",
+    "probabilities": {
+      "home": 0.337802,
+      "draw": 0.243968,
+      "away": 0.418231
+    },
+    "market_odds": {
+      "home": 2.6,
+      "draw": 3.6,
+      "away": 2.1
+    },
+    "ev": {
+      "home": -0.121716,
+      "draw": -0.121716,
+      "away": -0.121716
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "overround": 0.138584,
+    "payout_rate": 0.878284,
+    "market_source": "sporttery",
+    "single": 0,
+    "single_supported": false,
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
+    "match_date": "2026-12-11"
+  },
+  {
+    "match_id": "2043395",
+    "home_team": "欧塞尔",
+    "away_team": "图卢兹",
+    "probabilities": {
+      "home": 0.223849,
+      "draw": 0.25071,
+      "away": 0.525441
+    },
+    "market_odds": {
+      "home": 3.92,
+      "draw": 3.5,
+      "away": 1.67
+    },
+    "ev": {
+      "home": -0.122514,
+      "draw": -0.122514,
+      "away": -0.122514
+    },
+    "kelly_stake": {
+      "home": 0.0,
+      "draw": 0.0,
+      "away": 0.0
+    },
+    "overround": 0.139619,
+    "payout_rate": 0.877486,
+    "market_source": "sporttery",
+    "single": 0,
+    "single_supported": false,
+    "confidence": "中",
+    "key_factors": [
+      "赔率乘法去水概率"
+    ],
+    "risk_flags": [],
+    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
+    "narrative_source": "auto",
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
+    "news_adjusted_probabilities": null,
+    "news_applied": false,
+    "news_signal": null,
+    "match_date": "2026-12-11"
+  },
+  {
+    "match_id": "2043396",
+    "home_team": "博尔顿",
+    "away_team": "雷克斯",
+    "probabilities": {
+      "home": 0.337597,
+      "draw": 0.284062,
+      "away": 0.378341
+    },
+    "market_odds": {
+      "home": 2.6,
+      "draw": 3.09,
       "away": 2.32
     },
     "ev": {
-      "home": -0.122328,
-      "draw": -0.122328,
-      "away": -0.122328
+      "home": -0.122248,
+      "draw": -0.122248,
+      "away": -0.122248
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139378,
-    "payout_rate": 0.877672,
+    "overround": 0.139274,
+    "payout_rate": 0.877752,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
+      "赔率乘法去水概率"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.624043,
-      "draw": 0.244022,
-      "away": 0.131935
-    },
-    "blended_probabilities": {
-      "home": 0.518306,
-      "draw": 0.25121,
-      "away": 0.230484
-    },
-    "model_source": "dixon-coles",
-    "model_edge": 0.264341,
-    "model_pick": "home",
-    "model_meta": {
-      "lambda_home": 1.7603,
-      "lambda_away": 0.6846,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 7.87,
-      "h2h_matches": 0,
-      "home_scored": 1.6035,
-      "home_conceded": 0.7504,
-      "away_scored": 1.0036,
-      "away_conceded": 1.482,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
-    "news_adjusted_probabilities": null,
-    "news_applied": false,
-    "news_signal": null,
-    "match_date": "2026-12-10"
-  },
-  {
-    "match_id": "2043354",
-    "home_team": "阿尔克马",
-    "away_team": "格风暴",
-    "probabilities": {
-      "home": 0.707916,
-      "draw": 0.177337,
-      "away": 0.114747
-    },
-    "market_odds": {
-      "home": 1.24,
-      "draw": 4.95,
-      "away": 7.65
-    },
-    "ev": {
-      "home": -0.122184,
-      "draw": -0.122184,
-      "away": -0.122184
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "overround": 0.139191,
-    "payout_rate": 0.877816,
-    "market_source": "sporttery",
-    "single": 0,
-    "single_supported": false,
-    "confidence": "高",
-    "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
-    ],
-    "risk_flags": [],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
-    "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.4339134339134339,
-      "draw": 0.2700842700842701,
-      "away": 0.296002296002296
-    },
-    "blended_probabilities": {
-      "home": 0.543515,
-      "draw": 0.232985,
-      "away": 0.2235
-    },
-    "model_source": "dixon-coles",
-    "model_edge": -0.274003,
-    "model_pick": "away",
-    "model_meta": {
-      "lambda_home": 1.5365,
-      "lambda_away": 1.2328,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 9.36,
-      "h2h_matches": 0,
-      "home_scored": 1.5924,
-      "home_conceded": 1.3425,
-      "away_scored": 1.0101,
-      "away_conceded": 1.3027,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
-    "news_adjusted_probabilities": null,
-    "news_applied": false,
-    "news_signal": null,
-    "match_date": "2026-12-10"
-  },
-  {
-    "match_id": "2043355",
-    "home_team": "弗赖堡",
-    "away_team": "帕纳辛纳",
-    "probabilities": {
-      "home": 0.613542,
-      "draw": 0.219341,
-      "away": 0.167117
-    },
-    "market_odds": {
-      "home": 1.43,
-      "draw": 4.0,
-      "away": 5.25
-    },
-    "ev": {
-      "home": -0.122635,
-      "draw": -0.122635,
-      "away": -0.122635
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "overround": 0.139777,
-    "payout_rate": 0.877365,
-    "market_source": "sporttery",
-    "single": 0,
-    "single_supported": false,
-    "confidence": "高",
-    "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
-    ],
-    "risk_flags": [],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
-    "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.279754,
-      "draw": 0.276513,
-      "away": 0.443733
-    },
-    "blended_probabilities": {
-      "home": 0.413269,
-      "draw": 0.253644,
-      "away": 0.333087
-    },
-    "model_source": "dixon-coles",
-    "model_edge": -0.333787,
-    "model_pick": "away",
-    "model_meta": {
-      "lambda_home": 1.1413,
-      "lambda_away": 1.4952,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 8.23,
-      "h2h_matches": 0,
-      "home_scored": 1.7115,
-      "home_conceded": 1.1492,
-      "away_scored": 1.4312,
-      "away_conceded": 0.9002,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
-    "news_adjusted_probabilities": null,
-    "news_applied": false,
-    "news_signal": null,
-    "match_date": "2026-12-10"
-  },
-  {
-    "match_id": "2043356",
-    "home_team": "AC米兰",
-    "away_team": "桑德兰",
-    "probabilities": {
-      "home": 0.559611,
-      "draw": 0.240709,
-      "away": 0.199679
-    },
-    "market_odds": {
-      "home": 1.57,
-      "draw": 3.65,
-      "away": 4.4
-    },
-    "ev": {
-      "home": -0.121411,
-      "draw": -0.121411,
-      "away": -0.121411
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "overround": 0.138188,
-    "payout_rate": 0.878589,
-    "market_source": "sporttery",
-    "single": 0,
-    "single_supported": false,
-    "confidence": "高",
-    "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
-    ],
-    "risk_flags": [],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
-    "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.6244256244256244,
-      "draw": 0.21125821125821126,
-      "away": 0.1643161643161643
-    },
-    "blended_probabilities": {
-      "home": 0.5984994015005984,
-      "draw": 0.22303877696122298,
-      "away": 0.17846182153817844
-    },
-    "model_source": "dixon-coles",
-    "model_edge": 0.064814,
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
     "model_pick": null,
-    "model_meta": {
-      "lambda_home": 2.1841,
-      "lambda_away": 1.0496,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 9.4,
-      "h2h_matches": 0,
-      "home_scored": 1.9682,
-      "home_conceded": 1.1337,
-      "away_scored": 1.0184,
-      "away_conceded": 1.4981,
-      "home_reset": "2024-12-30",
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
+    "model_meta": null,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
-    "match_date": "2026-12-10"
+    "match_date": "2026-12-11"
   },
   {
-    "match_id": "2043357",
-    "home_team": "里昂",
-    "away_team": "圣吉联合",
+    "match_id": "2043397",
+    "home_team": "埃尔切",
+    "away_team": "塞维利亚",
     "probabilities": {
-      "home": 0.373423,
-      "draw": 0.301561,
-      "away": 0.325016
+      "home": 0.245104,
+      "draw": 0.261933,
+      "away": 0.492963
     },
     "market_odds": {
-      "home": 2.35,
-      "draw": 2.91,
-      "away": 2.7
+      "home": 3.58,
+      "draw": 3.35,
+      "away": 1.78
     },
     "ev": {
-      "home": -0.122457,
-      "draw": -0.122457,
-      "away": -0.122457
+      "home": -0.122526,
+      "draw": -0.122526,
+      "away": -0.122526
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139545,
-    "payout_rate": 0.877543,
+    "overround": 0.139635,
+    "payout_rate": 0.877474,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
-    "confidence": "高",
+    "confidence": "中",
     "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
+      "赔率乘法去水概率"
     ],
     "risk_flags": [],
     "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
     "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.522133,
-      "draw": 0.229967,
-      "away": 0.2479
-    },
-    "blended_probabilities": {
-      "home": 0.46264853735146266,
-      "draw": 0.2586047413952586,
-      "away": 0.2787467212532788
-    },
-    "model_source": "dixon-coles",
-    "model_edge": 0.14871,
-    "model_pick": "home",
-    "model_meta": {
-      "lambda_home": 2.0227,
-      "lambda_away": 1.3543,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 6.65,
-      "h2h_matches": 0,
-      "home_scored": 2.6996,
-      "home_conceded": 0.8952,
-      "away_scored": 1.6642,
-      "away_conceded": 1.0115,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
+    "model_probabilities": null,
+    "blended_probabilities": null,
+    "model_source": null,
+    "model_edge": null,
+    "model_pick": null,
+    "model_meta": null,
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
-    "match_date": "2026-12-10"
-  },
-  {
-    "match_id": "2043358",
-    "home_team": "勒沃库森",
-    "away_team": "贝西克塔",
-    "probabilities": {
-      "home": 0.71906,
-      "draw": 0.163973,
-      "away": 0.116967
-    },
-    "market_odds": {
-      "home": 1.22,
-      "draw": 5.35,
-      "away": 7.5
-    },
-    "ev": {
-      "home": -0.122746,
-      "draw": -0.122746,
-      "away": -0.122746
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "overround": 0.139921,
-    "payout_rate": 0.877254,
-    "market_source": "sporttery",
-    "single": 0,
-    "single_supported": false,
-    "confidence": "高",
-    "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
-    ],
-    "risk_flags": [],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
-    "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.582924,
-      "draw": 0.202465,
-      "away": 0.214611
-    },
-    "blended_probabilities": {
-      "home": 0.637379,
-      "draw": 0.187068,
-      "away": 0.175553
-    },
-    "model_source": "dixon-coles",
-    "model_edge": -0.136136,
-    "model_pick": "away",
-    "model_meta": {
-      "lambda_home": 2.4013,
-      "lambda_away": 1.4356,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 8.22,
-      "h2h_matches": 0,
-      "home_scored": 2.0294,
-      "home_conceded": 1.0897,
-      "away_scored": 1.4491,
-      "away_conceded": 1.5974,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
-    "news_adjusted_probabilities": null,
-    "news_applied": false,
-    "news_signal": null,
-    "match_date": "2026-12-10"
-  },
-  {
-    "match_id": "2043361",
-    "home_team": "圣图尔登",
-    "away_team": "阿贾克斯",
-    "probabilities": {
-      "home": 0.265854,
-      "draw": 0.252103,
-      "away": 0.482043
-    },
-    "market_odds": {
-      "home": 3.3,
-      "draw": 3.48,
-      "away": 1.82
-    },
-    "ev": {
-      "home": -0.122682,
-      "draw": -0.122682,
-      "away": -0.122682
-    },
-    "kelly_stake": {
-      "home": 0.0,
-      "draw": 0.0,
-      "away": 0.0
-    },
-    "overround": 0.139837,
-    "payout_rate": 0.877318,
-    "market_source": "sporttery",
-    "single": 0,
-    "single_supported": false,
-    "confidence": "高",
-    "key_factors": [
-      "Dixon-Coles 基本面模型",
-      "市场去水融合 60/40"
-    ],
-    "risk_flags": [],
-    "narrative": "自动导出：基于竞彩赔率去水计算的概率，仅供数据展示，不构成投注建议。",
-    "narrative_source": "auto",
-    "model_probabilities": {
-      "home": 0.235767,
-      "draw": 0.20288,
-      "away": 0.561353
-    },
-    "blended_probabilities": {
-      "home": 0.247802,
-      "draw": 0.222569,
-      "away": 0.529629
-    },
-    "model_source": "dixon-coles",
-    "model_edge": 0.07931,
-    "model_pick": "away",
-    "model_meta": {
-      "lambda_home": 1.5554,
-      "lambda_away": 2.417,
-      "rho": -0.08,
-      "shrinkage": 0.55,
-      "effective_matches": 7.86,
-      "h2h_matches": 0,
-      "home_scored": 1.6745,
-      "home_conceded": 1.4281,
-      "away_scored": 1.8617,
-      "away_conceded": 1.2539,
-      "home_reset": null,
-      "away_reset": null,
-      "weight_model": 0.6,
-      "weight_market": 0.4,
-      "edge_threshold": 0.05
-    },
-    "news_adjusted_probabilities": null,
-    "news_applied": false,
-    "news_signal": null,
-    "match_date": "2026-12-10"
+    "match_date": "2026-12-11"
   }
 ]

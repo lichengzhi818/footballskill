@@ -84,17 +84,7 @@ def main() -> int:
         print("找不到 git，请先安装 Git for Windows 并加入 PATH。")
         return 1
 
-    paths = [
-        "web/public/data",
-        "data/odds.csv",
-        "data/ledger.csv",
-        "data/pipeline_meta.json",
-        "data/filter_audit.csv",
-        "data/odds_snapshots.csv",
-        "web/public/data/filter_audit.json",
-        "output/probabilities.csv",
-    ]
-    run([git, "add", *paths])
+    run([git, "add", "."])
 
     status = subprocess.run(
         [git, "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True
@@ -102,8 +92,7 @@ def main() -> int:
     if not status:
         print("\n没有数据变化，跳过提交。")
     else:
-        stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-        run([git, "commit", "-m", f"chore: local odds update {stamp}"])
+        run([git, "commit", "-m", "auto: 更新今日本地真实数据"])
 
     if args.no_push:
         print("\n--no-push：跳过推送。")
