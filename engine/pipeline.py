@@ -436,6 +436,8 @@ def write_probabilities(path, results):
         "model_source", "model_edge", "model_edge_abs", "model_edge_key",
         "model_significant", "model_pick", "model_pick_ev", "model_meta",
         "over25_prob", "under25_prob", "total_goals_probabilities",
+        "exact_goals_odds", "best_exact_goals", "best_exact_goals_prob",
+        "best_exact_goals_odds", "best_exact_goals_ev",
         "over25_odds", "under25_odds", "totals_market_over", "totals_market_under",
         "totals_recommendation", "totals_source",
     ]

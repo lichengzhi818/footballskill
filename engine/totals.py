@@ -18,18 +18,19 @@ def poisson_pmf(k: int, lam: float) -> float:
 
 def total_goals_probabilities(lambda_home: float, lambda_away: float) -> dict[str, float]:
     """总进球 0,1,2,3,4,5+ 及大小 2.5 概率。"""
-    buckets = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0}
-    for home_goals in range(0, 11):
-        for away_goals in range(0, 11):
+    buckets = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0}
+    for home_goals in range(0, 13):
+        for away_goals in range(0, 13):
             probability = poisson_pmf(home_goals, lambda_home) * poisson_pmf(away_goals, lambda_away)
             total = home_goals + away_goals
-            buckets[min(5, total)] += probability
+            buckets[min(7, total)] += probability
     under = buckets[0] + buckets[1] + buckets[2]
     over = max(0.0, 1.0 - under)
     return {
         "0": round(buckets[0], 6), "1": round(buckets[1], 6),
         "2": round(buckets[2], 6), "3": round(buckets[3], 6),
-        "4": round(buckets[4], 6), "5+": round(buckets[5], 6),
+        "4": round(buckets[4], 6), "5": round(buckets[5], 6),
+        "6": round(buckets[6], 6), "7+": round(buckets[7], 6),
         "over25": round(over, 6), "under25": round(under, 6),
     }
 
@@ -119,6 +120,15 @@ def attach_totals(rows: list[dict], fundamentals: dict, date_str: str) -> list[d
         if lambda_home <= 0 or lambda_away <= 0:
             continue
         probabilities = total_goals_probabilities(lambda_home, lambda_away)
+        exact_keys = ("0", "1", "2", "3", "4", "5", "6", "7+")
+        exact_odds = {
+            key: round(1.0 / (max(1e-6, probabilities[key]) * 1.05), 2)
+            for key in exact_keys
+        }
+        best_exact = max(exact_keys, key=lambda key: probabilities[key])
+        best_exact_prob = probabilities[best_exact]
+        best_exact_odds = exact_odds[best_exact]
+        best_exact_ev = best_exact_prob * best_exact_odds - 1
         espn = _espn_totals(data, date_str, cache)
         if espn:
             over_odds, under_odds, source = espn
@@ -144,9 +154,14 @@ def attach_totals(rows: list[dict], fundamentals: dict, date_str: str) -> list[d
             "over25_prob": probabilities["over25"],
             "under25_prob": probabilities["under25"],
             "total_goals_probabilities": json.dumps(
-                {key: probabilities[key] for key in ("0", "1", "2", "3", "4", "5+")},
+                {key: probabilities[key] for key in ("0", "1", "2", "3", "4", "5", "6", "7+")},
                 ensure_ascii=False,
             ),
+            "exact_goals_odds": json.dumps(exact_odds, ensure_ascii=False),
+            "best_exact_goals": best_exact,
+            "best_exact_goals_prob": round(best_exact_prob, 6),
+            "best_exact_goals_odds": best_exact_odds,
+            "best_exact_goals_ev": round(best_exact_ev, 6),
             "over25_odds": over_odds,
             "under25_odds": under_odds,
             "totals_market_over": round(market_over, 6),

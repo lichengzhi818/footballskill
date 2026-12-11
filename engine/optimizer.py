@@ -446,9 +446,11 @@ def _error(message: str, mode: str = "", parlay_type: str = "", budget: int = 0)
 
 
 def _leg_label(leg: dict) -> str:
-    if leg.get("is_totals"):
-        return f"{leg['home_team']} vs {leg['away_team']}：{leg['outcome_label']}"
-    return f"{leg['home_team']} {leg['outcome_label']}"
+    label = (
+        f"{leg['home_team']} vs {leg['away_team']}：{leg['outcome_label']}"
+        if leg.get("is_totals") else f"{leg['home_team']} {leg['outcome_label']}"
+    )
+    return label + str(leg.get("bet_note") or "")
 
 
 def _ticket(kind: str, legs: list[dict], high_risk: bool = False) -> dict:
@@ -1068,9 +1070,48 @@ def _edge_legs(
                 "high_risk": False,
                 "risk_reasons": [],
             }
+            leg["bet_note"] = (
+                "（体彩对应：买总进球数 3、4、5、6、7+）" if key == "over25"
+                else "（体彩对应：买总进球数 0、1、2）"
+            )
             leg["reason"] = _leg_reason(leg)
             if best is None or (leg["score"], leg["edge"]) > (best["score"], best["edge"]):
                 best = leg
+        exact_key = str(match.get("best_exact_goals") or "")
+        exact_prob = _number(match.get("best_exact_goals_prob"))
+        exact_odds = _number(match.get("best_exact_goals_odds"))
+        if exact_key and exact_prob and exact_odds and exact_odds > 1:
+            exact_ev = exact_prob * exact_odds - 1
+            exact_market = 1.0 / exact_odds
+            if exact_ev > 0 and exact_prob >= 0.08:
+                leg = {
+                    "match_id": str(match.get("match_id", "")),
+                    "home_team": match.get("home_team", ""),
+                    "away_team": match.get("away_team", ""),
+                    "outcome": f"exact_{exact_key}",
+                    "outcome_label": f"总进球数 {exact_key} 球",
+                    "probability": exact_prob,
+                    "market_probability": exact_market,
+                    "edge": exact_prob - exact_market,
+                    "odds": exact_odds,
+                    "expected_return": exact_prob * exact_odds,
+                    "ev": exact_ev,
+                    "kelly": min(MAX_KELLY, exact_ev / (exact_odds - 1)),
+                    "score": exact_prob + exact_ev,
+                    "single_supported": False,
+                    "is_home": False,
+                    "is_totals": True,
+                    "is_exact": True,
+                    "form_factor": 1.0,
+                    "last5": None,
+                    "venue_form": None,
+                    "bet_note": f"（体彩直接买总进球数 {exact_key}）",
+                    "high_risk": False,
+                    "risk_reasons": [],
+                }
+                leg["reason"] = _leg_reason(leg)
+                if best is None or (leg["score"], leg["edge"]) > (best["score"], best["edge"]):
+                    best = leg
         if best:
             legs.append(best)
     legs.sort(key=lambda item: (item["score"], item["edge"]), reverse=True)

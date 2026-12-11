@@ -573,6 +573,23 @@
     .reason-box strong { color: var(--text); font-size: 0.76rem; }
     .reason-line { margin-top: 4px; }
 
+    .bet-market-note {
+      margin: 10px 0 16px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.65;
+      border-left: 3px solid var(--warn);
+    }
+    .exact-goals {
+      display: block;
+      margin-top: 3px;
+      color: var(--accent);
+      font-size: 0.68rem;
+    }
+
     .risk-warning {
       margin: 0 0 8px;
       padding: 6px 10px;
@@ -1063,6 +1080,9 @@
     <div class="portfolio-tabs" id="portfolioTabs" hidden></div>
     <div class="auto-note" id="portfolioAutoNote" hidden>今日无可单关赛事，已为您自动切换至 2串1 模式。</div>
     <section class="portfolio-result" id="portfolioResult" aria-live="polite"></section>
+    <div class="bet-market-note">
+      ⚠️ 体彩玩法说明：『小 2.5 球』需在店内勾选 0、1、2 三个选项；『大 2.5 球』需勾选 3、4、5、6、7+ 五个选项。如果资金有限，建议参考系统推荐的『精准进球数』单买。
+    </div>
 
     <section class="planner" id="planner" aria-labelledby="plannerTitle">
       <div class="planner-head">
@@ -2187,9 +2207,10 @@
           type: kind,
           legs: legs,
           label: legs.map(function (leg) {
-            return leg.is_totals
+            var base = leg.is_totals
               ? leg.home_team + " vs " + leg.away_team + "：" + leg.outcome_label
               : leg.home_team + " " + leg.outcome_label;
+            return base + (leg.bet_note || "");
           }).join(" + "),
           probability: probability,
           odds: odds,
@@ -2654,6 +2675,9 @@
               form_factor: 1,
               last5: null,
               venue_form: null,
+              bet_note: key === "over25"
+                ? "（体彩对应：买总进球数 3、4、5、6、7+）"
+                : "（体彩对应：买总进球数 0、1、2）",
               high_risk: false,
               risk_reasons: []
             };
@@ -2663,6 +2687,44 @@
               best = leg;
             }
           });
+          var exactKey = match.best_exact_goals;
+          var exactProb = Number(match.best_exact_goals_prob);
+          var exactOdds = Number(match.best_exact_goals_odds);
+          if (exactKey && exactProb > 0 && exactOdds > 1) {
+            var exactEv = exactProb * exactOdds - 1;
+            if (exactEv > 0 && exactProb >= 0.08) {
+              var exactLeg = {
+                match_id: String(match.match_id || ""),
+                home_team: match.home_team || "",
+                away_team: match.away_team || "",
+                outcome: "exact_" + exactKey,
+                outcome_label: "总进球数 " + exactKey + " 球",
+                single_supported: false,
+                is_totals: true,
+                is_exact: true,
+                probability: exactProb,
+                marketProbability: 1 / exactOdds,
+                edge: exactProb - 1 / exactOdds,
+                odds: exactOdds,
+                expectedReturn: exactProb * exactOdds,
+                ev: exactEv,
+                kelly: Math.min(0.25, exactEv / (exactOdds - 1)),
+                score: exactProb + exactEv,
+                is_home: false,
+                form_factor: 1,
+                last5: null,
+                venue_form: null,
+                bet_note: "（体彩直接买总进球数 " + exactKey + "）",
+                high_risk: false,
+                risk_reasons: []
+              };
+              exactLeg.reason = legReasonJS(exactLeg);
+              if (!best || (exactLeg.score > best.score) ||
+                  (exactLeg.score === best.score && exactLeg.edge > best.edge)) {
+                best = exactLeg;
+              }
+            }
+          }
           if (best) legs.push(best);
         });
         legs.sort(function (a, b) { return (b.score - a.score) || (b.edge - a.edge); });
@@ -3350,7 +3412,8 @@
               var line = document.createElement("div");
               line.className = "portfolio-leg";
               line.textContent = leg.home_team + " vs " + leg.away_team +
-                " · 买 " + leg.outcome_label + " @" + Number(leg.odds).toFixed(2);
+                " · 买 " + leg.outcome_label + " @" + Number(leg.odds).toFixed(2) +
+                (leg.bet_note || "");
               legs.appendChild(line);
             });
             card.appendChild(legs);
@@ -4406,7 +4469,7 @@
 
         var legend = document.createElement("p");
         legend.className = "table-legend";
-        legend.textContent = "概率列：上行为市场隐含概率，下行为模型概率；大小球按 Dixon-Coles 泊松分布计算 0-5+ 总进球，绿色为 2.5 球推荐。";
+        legend.textContent = "概率列：上行为市场隐含概率，下行为模型概率；大小球按 Dixon-Coles 泊松分布计算 0-7+ 总进球，绿色为 2.5 球推荐。";
         var tableBlock = document.createElement("div");
         tableBlock.className = "table-block";
         tableBlock.appendChild(legend);
@@ -4518,6 +4581,14 @@
               rec.className = "totals-rec";
               rec.textContent = match.totals_recommendation;
               totalsCell.appendChild(rec);
+            }
+            if (match.best_exact_goals) {
+              var exact = document.createElement("span");
+              exact.className = "exact-goals";
+              exact.textContent = "精准 " + match.best_exact_goals + " 球 " +
+                pct(match.best_exact_goals_prob) + " @" +
+                Number(match.best_exact_goals_odds || 0).toFixed(2);
+              totalsCell.appendChild(exact);
             }
           } else {
             totalsCell.className += " muted";

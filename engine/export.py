@@ -199,6 +199,14 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
             json.loads(row["total_goals_probabilities"])
             if row.get("total_goals_probabilities") else None
         ),
+        "exact_goals_odds": (
+            json.loads(row["exact_goals_odds"])
+            if row.get("exact_goals_odds") else None
+        ),
+        "best_exact_goals": row.get("best_exact_goals") or None,
+        "best_exact_goals_prob": float(row.get("best_exact_goals_prob") or 0),
+        "best_exact_goals_odds": float(row.get("best_exact_goals_odds") or 0),
+        "best_exact_goals_ev": float(row.get("best_exact_goals_ev") or 0),
         "totals_odds": {
             "over25": float(row.get("over25_odds") or 0),
             "under25": float(row.get("under25_odds") or 0),
