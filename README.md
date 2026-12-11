@@ -276,6 +276,15 @@ date,team,event_type,detail
 - 自动结算也支持 `data/ledger.csv` 中 `pending` 的真实下注
 - 运行 `python run_local.py` 时会自动执行审计与结算步骤
 
+## 大小球 2.5 双核
+
+- `engine/totals.py` 用 Dixon-Coles 的 λ 计算总进球 0/1/2/3/4/5+ 概率
+- 累加得到大 2.5 / 小 2.5 概率
+- 赔率优先抓 ESPN/DraftKings；取不到时使用模型公平赔率并标记 `model_fair`
+- `optimizer.py` 把主胜/平/客胜/大2.5/小2.5 放进同一候选池
+- 串关强制来自不同 `match_id`，禁止同场胜平负+大小球
+- 前端表格新增“大小球 2.5”列，方案标签显示“球队 vs 球队：小 2.5 球 @赔率”
+
 ## Git 安全与 SSL
 
 如果 `git fetch` 报 SSL 错误：

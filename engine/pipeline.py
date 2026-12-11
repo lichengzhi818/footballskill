@@ -435,6 +435,9 @@ def write_probabilities(path, results):
         "blend_home_prob", "blend_draw_prob", "blend_away_prob",
         "model_source", "model_edge", "model_edge_abs", "model_edge_key",
         "model_significant", "model_pick", "model_pick_ev", "model_meta",
+        "over25_prob", "under25_prob", "total_goals_probabilities",
+        "over25_odds", "under25_odds", "totals_market_over", "totals_market_under",
+        "totals_recommendation", "totals_source",
     ]
     with open(path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -514,6 +517,11 @@ def main():
 
             fundamentals = build_fundamentals(rows)
             results = attach_predictions(results, fundamentals)
+            try:
+                from totals import attach_totals
+            except ModuleNotFoundError:
+                from engine.totals import attach_totals
+            results = attach_totals(results, fundamentals, _target_calendar_date(args.date))
             try:
                 from ml_model import apply_ml_predictions
             except ModuleNotFoundError:

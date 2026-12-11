@@ -49,6 +49,12 @@ class AnalysisResponse(BaseModel):
     away_venue_form: dict | None = Field(default=None, description="客队近5个客场")
     home_form_factor: float | None = Field(default=None, description="主队状态修正系数")
     away_form_factor: float | None = Field(default=None, description="客队状态修正系数")
+    totals_probabilities: dict | None = Field(default=None, description="大/小2.5模型概率")
+    total_goals_probabilities: dict | None = Field(default=None, description="总进球0-5+概率")
+    totals_odds: dict | None = Field(default=None, description="大/小2.5赔率")
+    totals_market_probabilities: dict | None = Field(default=None, description="大/小2.5市场去水概率")
+    totals_recommendation: str = Field(default="", description="大小球推荐标签")
+    totals_source: str = Field(default="", description="大小球赔率来源")
     confidence: Literal["低", "中", "高"]
     key_factors: list[str]
     risk_flags: list[str]

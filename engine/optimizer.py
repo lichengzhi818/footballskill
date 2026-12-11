@@ -24,6 +24,8 @@ except ModuleNotFoundError:  # 支持从 engine/ 目录直接运行
 
 OUTCOME_KEYS = ("home", "draw", "away")
 OUTCOME_LABELS = {"home": "主胜", "draw": "平局", "away": "客胜"}
+TOTALS_KEYS = ("over25", "under25")
+TOTALS_LABELS = {"over25": "大 2.5 球", "under25": "小 2.5 球"}
 MIN_STAKE = 2
 SMALL_BUDGET_LIMIT = 50
 MAX_KELLY = 0.25
@@ -443,6 +445,12 @@ def _error(message: str, mode: str = "", parlay_type: str = "", budget: int = 0)
     }
 
 
+def _leg_label(leg: dict) -> str:
+    if leg.get("is_totals"):
+        return f"{leg['home_team']} vs {leg['away_team']}：{leg['outcome_label']}"
+    return f"{leg['home_team']} {leg['outcome_label']}"
+
+
 def _ticket(kind: str, legs: list[dict], high_risk: bool = False) -> dict:
     probability = 1.0
     odds = 1.0
@@ -457,9 +465,7 @@ def _ticket(kind: str, legs: list[dict], high_risk: bool = False) -> dict:
         "type": kind,
         "legs": legs,
         "match_ids": [leg["match_id"] for leg in legs],
-        "label": " + ".join(
-            f"{leg['home_team']} {leg['outcome_label']}" for leg in legs
-        ),
+        "label": " + ".join(_leg_label(leg) for leg in legs),
         "probability": probability,
         "odds": odds,
         "ev": ev,
@@ -1014,6 +1020,51 @@ def _edge_legs(
                     else match.get("away_venue_form") if key == "away"
                     else None
                 ),
+                "high_risk": False,
+                "risk_reasons": [],
+            }
+            leg["reason"] = _leg_reason(leg)
+            if best is None or (leg["score"], leg["edge"]) > (best["score"], best["edge"]):
+                best = leg
+        totals_model = match.get("totals_probabilities") or {}
+        totals_market = match.get("totals_market_probabilities") or {}
+        totals_odds = match.get("totals_odds") or {}
+        for key in TOTALS_KEYS:
+            prob = _number(totals_model.get(key))
+            market_prob = _number(totals_market.get(key))
+            price = _number(totals_odds.get(key))
+            if prob is None or market_prob is None or price is None:
+                continue
+            if not (0 < prob < 1 and 0 < market_prob < 1 and price > 1):
+                continue
+            if prob < min_prob:
+                continue
+            edge = prob - market_prob
+            if edge < min_edge:
+                continue
+            ev = prob * price - 1
+            if _guard_reasons(prob, market_prob, price, ev):
+                continue
+            leg = {
+                "match_id": str(match.get("match_id", "")),
+                "home_team": match.get("home_team", ""),
+                "away_team": match.get("away_team", ""),
+                "outcome": key,
+                "outcome_label": TOTALS_LABELS[key],
+                "probability": prob,
+                "market_probability": market_prob,
+                "edge": edge,
+                "odds": price,
+                "expected_return": prob * price,
+                "ev": ev,
+                "kelly": min(MAX_KELLY, ev / (price - 1)),
+                "score": prob + edge,
+                "single_supported": False,
+                "is_home": False,
+                "is_totals": True,
+                "form_factor": 1.0,
+                "last5": None,
+                "venue_form": None,
                 "high_risk": False,
                 "risk_reasons": [],
             }

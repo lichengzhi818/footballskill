@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T12:34:59+08:00",
+  "generated_at": "2026-12-11T13:00:01+08:00",
   "source": "espn",
   "season": 2026,
   "half_life_days": 90.0,
@@ -8,6 +8,7 @@
     "2043390": {
       "home": {
         "team": "Adelaide United FC",
+        "league": "aus.1",
         "matches": 5,
         "effective_matches": 4.02,
         "w": 0,
@@ -46,6 +47,7 @@
       },
       "away": {
         "team": "Macarthur FC",
+        "league": "aus.1",
         "matches": 6,
         "effective_matches": 4.61,
         "w": 3,
@@ -90,6 +92,7 @@
     "2043391": {
       "home": {
         "team": "Perth Glory FC",
+        "league": "aus.1",
         "matches": 6,
         "effective_matches": 4.66,
         "w": 2,
@@ -128,6 +131,7 @@
       },
       "away": {
         "team": "Melbourne City FC",
+        "league": "aus.1",
         "matches": 5,
         "effective_matches": 3.74,
         "w": 2,
@@ -172,6 +176,7 @@
     "2043392": {
       "home": {
         "team": "1. FC Magdeburg",
+        "league": "ger.2",
         "matches": 14,
         "effective_matches": 8.94,
         "w": 9,
@@ -210,6 +215,7 @@
       },
       "away": {
         "team": "1. FC Nürnberg",
+        "league": "ger.2",
         "matches": 14,
         "effective_matches": 8.91,
         "w": 7,
@@ -254,6 +260,7 @@
     "2043393": {
       "home": {
         "team": "Hamburg SV",
+        "league": "ger.1",
         "matches": 12,
         "effective_matches": 8.15,
         "w": 5,
@@ -292,6 +299,7 @@
       },
       "away": {
         "team": "Schalke 04",
+        "league": "ger.1",
         "matches": 12,
         "effective_matches": 8.15,
         "w": 1,
@@ -336,6 +344,7 @@
     "2043394": {
       "home": {
         "team": "Udinese",
+        "league": "ita.1",
         "matches": 14,
         "effective_matches": 9.32,
         "w": 2,
@@ -374,6 +383,7 @@
       },
       "away": {
         "team": "Frosinone",
+        "league": "ita.1",
         "matches": 14,
         "effective_matches": 9.3,
         "w": 7,
@@ -418,6 +428,7 @@
     "2043395": {
       "home": {
         "team": "AJ Auxerre",
+        "league": "fra.1",
         "matches": 13,
         "effective_matches": 8.59,
         "w": 3,
@@ -456,6 +467,7 @@
       },
       "away": {
         "team": "Toulouse",
+        "league": "fra.1",
         "matches": 13,
         "effective_matches": 8.55,
         "w": 4,
@@ -500,6 +512,7 @@
     "2043396": {
       "home": {
         "team": "Bolton Wanderers",
+        "league": "eng.2",
         "matches": 20,
         "effective_matches": 13.14,
         "w": 8,
@@ -538,6 +551,7 @@
       },
       "away": {
         "team": "Wrexham",
+        "league": "eng.2",
         "matches": 20,
         "effective_matches": 13.14,
         "w": 7,
@@ -582,6 +596,7 @@
     "2043397": {
       "home": {
         "team": "Elche",
+        "league": "esp.1",
         "matches": 15,
         "effective_matches": 9.52,
         "w": 2,
@@ -620,6 +635,7 @@
       },
       "away": {
         "team": "Sevilla",
+        "league": "esp.1",
         "matches": 15,
         "effective_matches": 9.52,
         "w": 7,

@@ -291,8 +291,8 @@ def build_fundamentals(rows: list[dict], output: Path = OUTPUT_JSON) -> dict:
         home["venue_last5"] = _stats(home_games, "home", limit=5)
         away["venue_last5"] = _stats(away_games, "away", limit=5)
         result[match_id] = {
-            "home": {"team": home_team["name"], **home},
-            "away": {"team": away_team["name"], **away},
+            "home": {"team": home_team["name"], "league": home_team.get("league", ""), **home},
+            "away": {"team": away_team["name"], "league": away_team.get("league", ""), **away},
             "h2h": _h2h(home_games, away_team, away_team["name"]),
             "source": "espn",
             "season": SEASON,

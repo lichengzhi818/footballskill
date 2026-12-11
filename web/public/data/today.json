@@ -152,6 +152,28 @@
     },
     "home_form_factor": 0.8837,
     "away_form_factor": 1.0011,
+    "totals_probabilities": {
+      "over25": 0.592221,
+      "under25": 0.407779
+    },
+    "total_goals_probabilities": {
+      "0": 0.04644,
+      "1": 0.142551,
+      "2": 0.218788,
+      "3": 0.223864,
+      "4": 0.171793,
+      "5+": 0.196561
+    },
+    "totals_odds": {
+      "over25": 1.61,
+      "under25": 2.34
+    },
+    "totals_market_probabilities": {
+      "over25": 0.592405,
+      "under25": 0.407595
+    },
+    "totals_recommendation": "",
+    "totals_source": "model_fair",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -310,6 +332,28 @@
     },
     "home_form_factor": 1.0236,
     "away_form_factor": 0.9234,
+    "totals_probabilities": {
+      "over25": 0.619031,
+      "under25": 0.380969
+    },
+    "total_goals_probabilities": {
+      "0": 0.040971,
+      "1": 0.130897,
+      "2": 0.209101,
+      "3": 0.222686,
+      "4": 0.177865,
+      "5+": 0.218398
+    },
+    "totals_odds": {
+      "over25": 1.7143,
+      "under25": 2.05
+    },
+    "totals_market_probabilities": {
+      "over25": 0.54459,
+      "under25": 0.45541
+    },
+    "totals_recommendation": "推荐：大 2.5 球",
+    "totals_source": "espn",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -320,27 +364,27 @@
     "home_team": "马格德堡",
     "away_team": "纽伦堡",
     "probabilities": {
-      "home": 0.516187,
-      "draw": 0.230926,
-      "away": 0.252887
+      "home": 0.525386,
+      "draw": 0.230893,
+      "away": 0.243721
     },
     "market_odds": {
-      "home": 1.7,
+      "home": 1.67,
       "draw": 3.8,
-      "away": 3.47
+      "away": 3.6
     },
     "ev": {
-      "home": -0.122482,
-      "draw": -0.122482,
-      "away": -0.122482
+      "home": -0.122605,
+      "draw": -0.122605,
+      "away": -0.122605
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139578,
-    "payout_rate": 0.877518,
+    "overround": 0.139738,
+    "payout_rate": 0.877395,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
@@ -358,12 +402,12 @@
       "away": 0.186591
     },
     "blended_probabilities": {
-      "home": 0.58006,
-      "draw": 0.206831,
-      "away": 0.213109
+      "home": 0.5837394162605837,
+      "draw": 0.20681779318220678,
+      "away": 0.2094427905572094
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.106455,
+    "model_edge": 0.097256,
     "model_pick": "home",
     "model_meta": {
       "lambda_home": 2.5439,
@@ -468,6 +512,28 @@
     },
     "home_form_factor": 1.0896,
     "away_form_factor": 0.9629,
+    "totals_probabilities": {
+      "over25": 0.749588,
+      "under25": 0.250412
+    },
+    "total_goals_probabilities": {
+      "0": 0.019887,
+      "1": 0.07791,
+      "2": 0.152615,
+      "3": 0.1993,
+      "4": 0.195199,
+      "5+": 0.355017
+    },
+    "totals_odds": {
+      "over25": 1.27,
+      "under25": 3.8
+    },
+    "totals_market_probabilities": {
+      "over25": 0.749507,
+      "under25": 0.250493
+    },
+    "totals_recommendation": "",
+    "totals_source": "model_fair",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -478,27 +544,27 @@
     "home_team": "汉堡",
     "away_team": "沙尔克04",
     "probabilities": {
-      "home": 0.438628,
-      "draw": 0.269925,
-      "away": 0.291447
+      "home": 0.452315,
+      "draw": 0.269997,
+      "away": 0.277687
     },
     "market_odds": {
-      "home": 2.0,
+      "home": 1.94,
       "draw": 3.25,
-      "away": 3.01
+      "away": 3.16
     },
     "ev": {
-      "home": -0.122744,
-      "draw": -0.122744,
-      "away": -0.122744
+      "home": -0.122508,
+      "draw": -0.122508,
+      "away": -0.122508
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139918,
-    "payout_rate": 0.877256,
+    "overround": 0.139612,
+    "payout_rate": 0.877492,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
@@ -516,12 +582,12 @@
       "away": 0.159141
     },
     "blended_probabilities": {
-      "home": 0.5426,
-      "draw": 0.245336,
-      "away": 0.212064
+      "home": 0.548075,
+      "draw": 0.245365,
+      "away": 0.20656
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.173287,
+    "model_edge": 0.1596,
     "model_pick": "home",
     "model_meta": {
       "lambda_home": 1.9603,
@@ -626,6 +692,28 @@
     },
     "home_form_factor": 0.9823,
     "away_form_factor": 0.8711,
+    "totals_probabilities": {
+      "over25": 0.546176,
+      "under25": 0.453824
+    },
+    "total_goals_probabilities": {
+      "0": 0.056915,
+      "1": 0.163129,
+      "2": 0.23378,
+      "3": 0.223354,
+      "4": 0.160044,
+      "5+": 0.162771
+    },
+    "totals_odds": {
+      "over25": 1.7692,
+      "under25": 2.05
+    },
+    "totals_market_probabilities": {
+      "over25": 0.536762,
+      "under25": 0.463238
+    },
+    "totals_recommendation": "",
+    "totals_source": "espn",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -636,27 +724,27 @@
     "home_team": "乌迪内斯",
     "away_team": "弗洛西诺",
     "probabilities": {
-      "home": 0.330017,
-      "draw": 0.243846,
-      "away": 0.426138
+      "home": 0.320765,
+      "draw": 0.244138,
+      "away": 0.435097
     },
     "market_odds": {
-      "home": 2.66,
+      "home": 2.74,
       "draw": 3.6,
-      "away": 2.06
+      "away": 2.02
     },
     "ev": {
-      "home": -0.122156,
-      "draw": -0.122156,
-      "away": -0.122156
+      "home": -0.121104,
+      "draw": -0.121104,
+      "away": -0.121104
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139155,
-    "payout_rate": 0.877844,
+    "overround": 0.137791,
+    "payout_rate": 0.878896,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
@@ -674,12 +762,12 @@
       "away": 0.414892
     },
     "blended_probabilities": {
-      "home": 0.3258803258803259,
-      "draw": 0.25472925472925473,
-      "away": 0.4193904193904194
+      "home": 0.32218,
+      "draw": 0.254846,
+      "away": 0.422974
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.01814,
+    "model_edge": -0.020205,
     "model_pick": null,
     "model_meta": {
       "lambda_home": 1.3717,
@@ -784,6 +872,28 @@
     },
     "home_form_factor": 0.8952,
     "away_form_factor": 0.9269,
+    "totals_probabilities": {
+      "over25": 0.56572,
+      "under25": 0.43428
+    },
+    "total_goals_probabilities": {
+      "0": 0.052293,
+      "1": 0.15431,
+      "2": 0.227677,
+      "3": 0.223951,
+      "4": 0.165214,
+      "5+": 0.176554
+    },
+    "totals_odds": {
+      "over25": 1.68,
+      "under25": 2.19
+    },
+    "totals_market_probabilities": {
+      "over25": 0.565891,
+      "under25": 0.434109
+    },
+    "totals_recommendation": "",
+    "totals_source": "model_fair",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -942,6 +1052,28 @@
     },
     "home_form_factor": 0.9075,
     "away_form_factor": 0.9596,
+    "totals_probabilities": {
+      "over25": 0.420963,
+      "under25": 0.579037
+    },
+    "total_goals_probabilities": {
+      "0": 0.094006,
+      "1": 0.222267,
+      "2": 0.262764,
+      "3": 0.207093,
+      "4": 0.122413,
+      "5+": 0.091457
+    },
+    "totals_odds": {
+      "over25": 1.7407,
+      "under25": 2.05
+    },
+    "totals_market_probabilities": {
+      "over25": 0.540797,
+      "under25": 0.459203
+    },
+    "totals_recommendation": "推荐：小 2.5 球",
+    "totals_source": "espn",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -1100,6 +1232,28 @@
     },
     "home_form_factor": 0.9763,
     "away_form_factor": 0.9965,
+    "totals_probabilities": {
+      "over25": 0.490894,
+      "under25": 0.509106
+    },
+    "total_goals_probabilities": {
+      "0": 0.071554,
+      "1": 0.18871,
+      "2": 0.248842,
+      "3": 0.218757,
+      "4": 0.144232,
+      "5+": 0.127904
+    },
+    "totals_odds": {
+      "over25": 1.9524,
+      "under25": 1.8333
+    },
+    "totals_market_probabilities": {
+      "over25": 0.48427,
+      "under25": 0.51573
+    },
+    "totals_recommendation": "",
+    "totals_source": "espn",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -1110,27 +1264,27 @@
     "home_team": "埃尔切",
     "away_team": "塞维利亚",
     "probabilities": {
-      "home": 0.245104,
-      "draw": 0.261933,
-      "away": 0.492963
+      "home": 0.237266,
+      "draw": 0.258202,
+      "away": 0.504532
     },
     "market_odds": {
-      "home": 3.58,
-      "draw": 3.35,
-      "away": 1.78
+      "home": 3.7,
+      "draw": 3.4,
+      "away": 1.74
     },
     "ev": {
-      "home": -0.122526,
-      "draw": -0.122526,
-      "away": -0.122526
+      "home": -0.122114,
+      "draw": -0.122114,
+      "away": -0.122114
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139635,
-    "payout_rate": 0.877474,
+    "overround": 0.139101,
+    "payout_rate": 0.877886,
     "market_source": "sporttery",
     "single": 0,
     "single_supported": false,
@@ -1148,12 +1302,12 @@
       "away": 0.599018
     },
     "blended_probabilities": {
-      "home": 0.212764,
-      "draw": 0.23064,
-      "away": 0.556596
+      "home": 0.209629,
+      "draw": 0.229148,
+      "away": 0.561223
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.106055,
+    "model_edge": 0.094486,
     "model_pick": "away",
     "model_meta": {
       "lambda_home": 1.2265,
@@ -1258,6 +1412,28 @@
     },
     "home_form_factor": 0.8555,
     "away_form_factor": 0.9811,
+    "totals_probabilities": {
+      "over25": 0.675904,
+      "under25": 0.324096
+    },
+    "total_goals_probabilities": {
+      "0": 0.03073,
+      "1": 0.107019,
+      "2": 0.186347,
+      "3": 0.216317,
+      "4": 0.188331,
+      "5+": 0.27123
+    },
+    "totals_odds": {
+      "over25": 1.9091,
+      "under25": 1.8696
+    },
+    "totals_market_probabilities": {
+      "over25": 0.494773,
+      "under25": 0.505227
+    },
+    "totals_recommendation": "推荐：大 2.5 球",
+    "totals_source": "espn",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,

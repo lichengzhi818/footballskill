@@ -191,6 +191,24 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
         "away_venue_form": (form_meta or {}).get("away_venue_last5"),
         "home_form_factor": (form_meta or {}).get("home_factor"),
         "away_form_factor": (form_meta or {}).get("away_factor"),
+        "totals_probabilities": {
+            "over25": float(row.get("over25_prob") or 0),
+            "under25": float(row.get("under25_prob") or 0),
+        } if row.get("over25_prob") not in (None, "") else None,
+        "total_goals_probabilities": (
+            json.loads(row["total_goals_probabilities"])
+            if row.get("total_goals_probabilities") else None
+        ),
+        "totals_odds": {
+            "over25": float(row.get("over25_odds") or 0),
+            "under25": float(row.get("under25_odds") or 0),
+        } if row.get("over25_odds") not in (None, "") else None,
+        "totals_market_probabilities": {
+            "over25": float(row.get("totals_market_over") or 0),
+            "under25": float(row.get("totals_market_under") or 0),
+        } if row.get("totals_market_over") not in (None, "") else None,
+        "totals_recommendation": row.get("totals_recommendation") or "",
+        "totals_source": row.get("totals_source") or "",
         "news_adjusted_probabilities": news_adjusted,
         "news_applied": news_adjusted is not None,
         "news_signal": news_item if news_adjusted else None,
