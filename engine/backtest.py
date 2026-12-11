@@ -1,192 +1,279 @@
-"""本地回测：用模拟历史比赛验证 engine/kelly.py 的四分之一凯利下注策略。
+"""真实历史回测：Dixon-Coles + 模型优势过滤 + 资金曲线。
 
-运行方式：
+运行：
     python engine/backtest.py
 
-策略口径与现有代码保持一致：
-    调用 kelly.recommend(prob, odds, bankroll, fraction=0.25)
-    下注额 = 当前资金 x 截断凯利比例(上限 0.25) x 0.25
-    即"四分之一凯利"，只在 EV > 0（stake > 0）时下注。
+数据：
+    data/history_matches.csv
+    football-data.co.uk 五大联赛真实赛果与开盘/收盘赔率
+
+策略：
+    - 初始本金 10000
+    - 单注最高 4%
+    - 每个比赛日取出模型优势最大的 1~3 场
+    - 3 场时打 AB/AC/BC 三注 2串1；2 场打一注；1 场打单关
+    - 模型优势 >= 3pp，概率 >= 40%，异常高 EV/偏离过滤
+    - 用开盘赔率结算，不使用未来信息
 """
 
 from __future__ import annotations
 
-import math
-import random
+import csv
+import statistics
+from datetime import date
 from pathlib import Path
-from typing import Any, Dict, List
-
-try:
-    from kelly import recommend
-except ModuleNotFoundError:  # 支持 python -m engine.backtest
-    from engine.kelly import recommend
 
 import matplotlib
 
-matplotlib.use("Agg")  # 无窗口环境也能保存图片
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import font_manager
 
-# ----------------------------- 回测参数 -----------------------------
-N_MATCHES = 1000              # 模拟比赛场数
-INITIAL_BANKROLL = 10_000.0   # 初始资金（元）
-FRACTION = 0.25               # 四分之一凯利
-SEED = 42                     # 固定随机种子，结果可复现
-OUTPUT_DIR = Path(__file__).resolve().parents[1] / "output"
-CURVE_PATH = OUTPUT_DIR / "backtest_curve.png"
+try:
+    from backtest_model import _load_events, _team_games, read_rows, team_features
+    from predictor import blend_probabilities, predict_dixon_coles, weighted_team_features
+except ModuleNotFoundError:
+    from engine.backtest_model import _load_events, _team_games, read_rows, team_features
+    from engine.predictor import blend_probabilities, predict_dixon_coles, weighted_team_features
 
-
-def _clip(value: float, low: float, high: float) -> float:
-    return min(high, max(low, value))
-
-
-def generate_matches(n: int, rng: random.Random) -> List[Dict[str, Any]]:
-    """生成 n 场模拟比赛：模型概率、赔率、真实赛果。
-
-    true_prob   真实胜率，用于抽取赛果（回测世界的"上帝视角"）
-    model_prob  模型给出的概率估计：相对真实值有 +0.01 的轻微优势与 0.03 的噪声
-    market_prob 市场隐含概率：相对真实值无偏、噪声 0.035
-    odds        赔率 = 1 / (市场隐含概率 x 1.04)，含 4% 庄家水位
-    win         按真实胜率伯努利抽样出的赛果
-    """
-    matches: List[Dict[str, Any]] = []
-    for i in range(n):
-        true_prob = rng.uniform(0.25, 0.70)
-        model_prob = _clip(true_prob + rng.gauss(0.010, 0.030), 0.02, 0.98)
-        market_prob = _clip(true_prob + rng.gauss(0.000, 0.035), 0.02, 0.98)
-        odds = _clip(round(1.0 / (market_prob * 1.04), 2), 1.10, 10.0)
-        win = rng.random() < true_prob
-        matches.append(
-            {
-                "id": i + 1,
-                "true_prob": true_prob,
-                "model_prob": model_prob,
-                "odds": odds,
-                "win": win,
-            }
-        )
-    return matches
+ROOT = Path(__file__).resolve().parent.parent
+HISTORY = ROOT / "data" / "history_matches.csv"
+OUTPUT = ROOT / "output" / "backtest_curve.png"
+INITIAL_BANKROLL = 10_000.0
+MAX_STAKE_PCT = 0.04
+MIN_EDGE = 0.03
+MIN_PROB = 0.40
+OUTCOMES = ("home", "draw", "away")
+HALF_LIFE_DAYS = 90.0
 
 
-def run_backtest(matches: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """逐场按四分之一凯利下注，返回资金曲线与统计指标。"""
-    bankroll = INITIAL_BANKROLL
-    peak = bankroll
-    max_dd_amount = 0.0
-    max_dd_pct = 0.0
-    wins = 0
-    bets = 0
-    total_stake = 0.0
-    curve = [bankroll]
-
-    for match in matches:
-        result = recommend(
-            prob=match["model_prob"],
-            odds=match["odds"],
-            bankroll=bankroll,
-            fraction=FRACTION,
-        )
-        stake = result["stake"]
-        if stake > 0 and math.isfinite(stake):
-            bets += 1
-            total_stake += stake
-            bankroll -= stake
-            if match["win"]:
-                bankroll += stake * match["odds"]
-                wins += 1
-
-        curve.append(bankroll)
-        peak = max(peak, bankroll)
-        drawdown = peak - bankroll
-        max_dd_amount = max(max_dd_amount, drawdown)
-        if peak > 0:
-            max_dd_pct = max(max_dd_pct, drawdown / peak * 100.0)
-
+def _stats(games: list[dict]) -> dict | None:
+    if not games:
+        return None
+    wins = draws = losses = 0
+    gf = ga = 0.0
+    for game in games:
+        gf += game["gf"]
+        ga += game["ga"]
+        if game["gf"] > game["ga"]:
+            wins += 1
+        elif game["gf"] == game["ga"]:
+            draws += 1
+        else:
+            losses += 1
     return {
-        "curve": curve,
-        "final_bankroll": bankroll,
-        "roi_pct": (bankroll / INITIAL_BANKROLL - 1.0) * 100.0,
-        "max_dd_amount": max_dd_amount,
-        "max_dd_pct": max_dd_pct,
-        "win_rate": (wins / bets * 100.0) if bets else 0.0,
-        "wins": wins,
-        "bets": bets,
-        "skipped": len(matches) - bets,
-        "avg_stake": (total_stake / bets) if bets else 0.0,
+        "matches": len(games), "w": wins, "d": draws, "l": losses,
+        "gf": round(gf, 2), "ga": round(ga, 2),
+        "gf_pg": round(gf / len(games), 4), "ga_pg": round(ga / len(games), 4),
     }
 
 
-def plot_curve(curve: List[float]) -> None:
-    """绘制资金曲线并保存到 output/backtest_curve.png。"""
-    available_fonts = {f.name for f in font_manager.fontManager.ttflist}
-    cn_font = next(
-        (name for name in ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC") if name in available_fonts),
-        None,
+def _features(history: list[dict], team: str, as_of: str, events: list[dict]) -> dict | None:
+    """滚动特征，附加近5场与主/客场近5场，避免未来数据。"""
+    games = _team_games(history, team)
+    games.sort(key=lambda row: row["date"], reverse=True)
+    features = weighted_team_features(
+        games, as_of, team=team, events=events, half_life_days=HALF_LIFE_DAYS
     )
-    if cn_font:
-        plt.rcParams["font.sans-serif"] = [cn_font]
-        title = "凯利策略回测资金曲线（1000 场）"
-        ylabel, xlabel = "资金（元）", "比赛场次"
-        init_label, end_label = "初始资金", "最终资金"
-    else:
-        title = "Kelly Strategy Backtest - Bankroll Curve (1000 matches)"
-        ylabel, xlabel = "Bankroll", "Match"
-        init_label, end_label = "Initial", "Final"
+    if not features:
+        return None
+    features["last5"] = _stats(games[:5])
+    venue = "home" if team == "" else None
+    features["venue_last5"] = _stats([game for game in games if game["venue"] == "home"][:5])
+    # 客队由调用方替换为 away_last5；先保留一个通用字段。
+    features["away_last5"] = _stats([game for game in games if game["venue"] == "away"][:5])
+    return features
 
-    plt.rcParams["axes.unicode_minus"] = False
 
-    x = range(len(curve))
-    fig, ax = plt.subplots(figsize=(11, 6))
-    ax.plot(x, curve, color="#2563eb", linewidth=1.6, label=ylabel)
-    ax.axhline(INITIAL_BANKROLL, color="#dc2626", linestyle="--", linewidth=1.2, label=init_label)
+def _candidate(record: dict) -> dict | None:
+    model = record["blended"]
+    market = record["market"]
+    best = None
+    for key in OUTCOMES:
+        prob = float(model[key])
+        market_prob = float(market[key])
+        price = float(record["open_odds"][key])
+        edge = prob - market_prob
+        ev = prob * price - 1
+        if prob < MIN_PROB or edge < MIN_EDGE:
+            continue
+        # 防异常：异常高 EV / 过度偏离市场 / 高赔率低概率。
+        if ev > 0.30 or edge > 0.15 or (price > 5.0 and prob <= 0.30):
+            continue
+        candidate = {
+            "key": key, "prob": prob, "market": market_prob,
+            "edge": edge, "odds": price, "ev": ev,
+        }
+        if best is None or (candidate["edge"], candidate["prob"]) > (best["edge"], best["prob"]):
+            best = candidate
+    return best
 
-    below = [v if v < INITIAL_BANKROLL else INITIAL_BANKROLL for v in curve]
-    ax.fill_between(x, below, INITIAL_BANKROLL, color="#dc2626", alpha=0.10)
 
-    ax.set_title(title, fontsize=15)
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel(ylabel)
-    ax.grid(True, linestyle=":", alpha=0.5)
-    ax.legend(loc="best")
-    ax.annotate(
-        f"{end_label}: {curve[-1]:,.2f}",
-        xy=(len(curve) - 1, curve[-1]),
-        xytext=(-130, 18),
-        textcoords="offset points",
-        fontsize=10,
-        color="#2563eb",
-        arrowprops={"arrowstyle": "->", "color": "#2563eb"},
-    )
+def _ensure_history() -> int:
+    if HISTORY.is_file():
+        with HISTORY.open("r", encoding="utf-8-sig", newline="") as fh:
+            count = sum(1 for _ in csv.DictReader(fh))
+        if count >= 1000:
+            return count
+    print("历史数据不足 1000 场，尝试从 football-data.co.uk 下载 ...")
+    try:
+        from fetch_history_csv import FIELDS, fetch_csv
+    except ModuleNotFoundError:
+        from engine.fetch_history_csv import FIELDS, fetch_csv
+    rows = []
+    for season in ("2324", "2425"):
+        for code in ("E0", "D1", "SP1", "I1", "F1"):
+            try:
+                rows.extend(fetch_csv(season, code))
+            except Exception as exc:
+                print(f"  {season}/{code} 失败：{exc}")
+    HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    with HISTORY.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(sorted(rows, key=lambda row: (row["date"], row["event_id"])))
+    print(f"已下载 {len(rows)} 场 -> {HISTORY}")
+    return len(rows)
+
+
+def _ticket(label: str, legs: list[dict], stake: float) -> dict:
+    odds = 1.0
+    for leg in legs:
+        odds *= leg["odds"]
+    return {"label": label, "legs": legs, "odds": odds, "stake": stake}
+
+
+def _settle(ticket: dict) -> float:
+    return ticket["stake"] * (ticket["odds"] - 1) if all(
+        leg["key"] == leg["actual"] for leg in ticket["legs"]
+    ) else -ticket["stake"]
+
+
+def main() -> int:
+    total = _ensure_history()
+    rows = read_rows()
+    events = _load_events()
+    history = []
+    records = []
+    for row in rows:
+        home = _features(history, row["home"], row["date"], events)
+        away = _features(history, row["away"], row["date"], events)
+        if home and away:
+            away["last5"] = away.get("away_last5")
+            away["venue_last5"] = away.get("away_last5")
+            prediction = predict_dixon_coles(home, away)
+            model = prediction["probabilities"]
+            blended = blend_probabilities(model, row["market"])
+            actual = "home" if row["home_goals"] > row["away_goals"] else (
+                "draw" if row["home_goals"] == row["away_goals"] else "away"
+            )
+            record = {
+                "date": row["date"], "home": row["home"], "away": row["away"],
+                "actual": actual, "model": model, "blended": blended,
+                "market": row["market"], "open_odds": row["open_odds"],
+            }
+            candidate = _candidate(record)
+            if candidate:
+                candidate["actual"] = actual
+                candidate["match"] = f"{row['home']} vs {row['away']}"
+                record["candidate"] = candidate
+                records.append(record)
+        history.append(row)
+
+    bankroll = INITIAL_BANKROLL
+    peak = bankroll
+    max_drawdown = 0.0
+    curve = [{"date": "", "equity": bankroll}]
+    tickets = []
+    total_staked = 0.0
+    total_pnl = 0.0
+    wins = 0
+
+    by_date: dict[str, list[dict]] = {}
+    for record in records:
+        by_date.setdefault(record["date"], []).append(record)
+
+    for day in sorted(by_date):
+        candidates = [
+            record["candidate"] for record in by_date[day]
+            if record.get("candidate")
+        ]
+        candidates.sort(key=lambda item: (item["edge"], item["prob"]), reverse=True)
+        top = candidates[:3]
+        if not top:
+            continue
+        if len(top) >= 3:
+            legs = [(top[0], top[1]), (top[0], top[2]), (top[1], top[2])]
+            day_tickets = [
+                _ticket(f"{a['match']} + {b['match']}", [a, b],
+                        min(bankroll * MAX_STAKE_PCT, bankroll / 3))
+                for a, b in legs
+            ]
+        elif len(top) == 2:
+            day_tickets = [
+                _ticket(f"{top[0]['match']} + {top[1]['match']}", top,
+                        min(bankroll * MAX_STAKE_PCT, bankroll))
+            ]
+        else:
+            day_tickets = [
+                _ticket(top[0]["match"], top, min(bankroll * MAX_STAKE_PCT, bankroll))
+            ]
+        day_pnl = 0.0
+        for ticket in day_tickets:
+            pnl = _settle(ticket)
+            day_pnl += pnl
+            total_staked += ticket["stake"]
+            total_pnl += pnl
+            if pnl > 0:
+                wins += 1
+            tickets.append(ticket)
+        bankroll += day_pnl
+        peak = max(peak, bankroll)
+        max_drawdown = max(max_drawdown, peak - bankroll)
+        curve.append({"date": day, "equity": round(bankroll, 2)})
+
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    fig, ax = plt.subplots(figsize=(12, 5))
+    xs = range(len(curve))
+    ys = [point["equity"] for point in curve]
+    ax.plot(xs, ys, color="#1f77b4", linewidth=1.8)
+    ax.fill_between(xs, INITIAL_BANKROLL, ys, alpha=0.12, color="#1f77b4")
+    ax.axhline(INITIAL_BANKROLL, color="#888888", linestyle="--", linewidth=1)
+    ax.set_title("Dixon-Coles Backtest Equity Curve")
+    ax.set_xlabel("Settled day")
+    ax.set_ylabel("Bankroll (CNY)")
+    ax.grid(alpha=0.25)
+    if len(curve) > 1:
+        step = max(1, len(curve) // 10)
+        ax.set_xticks(list(xs)[::step])
+        ax.set_xticklabels([curve[i]["date"] for i in range(0, len(curve), step)],
+                           rotation=30, ha="right", fontsize=7)
     fig.tight_layout()
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(CURVE_PATH, dpi=150, bbox_inches="tight")
+    fig.savefig(OUTPUT, dpi=140)
     plt.close(fig)
 
-
-def main() -> None:
-    rng = random.Random(SEED)
-    matches = generate_matches(N_MATCHES, rng)
-    stats = run_backtest(matches)
-    plot_curve(stats["curve"])
-
-    line = "=" * 58
-    print(line)
-    print("凯利公式策略本地回测报告")
-    print(line)
-    print(f"模拟场次            : {len(matches)}")
-    print(f"初始资金            : {INITIAL_BANKROLL:,.2f} 元")
-    print(f"凯利系数 fraction   : {FRACTION}")
-    print(f"实际下注 / 跳过     : {stats['bets']} / {stats['skipped']} 场")
-    print(f"平均单场下注额      : {stats['avg_stake']:,.2f} 元")
-    print("-" * 58)
-    print(f"最终资金            : {stats['final_bankroll']:,.2f} 元")
-    print(f"总 ROI              : {stats['roi_pct']:+.2f}%")
-    print(f"最大回撤            : {stats['max_dd_amount']:,.2f} 元 ({stats['max_dd_pct']:.2f}%)")
-    print(f"胜率                : {stats['win_rate']:.2f}% ({stats['wins']}/{stats['bets']} 场下注)")
-    print("-" * 58)
-    print(f"资金曲线图          : {CURVE_PATH}")
-    print(line)
+    bets = len(tickets)
+    win_rate = wins / bets if bets else 0.0
+    roi = total_pnl / total_staked if total_staked else 0.0
+    final = bankroll
+    print("=" * 64)
+    print("历史回测报告（真实开盘赔率）")
+    print("=" * 64)
+    print(f"总场次        : {total} 场（历史文件）")
+    print(f"可下注记录    : {len(records)} 场")
+    print(f"下注张数      : {bets}")
+    print(f"胜率          : {win_rate:.1%}（按票）")
+    print(f"总投入        : {total_staked:.2f} 元")
+    print(f"总盈亏        : {total_pnl:+.2f} 元")
+    print(f"总 ROI        : {roi:+.2%}")
+    print(f"最大回撤      : {max_drawdown:.2f} 元")
+    print(f"最终本金      : {final:.2f} 元")
+    print(f"资金曲线      : {OUTPUT}")
+    if final < INITIAL_BANKROLL:
+        print("警告：当前模型无法战胜抽水，严禁实盘。")
+    else:
+        print("提示：回测为正收益，但仍需按联赛/赛季分层复核。")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
