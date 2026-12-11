@@ -229,7 +229,9 @@ def main() -> None:
         "model_source": "dixon-coles",
         "model_probabilities": {"home": 0.41, "draw": 0.27, "away": 0.32},
         "blended_probabilities": {"home": 0.40, "draw": 0.28, "away": 0.32},
+        "model_edge": 0.11,
         "totals_probabilities": {"over25": 0.55, "under25": 0.45},
+        "totals_odds": {"over25": 1.95, "under25": 1.85},
     }], ensure_ascii=False), encoding="utf-8")
     try:
         exported = export_module.export(
@@ -240,6 +242,10 @@ def main() -> None:
         assert exported[0]["model_source"] == "dixon-coles"
         assert exported[0]["model_probabilities"]["home"] == 0.41
         assert exported[0]["totals_probabilities"]["over25"] == 0.55
+        # 基线没有 market_odds，视为市场变化；市场派生字段不得沿用旧值。
+        assert exported[0]["model_edge"] is None
+        assert exported[0]["blended_probabilities"] is None
+        assert exported[0]["totals_odds"] is None
         main_json = json.loads(export_target.read_text(encoding="utf-8"))
         backup_json = json.loads(
             (tmp / "web/public/data/history/2026-01-02.json").read_text(encoding="utf-8")

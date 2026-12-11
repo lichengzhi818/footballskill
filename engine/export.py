@@ -231,34 +231,60 @@ def row_to_analysis(row: dict, news: dict | None = None) -> dict:
 
 
 def _merge_previous(record: dict, previous: dict | None) -> dict:
-    """CSV 缺列时保留上一份合法模型/大小球字段，避免空值覆盖。"""
+    """CSV 缺列时保留纯模型字段；依赖市场赔率的字段只在赔率未变时回退。"""
     if not previous:
         return record
-    scalar_keys = (
-        "model_source", "model_edge", "model_pick", "model_meta",
+
+    def same_market() -> bool:
+        old = previous.get("market_odds") or {}
+        new = record.get("market_odds") or {}
+        if set(old) != set(new):
+            return False
+        return all(abs(float(old[key]) - float(new[key])) < 1e-9 for key in new)
+
+    market_unchanged = same_market()
+    pure_scalars = (
+        "model_source", "model_meta",
         "home_form", "away_form", "home_venue_form", "away_venue_form",
         "home_form_factor", "away_form_factor",
         "best_exact_goals", "best_exact_goals_prob",
+    )
+    market_scalars = (
+        "model_edge", "model_pick",
         "best_exact_goals_odds", "best_exact_goals_ev",
         "totals_recommendation", "totals_source",
     )
-    for key in scalar_keys:
+    for key in pure_scalars:
         if record.get(key) in (None, "", 0, 0.0) and previous.get(key) not in (None, "", 0, 0.0):
             record[key] = previous[key]
-    for key in ("model_probabilities", "blended_probabilities", "total_goals_probabilities",
-                "exact_goals_odds"):
+    if market_unchanged:
+        for key in market_scalars:
+            if record.get(key) in (None, "", 0, 0.0) and previous.get(key) not in (None, "", 0, 0.0):
+                record[key] = previous[key]
+
+    pure_dicts = ("model_probabilities", "total_goals_probabilities")
+    market_dicts = ("blended_probabilities", "exact_goals_odds")
+    for key in pure_dicts:
         if not record.get(key) and previous.get(key):
             record[key] = previous[key]
+    if market_unchanged:
+        for key in market_dicts:
+            if not record.get(key) and previous.get(key):
+                record[key] = previous[key]
+
     totals = record.get("totals_probabilities") or {}
     if float(totals.get("over25") or 0) <= 0:
         if previous.get("totals_probabilities"):
             record["totals_probabilities"] = previous["totals_probabilities"]
-    if not (record.get("totals_odds") or {}).get("over25"):
-        if previous.get("totals_odds"):
-            record["totals_odds"] = previous["totals_odds"]
-    if not (record.get("totals_market_probabilities") or {}).get("over25"):
-        if previous.get("totals_market_probabilities"):
-            record["totals_market_probabilities"] = previous["totals_market_probabilities"]
+
+    if market_unchanged:
+        if not (record.get("totals_odds") or {}).get("over25"):
+            if previous.get("totals_odds"):
+                record["totals_odds"] = previous["totals_odds"]
+        if not (record.get("totals_market_probabilities") or {}).get("over25"):
+            if previous.get("totals_market_probabilities"):
+                record["totals_market_probabilities"] = previous["totals_market_probabilities"]
+
     meta = record.get("model_meta")
     old_meta = previous.get("model_meta")
     if isinstance(meta, dict) and isinstance(old_meta, dict) and "form" not in meta and old_meta.get("form"):

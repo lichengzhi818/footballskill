@@ -4,28 +4,28 @@
     "home_team": "阿德莱德",
     "away_team": "麦克阿瑟",
     "probabilities": {
-      "home": 0.370639,
-      "draw": 0.247441,
-      "away": 0.38192
+      "home": 0.392825,
+      "draw": 0.251408,
+      "away": 0.355766
     },
     "market_odds": {
-      "home": 2.37,
-      "draw": 3.55,
-      "away": 2.3
+      "home": 2.4,
+      "draw": 3.75,
+      "away": 2.65
     },
     "ev": {
-      "home": -0.121585,
-      "draw": -0.121585,
-      "away": -0.121585
+      "home": -0.057219,
+      "draw": -0.057219,
+      "away": -0.057219
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138414,
-    "payout_rate": 0.878415,
-    "market_source": "sporttery",
+    "overround": 0.060692,
+    "payout_rate": 0.942781,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -42,12 +42,12 @@
       "away": 0.484472
     },
     "blended_probabilities": {
-      "home": 0.308263,
-      "draw": 0.248286,
-      "away": 0.443451
+      "home": 0.317137,
+      "draw": 0.249873,
+      "away": 0.43299
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.103961,
+    "model_edge": 0.128706,
     "model_pick": "away",
     "model_meta": {
       "lambda_home": 1.2822,
@@ -200,28 +200,28 @@
     "home_team": "珀斯",
     "away_team": "墨尔本城",
     "probabilities": {
-      "home": 0.290955,
-      "draw": 0.258437,
-      "away": 0.450608
+      "home": 0.305792,
+      "draw": 0.26332,
+      "away": 0.430888
     },
     "market_odds": {
-      "home": 3.02,
-      "draw": 3.4,
-      "away": 1.95
+      "home": 3.1,
+      "draw": 3.6,
+      "away": 2.2
     },
     "ev": {
-      "home": -0.121315,
-      "draw": -0.121315,
-      "away": -0.121315
+      "home": -0.052046,
+      "draw": -0.052046,
+      "away": -0.052046
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.138064,
-    "payout_rate": 0.878685,
-    "market_source": "sporttery",
+    "overround": 0.054904,
+    "payout_rate": 0.947954,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -238,12 +238,12 @@
       "away": 0.061199
     },
     "blended_probabilities": {
-      "home": 0.5915114084885915,
-      "draw": 0.1915258084741915,
-      "away": 0.21696278303721692
+      "home": 0.597446,
+      "draw": 0.193479,
+      "away": 0.209075
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.500927,
+    "model_edge": 0.486091,
     "model_pick": "home",
     "model_meta": {
       "lambda_home": 2.5815,
@@ -396,28 +396,28 @@
     "home_team": "马格德堡",
     "away_team": "纽伦堡",
     "probabilities": {
-      "home": 0.525386,
-      "draw": 0.230893,
-      "away": 0.243721
+      "home": 0.532082,
+      "draw": 0.2296,
+      "away": 0.238319
     },
     "market_odds": {
-      "home": 1.67,
-      "draw": 3.8,
-      "away": 3.6
+      "home": 1.7692,
+      "draw": 4.1,
+      "away": 3.95
     },
     "ev": {
-      "home": -0.122605,
-      "draw": -0.122605,
-      "away": -0.122605
+      "home": -0.058641,
+      "draw": -0.058641,
+      "away": -0.058641
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139738,
-    "payout_rate": 0.877395,
-    "market_source": "sporttery",
+    "overround": 0.062294,
+    "payout_rate": 0.941359,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -434,12 +434,12 @@
       "away": 0.186591
     },
     "blended_probabilities": {
-      "home": 0.5837394162605837,
-      "draw": 0.20681779318220678,
-      "away": 0.2094427905572094
+      "home": 0.586418,
+      "draw": 0.2063,
+      "away": 0.207282
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.097256,
+    "model_edge": 0.090561,
     "model_pick": "home",
     "model_meta": {
       "lambda_home": 2.5439,
@@ -592,28 +592,28 @@
     "home_team": "汉堡",
     "away_team": "沙尔克04",
     "probabilities": {
-      "home": 0.452315,
-      "draw": 0.269997,
-      "away": 0.277687
+      "home": 0.41246,
+      "draw": 0.272952,
+      "away": 0.314588
     },
     "market_odds": {
-      "home": 1.94,
-      "draw": 3.25,
-      "away": 3.16
+      "home": 2.25,
+      "draw": 3.4,
+      "away": 2.95
     },
     "ev": {
-      "home": -0.122508,
-      "draw": -0.122508,
-      "away": -0.122508
+      "home": -0.071965,
+      "draw": -0.071965,
+      "away": -0.071965
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139612,
-    "payout_rate": 0.877492,
-    "market_source": "sporttery",
+    "overround": 0.077545,
+    "payout_rate": 0.928035,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -630,12 +630,12 @@
       "away": 0.159141
     },
     "blended_probabilities": {
-      "home": 0.548075,
-      "draw": 0.245365,
-      "away": 0.20656
+      "home": 0.532133,
+      "draw": 0.246547,
+      "away": 0.22132
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.1596,
+    "model_edge": 0.199455,
     "model_pick": "home",
     "model_meta": {
       "lambda_home": 1.9603,
@@ -788,28 +788,28 @@
     "home_team": "乌迪内斯",
     "away_team": "弗洛西诺",
     "probabilities": {
-      "home": 0.320765,
-      "draw": 0.244138,
-      "away": 0.435097
+      "home": 0.313329,
+      "draw": 0.256755,
+      "away": 0.429916
     },
     "market_odds": {
-      "home": 2.74,
+      "home": 2.95,
       "draw": 3.6,
-      "away": 2.02
+      "away": 2.15
     },
     "ev": {
-      "home": -0.121104,
-      "draw": -0.121104,
-      "away": -0.121104
+      "home": -0.075681,
+      "draw": -0.075681,
+      "away": -0.075681
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.137791,
-    "payout_rate": 0.878896,
-    "market_source": "sporttery",
+    "overround": 0.081877,
+    "payout_rate": 0.924319,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "中",
@@ -826,12 +826,12 @@
       "away": 0.414892
     },
     "blended_probabilities": {
-      "home": 0.32218,
-      "draw": 0.254846,
-      "away": 0.422974
+      "home": 0.3192053192053192,
+      "draw": 0.25989325989325984,
+      "away": 0.4209014209014209
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.020205,
+    "model_edge": -0.015024,
     "model_pick": null,
     "model_meta": {
       "lambda_home": 1.3717,
@@ -965,15 +965,15 @@
     "best_exact_goals_odds": 4.18,
     "best_exact_goals_ev": -0.04831,
     "totals_odds": {
-      "over25": 1.5714,
-      "under25": 2.35
+      "over25": 1.68,
+      "under25": 2.19
     },
     "totals_market_probabilities": {
-      "over25": 0.599276,
-      "under25": 0.400724
+      "over25": 0.565891,
+      "under25": 0.434109
     },
-    "totals_recommendation": "推荐：小 2.5 球",
-    "totals_source": "espn",
+    "totals_recommendation": "",
+    "totals_source": "model_fair",
     "news_adjusted_probabilities": null,
     "news_applied": false,
     "news_signal": null,
@@ -984,28 +984,28 @@
     "home_team": "欧塞尔",
     "away_team": "图卢兹",
     "probabilities": {
-      "home": 0.216622,
-      "draw": 0.258036,
-      "away": 0.525342
+      "home": 0.240835,
+      "draw": 0.250341,
+      "away": 0.508824
     },
     "market_odds": {
-      "home": 4.05,
-      "draw": 3.4,
-      "away": 1.67
+      "home": 3.95,
+      "draw": 3.8,
+      "away": 1.8696
     },
     "ev": {
-      "home": -0.122679,
-      "draw": -0.122679,
-      "away": -0.122679
+      "home": -0.048703,
+      "draw": -0.048703,
+      "away": -0.048703
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139834,
-    "payout_rate": 0.877321,
-    "market_source": "sporttery",
+    "overround": 0.051196,
+    "payout_rate": 0.951297,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -1022,12 +1022,12 @@
       "away": 0.44801255198744805
     },
     "blended_probabilities": {
-      "home": 0.242119,
-      "draw": 0.278937,
-      "away": 0.478944
+      "home": 0.251804,
+      "draw": 0.275859,
+      "away": 0.472337
     },
     "model_source": "dixon-coles",
-    "model_edge": -0.077329,
+    "model_edge": -0.060811,
     "model_pick": null,
     "model_meta": {
       "lambda_home": 0.9874,
@@ -1180,28 +1180,28 @@
     "home_team": "博尔顿",
     "away_team": "雷克斯",
     "probabilities": {
-      "home": 0.33765,
-      "draw": 0.28878,
-      "away": 0.37357
+      "home": 0.348302,
+      "draw": 0.290252,
+      "away": 0.361446
     },
     "market_odds": {
-      "home": 2.6,
-      "draw": 3.04,
-      "away": 2.35
+      "home": 2.75,
+      "draw": 3.3,
+      "away": 2.65
     },
     "ev": {
-      "home": -0.12211,
-      "draw": -0.12211,
-      "away": -0.12211
+      "home": -0.042169,
+      "draw": -0.042169,
+      "away": -0.042169
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139095,
-    "payout_rate": 0.87789,
-    "market_source": "sporttery",
+    "overround": 0.044025,
+    "payout_rate": 0.957831,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "中",
@@ -1218,12 +1218,12 @@
       "away": 0.3650726349273651
     },
     "blended_probabilities": {
-      "home": 0.34705,
-      "draw": 0.284478,
-      "away": 0.368472
+      "home": 0.351311,
+      "draw": 0.285067,
+      "away": 0.363622
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.015667,
+    "model_edge": -0.008641,
     "model_pick": null,
     "model_meta": {
       "lambda_home": 1.306,
@@ -1357,12 +1357,12 @@
     "best_exact_goals_odds": 3.83,
     "best_exact_goals_ev": -0.046935,
     "totals_odds": {
-      "over25": 1.9524,
-      "under25": 1.8333
+      "over25": 2.0,
+      "under25": 1.8
     },
     "totals_market_probabilities": {
-      "over25": 0.48427,
-      "under25": 0.51573
+      "over25": 0.473684,
+      "under25": 0.526316
     },
     "totals_recommendation": "",
     "totals_source": "espn",
@@ -1376,28 +1376,28 @@
     "home_team": "埃尔切",
     "away_team": "塞维利亚",
     "probabilities": {
-      "home": 0.237266,
-      "draw": 0.258202,
-      "away": 0.504532
+      "home": 0.24594,
+      "draw": 0.262785,
+      "away": 0.491275
     },
     "market_odds": {
-      "home": 3.7,
-      "draw": 3.4,
-      "away": 1.74
+      "home": 3.9,
+      "draw": 3.65,
+      "away": 1.9524
     },
     "ev": {
-      "home": -0.122114,
-      "draw": -0.122114,
-      "away": -0.122114
+      "home": -0.040835,
+      "draw": -0.040835,
+      "away": -0.040835
     },
     "kelly_stake": {
       "home": 0.0,
       "draw": 0.0,
       "away": 0.0
     },
-    "overround": 0.139101,
-    "payout_rate": 0.877886,
-    "market_source": "sporttery",
+    "overround": 0.042573,
+    "payout_rate": 0.959165,
+    "market_source": "espn",
     "single": 0,
     "single_supported": false,
     "confidence": "高",
@@ -1414,12 +1414,12 @@
       "away": 0.599018
     },
     "blended_probabilities": {
-      "home": 0.209629,
-      "draw": 0.229148,
-      "away": 0.561223
+      "home": 0.213098,
+      "draw": 0.230981,
+      "away": 0.555921
     },
     "model_source": "dixon-coles",
-    "model_edge": 0.094486,
+    "model_edge": 0.107743,
     "model_pick": "away",
     "model_meta": {
       "lambda_home": 1.2265,
