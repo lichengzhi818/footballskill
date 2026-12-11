@@ -461,6 +461,7 @@ def _ticket(kind: str, legs: list[dict], high_risk: bool = False) -> dict:
         "ev": ev,
         "high_risk": high_risk,
         "risk_reasons": sorted(set(risk_reasons)),
+        "reasons": [leg.get("reason", "") for leg in legs if leg.get("reason")],
     }
     if kind == "单关" and legs:
         leg = legs[0]
@@ -913,6 +914,35 @@ def _balanced_scheme(matches: list[dict], amount: int, cfg: dict, bankroll_cap: 
     return result
 
 
+def _form_text(stats: dict | None) -> str:
+    if not isinstance(stats, dict) or not int(_num(stats.get("matches"), 0)):
+        return ""
+    return f"{int(_num(stats.get('w')))}胜{int(_num(stats.get('d')))}平{int(_num(stats.get('l')))}负"
+
+
+def _leg_reason(leg: dict) -> str:
+    label = leg.get("outcome_label", "")
+    probability = float(leg.get("probability") or 0)
+    market = float(leg.get("market_probability") or 0)
+    edge = float(leg.get("edge") or 0)
+    odds = float(leg.get("odds") or 0)
+    parts = []
+    if market > 0:
+        parts.append(
+            f"模型{label}概率 {probability:.1%}，比市场高 {edge:.1%}，存在低估"
+        )
+    last5 = leg.get("last5")
+    form_text = _form_text(last5)
+    factor = float(leg.get("form_factor") or 1.0)
+    if form_text:
+        tone = "状态火热" if factor >= 1.03 else "状态低迷" if factor <= 0.95 else "状态平稳"
+        parts.append(f"近5场 {form_text}，{tone}")
+    if odds > 1:
+        implied = 1.0 / odds
+        parts.append(f"赔率 {odds:.2f}（市场隐含 {implied:.1%}），价值区间充分")
+    return "；".join(parts) + "。"
+
+
 def _edge_legs(
     matches: list[dict],
     cfg: dict,
@@ -970,6 +1000,11 @@ def _edge_legs(
                     else match.get("away_form_factor") if key == "away"
                     else None
                 ) or 1.0,
+                "last5": (
+                    match.get("home_form") if key == "home"
+                    else match.get("away_form") if key == "away"
+                    else None
+                ),
                 "venue_form": (
                     match.get("home_venue_form") if key == "home"
                     else match.get("away_venue_form") if key == "away"
@@ -978,6 +1013,7 @@ def _edge_legs(
                 "high_risk": False,
                 "risk_reasons": [],
             }
+            leg["reason"] = _leg_reason(leg)
             if best is None or (leg["score"], leg["edge"]) > (best["score"], best["edge"]):
                 best = leg
         if best:

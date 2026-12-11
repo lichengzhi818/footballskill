@@ -119,11 +119,23 @@ def test_single_and_legacy() -> None:
     check(legacy["ok"] and all(bet["type"] == "2串1" for bet in legacy["bets"]), "旧接口无单关")
 
 
+def test_reasons() -> None:
+    print("[推荐理由] 每个方案带模型/赔率/状态解释")
+    aggregate = generate_portfolios(MATCHES, 10)
+    for portfolio in aggregate["portfolios"]:
+        for bet in portfolio["bets"]:
+            check(bool(bet.get("reasons")), f"{portfolio['name']} 有推荐理由")
+            check(all("模型" in reason for reason in bet["reasons"]), "理由包含模型概率")
+            if len(bet.get("legs", [])) >= 2:
+                check(len(bet["reasons"]) >= 2, "2串1 两场理由分别列出")
+
+
 def main() -> None:
     test_10()
     test_20()
     test_edges_and_floor()
     test_single_and_legacy()
+    test_reasons()
     print("\nALL OPTIMIZER TESTS PASSED")
 
 

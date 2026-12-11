@@ -552,6 +552,19 @@
     }
     .portfolio-scheme-head strong { color: var(--text); font-size: 0.95rem; }
 
+    .reason-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.74rem;
+      line-height: 1.65;
+    }
+    .reason-box strong { color: var(--text); font-size: 0.76rem; }
+    .reason-line { margin-top: 4px; }
+
     .risk-warning {
       margin: 0 0 8px;
       padding: 6px 10px;
@@ -2145,7 +2158,9 @@
           odds: odds,
           ev: probability * odds - 1,
           high_risk: Boolean(highRisk),
-          risk_reasons: reasons
+          risk_reasons: reasons,
+          reasons: legs.map(function (leg) { return leg.reason || ""; })
+            .filter(function (value) { return value; })
         };
         if (kind === "单关" && legs.length === 1) {
           var leg = legs[0];
@@ -2493,6 +2508,29 @@
         return selected;
       }
 
+      function legReasonJS(leg) {
+        var label = leg.outcome_label || "";
+        var prob = Number(leg.probability) || 0;
+        var market = Number(leg.marketProbability) || 0;
+        var edge = Number(leg.edge) || 0;
+        var odds = Number(leg.odds) || 0;
+        var parts = [];
+        if (market > 0) {
+          parts.push("模型" + label + "概率 " + pct(prob) + "，比市场高 " +
+            signedPct(edge) + "，存在低估");
+        }
+        var form = formText(leg.last5);
+        var factor = Number(leg.form_factor) || 1;
+        if (form) {
+          var tone = factor >= 1.03 ? "状态火热" : factor <= 0.95 ? "状态低迷" : "状态平稳";
+          parts.push("近5场 " + form + "，" + tone);
+        }
+        if (odds > 1) {
+          parts.push("赔率 " + odds.toFixed(2) + "（市场隐含 " + pct(1 / odds) + "），价值区间充分");
+        }
+        return parts.join("；") + "。";
+      }
+
       function highProbLegsJS(matches, minProb) {
         var legs = [];
         minProb = minProb || 0.40;
@@ -2533,11 +2571,14 @@
                 key === "home" ? match.home_form_factor
                   : key === "away" ? match.away_form_factor : 1
               ) || 1,
+              last5: key === "home" ? match.home_form
+                : key === "away" ? match.away_form : null,
               venue_form: key === "home" ? match.home_venue_form
                 : key === "away" ? match.away_venue_form : null,
               high_risk: false,
               risk_reasons: []
             };
+            leg.reason = legReasonJS(leg);
             if (!best || (leg.score > best.score) ||
                 (leg.score === best.score && leg.edge > best.edge)) {
               best = leg;
@@ -3266,6 +3307,27 @@
               " · 潜在回报 " + money(bet.stake * bet.odds);
           }
           card.appendChild(meta);
+
+          var reasons = bet.reasons || [];
+          if (reasons.length) {
+            var reasonBox = document.createElement("div");
+            reasonBox.className = "reason-box";
+            var reasonTitle = document.createElement("strong");
+            reasonTitle.textContent = "💡 数据支撑 / 推荐理由";
+            reasonBox.appendChild(reasonTitle);
+            var list = document.createElement("div");
+            reasons.forEach(function (reason, index) {
+              var line = document.createElement("div");
+              line.className = "reason-line";
+              var legsList = bet.legs || [bet];
+              var team = legsList[index] ? legsList[index].home_team : "";
+              line.textContent = String.fromCharCode(9312 + index) + " " +
+                (team ? team + "：" : "") + reason;
+              list.appendChild(line);
+            });
+            reasonBox.appendChild(list);
+            card.appendChild(reasonBox);
+          }
           cards.appendChild(card);
         });
         portfolioResult.appendChild(cards);
