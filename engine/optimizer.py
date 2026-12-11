@@ -479,7 +479,7 @@ def evaluate_exact_goals(
             "stake": stake,
             "value": ev > 0 and not blocked,
             "blocked": blocked,
-            "risk_reason": "极端小概率事件，系统已拦截" if blocked else "",
+            "risk_reason": "极端小概率事件，风控已拦截，不建议重仓" if blocked else "",
         })
     outcomes.sort(key=lambda item: (item["ev"], item["probability"]), reverse=True)
     eligible = [item for item in outcomes if not item["blocked"]]

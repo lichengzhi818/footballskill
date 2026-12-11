@@ -631,7 +631,19 @@
     .manual-table th:first-child, .manual-table td:first-child { text-align: left; }
     .manual-table tr.manual-best { color: var(--good); font-weight: 600; }
     .manual-table tr.manual-blocked { color: var(--muted); background: rgba(110, 118, 129, 0.10); }
-    .manual-risk-label { color: var(--warn) !important; font-size: 0.68rem; }
+    .manual-risk-label { color: #f85149 !important; font-size: 0.68rem; }
+    .manual-blocked-card {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px dashed #f85149;
+      background: rgba(110, 118, 129, 0.12);
+      color: var(--muted);
+      opacity: 0.78;
+      font-size: 0.74rem;
+      line-height: 1.7;
+    }
+    .manual-blocked-card strong { color: #f85149; display: block; }
     .manual-plan-card.is-extreme {
       opacity: 0.68;
       border-style: dashed;
@@ -4763,7 +4775,7 @@
           if (plan.prob < 0.20 || plan.odds > 6) {
             var warning = document.createElement("div");
             warning.className = "manual-risk-label";
-            warning.textContent = "⚠️ 高风险博冷，系统已拦截（不建议重仓）";
+            warning.textContent = "⚠️ 极端小概率事件，风控已拦截，不建议重仓";
             card.appendChild(warning);
           }
           var head = document.createElement("div");
@@ -4887,7 +4899,7 @@
             if (blocked) stake = 0;
             rows.push({ goals: key, odds: odds, prob: prob, ev: ev, stake: stake,
               blocked: blocked,
-              risk_reason: blocked ? "极端小概率事件，系统已拦截" : "" });
+              risk_reason: blocked ? "极端小概率事件，风控已拦截，不建议重仓" : "" });
           });
           rows.sort(function (a, b) { return (b.ev - a.ev) || (b.prob - a.prob); });
           return { rows: rows, oddsMap: oddsMap };
@@ -4938,13 +4950,29 @@
             if (row.blocked) {
               var risk = document.createElement("td");
               risk.className = "manual-risk-label";
-              risk.textContent = "⚠️ 高风险博冷，系统已拦截（不建议重仓）";
+              risk.textContent = "⚠️ 极端小概率事件，风控已拦截，不建议重仓";
               tr.appendChild(risk);
             }
             tbody.appendChild(tr);
           });
           table.appendChild(tbody);
           result.appendChild(table);
+
+          var blockedRows = rows.filter(function (row) { return row.blocked; });
+          if (blockedRows.length) {
+            var blockedCard = document.createElement("div");
+            blockedCard.className = "manual-blocked-card";
+            var blockedLabel = document.createElement("strong");
+            blockedLabel.textContent = "⚠️ 极端小概率事件，风控已拦截，不建议重仓";
+            blockedCard.appendChild(blockedLabel);
+            blockedRows.forEach(function (row) {
+              var line = document.createElement("div");
+              line.textContent = row.goals + " 球 @" + row.odds.toFixed(2) +
+                " · 模型概率 " + pct(row.prob) + " · 建议投入 ¥0（已拦截）";
+              blockedCard.appendChild(line);
+            });
+            result.appendChild(blockedCard);
+          }
 
           state.manualPlans = state.manualPlans || {};
           if (!best) {

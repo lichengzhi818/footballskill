@@ -64,6 +64,10 @@ def main() -> None:
     )
     check(blocked["best"] is None, "低概率/高赔率全部拦截")
     check(blocked["blocked_count"] == 2, "极端选项标记为拦截")
+    zero = evaluate_exact_goals({"0": 0.0464}, {"0": 21.0}, bankroll=1000,
+                                risk="balanced")
+    check(zero["outcomes"][0]["stake"] <= 2, "0球21倍建议投入不超过2元")
+    check("风控已拦截" in zero["outcomes"][0]["risk_reason"], "拦截文案正确")
 
     exact_match = match("3", "E", "F", wdl=False, totals=False)
     exact_match.update({
