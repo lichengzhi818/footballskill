@@ -239,7 +239,7 @@ def form_factor(stats: dict | None) -> float:
     goals_against = _num(stats.get("ga"))
     points_per_game = (wins * 3 + draws) / count
     goal_diff = (goals_for - goals_against) / count
-    factor = 0.88 + 0.12 * (points_per_game / 3.0) + 0.03 * goal_diff
+    factor = 0.85 + 0.25 * (points_per_game / 3.0) + 0.01 * goal_diff
     return max(0.85, min(1.10, factor))
 
 
