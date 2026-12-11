@@ -276,6 +276,14 @@ date,team,event_type,detail
 - 自动结算也支持 `data/ledger.csv` 中 `pending` 的真实下注
 - 运行 `python run_local.py` 时会自动执行审计与结算步骤
 
+## 体彩 TTG 手动录单
+
+- 每场比赛点“录单”，输入实体店 0/1/2/3/4/5/6/7+ 总进球赔率
+- 用本场泊松分布概率计算每个数字的真实 EV
+- 自动标记最高 EV 数字，并按当前本金/风险档位给出建议投入
+- 未录入真实赔率时只展示“本场最可能进球数”，不生成虚假正 EV
+- 后端对应函数：`engine.optimizer.evaluate_exact_goals()`
+
 ## 大小球 2.5 双核
 
 - `engine/totals.py` 用 Dixon-Coles 的 λ 计算总进球 0/1/2/3/4/5/6/7+ 概率

@@ -590,6 +590,47 @@
       font-size: 0.68rem;
     }
 
+    .manual-note { color: var(--muted); font-size: 0.78rem; line-height: 1.6; }
+    .manual-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .manual-odd {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 7px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--panel-2);
+      font-size: 0.76rem;
+    }
+    .manual-odd input {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .manual-odd small { color: var(--muted); font-size: 0.62rem; }
+    .manual-calc { margin: 2px 0 12px; }
+    .manual-summary {
+      padding: 9px 10px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+    .manual-summary.is-good { color: var(--good); }
+    .manual-summary.is-bad { color: var(--warn); }
+    .manual-table { width: 100%; margin-top: 10px; font-size: 0.76rem; }
+    .manual-table th, .manual-table td { padding: 5px 7px; border-bottom: 1px solid var(--border); text-align: right; }
+    .manual-table th:first-child, .manual-table td:first-child { text-align: left; }
+    .manual-table tr.manual-best { color: var(--good); font-weight: 600; }
+
     .risk-warning {
       margin: 0 0 8px;
       padding: 6px 10px;
@@ -1288,7 +1329,8 @@
         plan: null,
         portfolio: null,
         portfolioDate: "",
-        savedPortfolio: null
+        savedPortfolio: null,
+        manualTotals: {}
       };
 
       var loadSeq = 0;
@@ -4625,7 +4667,12 @@
           sigButton.className = "sig-btn";
           sigButton.textContent = "情报";
           sigButton.addEventListener("click", function () { openSignal(match); });
-          actions.append(button, sigButton);
+          var manualButton = document.createElement("button");
+          manualButton.type = "button";
+          manualButton.className = "sig-btn";
+          manualButton.textContent = "录单";
+          manualButton.addEventListener("click", function () { openManualTotals(match); });
+          actions.append(button, sigButton, manualButton);
           actionCell.appendChild(actions);
           row.appendChild(actionCell);
 
@@ -4711,7 +4758,12 @@
           sigButton.className = "sig-btn";
           sigButton.textContent = "情报";
           sigButton.addEventListener("click", function () { openSignal(match); });
-          actions.append(button, sigButton);
+          var cardManualButton = document.createElement("button");
+          cardManualButton.type = "button";
+          cardManualButton.className = "sig-btn";
+          cardManualButton.textContent = "录单";
+          cardManualButton.addEventListener("click", function () { openManualTotals(match); });
+          actions.append(button, sigButton, cardManualButton);
           foot.append(leftPills, actions);
           card.appendChild(foot);
 
@@ -4741,6 +4793,121 @@
         });
         section.appendChild(list);
         modalBody.appendChild(section);
+      }
+
+      function openManualTotals(match) {
+        if (!match) return;
+        var probabilities = match.total_goals_probabilities || {};
+        var keys = ["0", "1", "2", "3", "4", "5", "6", "7+"];
+        modalTitle.textContent = "手动录单 · " + (match.home_team || "-") + " vs " + (match.away_team || "-");
+        modalBadge.textContent = "TTG 手动赔率";
+        modalBadge.className = "modal-badge is-ai";
+        modalBody.textContent = "";
+
+        var note = document.createElement("p");
+        note.className = "manual-note";
+        note.textContent = "把实体店「总进球数」赔率填进来，系统用本场泊松概率计算真实 EV。只填真实赔率，不要编造。";
+        modalBody.appendChild(note);
+
+        var grid = document.createElement("div");
+        grid.className = "manual-grid";
+        var inputs = {};
+        keys.forEach(function (key) {
+          var box = document.createElement("label");
+          box.className = "manual-odd";
+          var title = document.createElement("span");
+          title.textContent = key + " 球";
+          var input = document.createElement("input");
+          input.type = "number";
+          input.min = "1.01";
+          input.step = "0.01";
+          input.placeholder = "赔率";
+          input.dataset.goals = key;
+          var saved = state.manualTotals && state.manualTotals[match.match_id];
+          if (saved && saved[key]) input.value = saved[key];
+          var p = document.createElement("small");
+          p.textContent = "模型 " + pct(probabilities[key]);
+          inputs[key] = input;
+          box.append(title, input, p);
+          grid.appendChild(box);
+        });
+        modalBody.appendChild(grid);
+
+        var calculate = document.createElement("button");
+        calculate.type = "button";
+        calculate.className = "btn-primary manual-calc";
+        calculate.textContent = "计算真实 EV";
+        modalBody.appendChild(calculate);
+
+        var result = document.createElement("div");
+        result.className = "manual-result";
+        modalBody.appendChild(result);
+
+        calculate.addEventListener("click", function () {
+          var cfg = RISK_PROFILES[state.risk] || RISK_PROFILES.balanced;
+          var bankroll = Number(state.bankroll) || 1000;
+          var rows = [];
+          var oddsMap = {};
+          keys.forEach(function (key) {
+            var odds = Number(inputs[key].value);
+            var prob = Number(probabilities[key]);
+            if (!(odds > 1) || !(prob > 0)) return;
+            oddsMap[key] = odds;
+            var ev = prob * odds - 1;
+            var kelly = Math.max(0, ev / (odds - 1));
+            var stake = Math.min(bankroll * cfg.maxSingle, bankroll * kelly * cfg.fraction);
+            stake = Math.floor(stake / 2) * 2;
+            rows.push({ goals: key, odds: odds, prob: prob, ev: ev, stake: stake });
+          });
+          if (!rows.length) {
+            result.textContent = "请至少填写一个真实赔率（必须大于 1.00）。";
+            return;
+          }
+          state.manualTotals = state.manualTotals || {};
+          state.manualTotals[match.match_id] = oddsMap;
+          rows.sort(function (a, b) { return (b.ev - a.ev) || (b.prob - a.prob); });
+          var best = rows[0];
+          result.textContent = "";
+          var summary = document.createElement("div");
+          summary.className = "manual-summary " + (best.ev > 0 ? "is-good" : "is-bad");
+          summary.textContent = best.ev > 0
+            ? "✅ 最值得买：总进球数 " + best.goals + " 球 @ " + best.odds.toFixed(2) +
+              " · EV " + signedPct(best.ev) + " · 建议投入 " + money(best.stake)
+            : "⚠️ 当前没有正 EV 选项；最高项 " + best.goals + " 球 EV " + signedPct(best.ev);
+          result.appendChild(summary);
+
+          var table = document.createElement("table");
+          table.className = "manual-table";
+          var thead = document.createElement("thead");
+          var hr = document.createElement("tr");
+          ["进球数", "赔率", "模型概率", "EV", "建议投入"].forEach(function (label) {
+            var th = document.createElement("th");
+            th.textContent = label;
+            hr.appendChild(th);
+          });
+          thead.appendChild(hr);
+          table.appendChild(thead);
+          var tbody = document.createElement("tbody");
+          rows.forEach(function (row) {
+            var tr = document.createElement("tr");
+            if (row === best && row.ev > 0) tr.className = "manual-best";
+            [row.goals + " 球", row.odds.toFixed(2), pct(row.prob),
+             signedPct(row.ev), row.ev > 0 ? money(row.stake) : "—"].forEach(function (text) {
+              var cell = document.createElement("td");
+              cell.textContent = text;
+              tr.appendChild(cell);
+            });
+            tbody.appendChild(tr);
+          });
+          table.appendChild(tbody);
+          result.appendChild(table);
+        });
+
+        lastFocus = document.activeElement;
+        modalOverlay.classList.add("open");
+        syncBodyLock();
+        modalClose.focus();
+        modalBadge.textContent = "TTG 手动赔率";
       }
 
       function openModal(match) {

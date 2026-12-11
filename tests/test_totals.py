@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine.optimizer import _edge_legs, generate_portfolios, get_profile  # noqa: E402
+from engine.optimizer import _edge_legs, evaluate_exact_goals, generate_portfolios, get_profile  # noqa: E402
 from engine.totals import total_goals_probabilities  # noqa: E402
 
 
@@ -45,6 +45,15 @@ def main() -> None:
     check(abs(sum(probs[key] for key in ("0", "1", "2", "3", "4", "5", "6", "7+")) - 1.0) < 1e-6, "总进球 0-5+ 概率和为 1")
     check(abs(probs["over25"] + probs["under25"] - 1.0) < 1e-6, "大小 2.5 概率互补")
     check("7+" in probs, "总进球包含 7+")
+
+    manual = evaluate_exact_goals(
+        {"0": 0.05, "1": 0.10, "2": 0.25, "3": 0.20},
+        {"0": 5.0, "1": 4.0, "2": 4.5, "3": 4.0},
+        bankroll=1000,
+        risk="balanced",
+    )
+    check(manual["best"]["goals"] == "2", "手动赔率找出最高 EV 的 2 球")
+    check(manual["best"]["stake"] >= 2, "给出建议投入金额")
 
     exact_match = match("3", "E", "F", wdl=False, totals=False)
     exact_match.update({

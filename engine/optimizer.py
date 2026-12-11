@@ -445,6 +445,44 @@ def _error(message: str, mode: str = "", parlay_type: str = "", budget: int = 0)
     }
 
 
+def evaluate_exact_goals(
+    probabilities: dict,
+    odds: dict,
+    bankroll: float = 1000.0,
+    risk: str = "balanced",
+) -> dict:
+    """手动录入 TTG 赔率后的真实 EV 与建议投入。"""
+    cfg = get_profile(risk)
+    outcomes = []
+    for key in ("0", "1", "2", "3", "4", "5", "6", "7+"):
+        probability = _number(probabilities.get(key))
+        price = _number(odds.get(key))
+        if probability is None or price is None or probability <= 0 or price <= 1:
+            continue
+        ev = probability * price - 1
+        kelly = max(0.0, ev / (price - 1))
+        stake = min(
+            max(0.0, bankroll * float(cfg["max_single"])),
+            max(0.0, bankroll * kelly * float(cfg["fraction"])),
+        )
+        stake = math.floor(stake / 2) * 2
+        outcomes.append({
+            "goals": key,
+            "probability": probability,
+            "odds": price,
+            "ev": ev,
+            "stake": stake,
+            "value": ev > 0,
+        })
+    outcomes.sort(key=lambda item: (item["ev"], item["probability"]), reverse=True)
+    return {
+        "risk": risk,
+        "outcomes": outcomes,
+        "best": outcomes[0] if outcomes else None,
+        "has_value": bool(outcomes and outcomes[0]["ev"] > 0),
+    }
+
+
 def _leg_label(leg: dict) -> str:
     label = (
         f"{leg['home_team']} vs {leg['away_team']}：{leg['outcome_label']}"
