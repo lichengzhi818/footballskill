@@ -1,0 +1,16 @@
+{
+  "temperature": 1.67,
+  "calibration_n": 552,
+  "test_n": 552,
+  "base": {
+    "accuracy": 0.523551,
+    "brier": 0.5955,
+    "logloss": 1.009669
+  },
+  "calibrated": {
+    "accuracy": 0.523551,
+    "brier": 0.594678,
+    "logloss": 0.998978
+  },
+  "improved": true
+}

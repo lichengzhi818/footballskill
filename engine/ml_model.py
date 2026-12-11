@@ -29,6 +29,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "data" / "history_matches.csv"
 MODEL_PATH = ROOT / "output" / "model.pkl"
+CALIBRATED_PATH = ROOT / "output" / "model_calibrated.pkl"
 FEATURES = [
     "home_gf5", "home_ga5", "home_ppg5",
     "away_gf5", "away_ga5", "away_ppg5",
@@ -130,6 +131,7 @@ def build_dataset(
         dates.append(row["date"])
         records.append({
             "date": row["date"], "home": home, "away": away,
+            "league": row.get("league") or "",
             "home_goals": home_goals, "away_goals": away_goals,
             "odds": odds, "market": market, "actual": label,
         })
@@ -190,10 +192,11 @@ def train(path: Path = HISTORY, output: Path = MODEL_PATH) -> dict:
 
 
 def _load() -> dict | None:
-    if not MODEL_PATH.is_file():
+    path = CALIBRATED_PATH if CALIBRATED_PATH.is_file() else MODEL_PATH
+    if not path.is_file():
         return None
     try:
-        return joblib.load(MODEL_PATH)
+        return joblib.load(path)
     except Exception:
         return None
 
@@ -255,6 +258,12 @@ def apply_ml_predictions(rows: list[dict], fundamentals: dict) -> list[dict]:
         try:
             features = np.asarray([_live_features(row, data)], dtype=float)
             proba = model.predict_proba(features)[0]
+            temperature = float(payload.get("temperature") or 1.0)
+            if temperature != 1.0:
+                logits = np.log(np.clip(proba, 1e-9, 1.0)) / temperature
+                logits -= logits.max()
+                exp = np.exp(logits)
+                proba = exp / exp.sum()
         except Exception:
             continue
         model_probs = {"home": float(proba[0]), "draw": float(proba[1]), "away": float(proba[2])}
@@ -288,6 +297,7 @@ def apply_ml_predictions(rows: list[dict], fundamentals: dict) -> list[dict]:
             "model_pick_ev": round(pick["ev"], 6) if pick else "",
             "model_meta": json.dumps({
                 "ml_accuracy": payload.get("accuracy"),
+                "temperature": payload.get("temperature", 1.0),
                 "features": FEATURES,
                 "form": {
                     "home_last5": data.get("home", {}).get("last5"),

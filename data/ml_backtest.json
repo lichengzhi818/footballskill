@@ -1,0 +1,162 @@
+{
+  "training": 4412,
+  "test": 1104,
+  "accuracy": 0.502717,
+  "market_accuracy": 0.522645,
+  "brier": 0.612093,
+  "market_brier": 0.584618,
+  "logloss": 1.029103,
+  "market_logloss": 0.980637,
+  "strata": {
+    "league": {
+      "eng.1": {
+        "n": 276,
+        "accuracy": 0.481884,
+        "brier": 0.637432,
+        "logloss": 1.067087
+      },
+      "esp.1": {
+        "n": 226,
+        "accuracy": 0.544248,
+        "brier": 0.582225,
+        "logloss": 0.977919
+      },
+      "fra.1": {
+        "n": 180,
+        "accuracy": 0.522222,
+        "brier": 0.593763,
+        "logloss": 1.00879
+      },
+      "ger.1": {
+        "n": 189,
+        "accuracy": 0.444444,
+        "brier": 0.646279,
+        "logloss": 1.092922
+      },
+      "ita.1": {
+        "n": 233,
+        "accuracy": 0.519313,
+        "brier": 0.597479,
+        "logloss": 0.997681
+      }
+    },
+    "odds": {
+      "1.50-2.50": {
+        "n": 645,
+        "accuracy": 0.471318,
+        "brier": 0.663581,
+        "logloss": 1.109434
+      },
+      "2.50-4.00": {
+        "n": 188,
+        "accuracy": 0.324468,
+        "brier": 0.670591,
+        "logloss": 1.102533
+      },
+      "<=1.50": {
+        "n": 262,
+        "accuracy": 0.71374,
+        "brier": 0.441934,
+        "logloss": 0.778626
+      },
+      ">4.00": {
+        "n": 9,
+        "accuracy": 0.333333,
+        "brier": 0.65372,
+        "logloss": 1.029864
+      }
+    },
+    "edge": {
+      "5-10pp": {
+        "n": 404,
+        "accuracy": 0.477723,
+        "brier": 0.632791,
+        "logloss": 1.063279
+      },
+      "<5pp": {
+        "n": 322,
+        "accuracy": 0.565217,
+        "brier": 0.56442,
+        "logloss": 0.959122
+      },
+      ">=10pp": {
+        "n": 378,
+        "accuracy": 0.47619,
+        "brier": 0.630581,
+        "logloss": 1.05219
+      }
+    },
+    "month": {
+      "2024-12": {
+        "n": 170,
+        "accuracy": 0.458824,
+        "brier": 0.678827,
+        "logloss": 1.137713
+      },
+      "2025-01": {
+        "n": 185,
+        "accuracy": 0.486486,
+        "brier": 0.62357,
+        "logloss": 1.031138
+      },
+      "2025-02": {
+        "n": 196,
+        "accuracy": 0.494898,
+        "brier": 0.590622,
+        "logloss": 0.988484
+      },
+      "2025-03": {
+        "n": 165,
+        "accuracy": 0.509091,
+        "brier": 0.615363,
+        "logloss": 1.043675
+      },
+      "2025-04": {
+        "n": 203,
+        "accuracy": 0.566502,
+        "brier": 0.574615,
+        "logloss": 0.976955
+      },
+      "2025-05": {
+        "n": 185,
+        "accuracy": 0.491892,
+        "brier": 0.600249,
+        "logloss": 1.014523
+      }
+    },
+    "season": {
+      "2024-2025": {
+        "n": 1104,
+        "accuracy": 0.502717,
+        "brier": 0.612093,
+        "logloss": 1.029103
+      }
+    }
+  },
+  "calibration": [
+    {
+      "range": "0.33-0.40",
+      "n": 112,
+      "avg_confidence": 0.3749,
+      "accuracy": 0.3304
+    },
+    {
+      "range": "0.40-0.50",
+      "n": 349,
+      "avg_confidence": 0.4469,
+      "accuracy": 0.4384
+    },
+    {
+      "range": "0.50-0.60",
+      "n": 240,
+      "avg_confidence": 0.5461,
+      "accuracy": 0.4292
+    },
+    {
+      "range": "0.60-1.01",
+      "n": 403,
+      "avg_confidence": 0.7311,
+      "accuracy": 0.6501
+    }
+  ]
+}

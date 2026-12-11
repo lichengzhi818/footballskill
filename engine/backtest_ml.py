@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import statistics
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
+import joblib
 import matplotlib
 
 matplotlib.use("Agg")
@@ -46,8 +49,55 @@ def _brier(probs: np.ndarray, labels: np.ndarray) -> float:
     return float(np.mean(np.sum((probs - onehot) ** 2, axis=1)))
 
 
+def _metrics(probs: np.ndarray, labels: np.ndarray) -> dict:
+    if not len(labels):
+        return {}
+    pred = np.argmax(probs, axis=1)
+    return {
+        "n": int(len(labels)),
+        "accuracy": round(float(accuracy_score(labels, pred)), 6),
+        "brier": round(_brier(probs, labels), 6),
+        "logloss": round(float(log_loss(labels, probs, labels=[0, 1, 2])), 6),
+    }
+
+
+def _strata(records: list[dict], proba: np.ndarray, key_fn) -> dict:
+    groups: dict[str, list[int]] = defaultdict(list)
+    for index, record in enumerate(records):
+        groups[str(key_fn(record, proba[index]))].append(index)
+    result = {}
+    for name in sorted(groups):
+        indices = groups[name]
+        result[name] = _metrics(proba[indices], np.asarray(
+            [records[index]["actual"] for index in indices]
+        ))
+    return result
+
+
+def _calibration(records: list[dict], proba: np.ndarray) -> list[dict]:
+    buckets = [(0.33, 0.40), (0.40, 0.50), (0.50, 0.60), (0.60, 1.01)]
+    output = []
+    for low, high in buckets:
+        indices = []
+        for index, record in enumerate(records):
+            confidence = float(np.max(proba[index]))
+            if low <= confidence < high:
+                indices.append(index)
+        if not indices:
+            continue
+        labels = np.asarray([records[index]["actual"] for index in indices])
+        pred = np.argmax(proba[indices], axis=1)
+        output.append({
+            "range": f"{low:.2f}-{high:.2f}",
+            "n": len(indices),
+            "avg_confidence": round(float(np.mean(np.max(proba[indices], axis=1))), 4),
+            "accuracy": round(float(accuracy_score(labels, pred)), 4),
+        })
+    return output
+
+
 def main() -> int:
-    payload = _load()
+    payload = joblib.load(MODEL_PATH) if MODEL_PATH.is_file() else None
     if not payload:
         print("缺少 output/model.pkl，请先运行 python engine/ml_model.py")
         return 1
@@ -67,6 +117,56 @@ def main() -> int:
     market_accuracy = accuracy_score(test_y, market_pred)
     market_loss = log_loss(test_y, market, labels=[0, 1, 2])
     market_brier = _brier(market, test_y)
+
+    def odds_band(record, probs):
+        price = float(record["odds"][OUTCOMES[int(np.argmax(probs))]])
+        if price <= 1.5:
+            return "<=1.50"
+        if price <= 2.5:
+            return "1.50-2.50"
+        if price <= 4.0:
+            return "2.50-4.00"
+        return ">4.00"
+
+    def edge_band(record, probs):
+        edge = max(
+            float(probs[index]) - float(record["market"][key])
+            for index, key in enumerate(OUTCOMES)
+        )
+        if edge < 0.05:
+            return "<5pp"
+        if edge < 0.10:
+            return "5-10pp"
+        return ">=10pp"
+
+    def season(record, probs):
+        year, month = int(record["date"][:4]), int(record["date"][5:7])
+        start = year if month >= 7 else year - 1
+        return f"{start}-{start + 1}"
+
+    strata = {
+        "league": _strata(test_records, proba, lambda record, probs: record["league"]),
+        "odds": _strata(test_records, proba, odds_band),
+        "edge": _strata(test_records, proba, edge_band),
+        "month": _strata(test_records, proba, lambda record, probs: record["date"][:7]),
+        "season": _strata(test_records, proba, season),
+    }
+    calibration = _calibration(test_records, proba)
+    report = {
+        "training": split,
+        "test": len(test_records),
+        "accuracy": round(float(accuracy), 6),
+        "market_accuracy": round(float(market_accuracy), 6),
+        "brier": round(_brier(proba, test_y), 6),
+        "market_brier": round(market_brier, 6),
+        "logloss": round(float(loss), 6),
+        "market_logloss": round(float(market_loss), 6),
+        "strata": strata,
+        "calibration": calibration,
+    }
+    report_path = ROOT / "data" / "ml_backtest.json"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     bankroll = INITIAL
     peak = bankroll
@@ -172,6 +272,17 @@ def main() -> int:
     print(f"最大回撤      : {max_drawdown:.2f} 元")
     print(f"最终本金      : {bankroll:.2f} 元")
     print(f"资金曲线      : {OUTPUT}")
+    print(f"分层报告      : {report_path}")
+    print("-" * 64)
+    for name in ("league", "odds", "edge", "season"):
+        print(f"[{name}]")
+        for key, value in report["strata"][name].items():
+            print(f"  {key:<14} n={value['n']:<4} Acc {value['accuracy']:.1%} "
+                  f"Brier {value['brier']:.4f}")
+    print("[calibration]")
+    for row in calibration:
+        print(f"  {row['range']} n={row['n']:<4} "
+              f"confidence {row['avg_confidence']:.1%} accuracy {row['accuracy']:.1%}")
     if bankroll < INITIAL:
         print("警告：XGBoost 样本外仍无法战胜抽水，严禁实盘。")
     else:

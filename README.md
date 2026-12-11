@@ -62,6 +62,17 @@
   - ECharts 真实资金曲线
 - 最近 5 天胜率低于 40% 时亮红灯并提示“暂停下注，模型需重新校准”
 
+## XGBoost 概率校准
+
+- `python engine/calibrate_ml.py`
+- 使用样本外校准集拟合温度，避免概率过度自信
+- 当前温度 1.67
+- 校准后评估集：
+  - Brier 0.5955 -> 0.5947
+  - LogLoss 1.0097 -> 0.9990
+- 校准文件：`output/model_calibrated.pkl`
+- 主流程优先加载校准模型；未改善时保留原模型
+
 ## XGBoost 三分类
 
 - `python engine/ml_model.py` 训练并保存 `output/model.pkl`
