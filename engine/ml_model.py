@@ -92,7 +92,10 @@ def _row_features(
     ]
 
 
-def build_dataset(path: Path = HISTORY) -> tuple[np.ndarray, np.ndarray, list[str]]:
+def build_dataset(
+    path: Path = HISTORY,
+    return_records: bool = False,
+) -> tuple[np.ndarray, np.ndarray, list]:
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         rows = [row for row in csv.DictReader(fh) if row.get("date")]
     rows.sort(key=lambda row: (row["date"], row.get("event_id") or ""))
@@ -100,6 +103,7 @@ def build_dataset(path: Path = HISTORY) -> tuple[np.ndarray, np.ndarray, list[st
     last_date: dict[str, date] = {}
     h2h: dict[tuple[str, str], list[str]] = {}
     X, y, dates = [], [], []
+    records = []
     for row in rows:
         home, away = row["home"], row["away"]
         try:
@@ -124,6 +128,11 @@ def build_dataset(path: Path = HISTORY) -> tuple[np.ndarray, np.ndarray, list[st
         X.append(features)
         y.append(label)
         dates.append(row["date"])
+        records.append({
+            "date": row["date"], "home": home, "away": away,
+            "home_goals": home_goals, "away_goals": away_goals,
+            "odds": odds, "market": market, "actual": label,
+        })
         team_games.setdefault(home, []).append({"date": row["date"], "venue": "home",
                                                 "gf": home_goals, "ga": away_goals})
         team_games.setdefault(away, []).append({"date": row["date"], "venue": "away",
@@ -136,6 +145,8 @@ def build_dataset(path: Path = HISTORY) -> tuple[np.ndarray, np.ndarray, list[st
         h2h.setdefault((away, home), []).append(
             "away" if label == 0 else "draw" if label == 1 else "home"
         )
+    if return_records:
+        return np.asarray(X, dtype=float), np.asarray(y, dtype=int), records
     return np.asarray(X, dtype=float), np.asarray(y, dtype=int), dates
 
 

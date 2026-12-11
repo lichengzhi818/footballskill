@@ -68,6 +68,7 @@
 - 特征：近 5 场进球/失球/积分、主客场拆分、H2H、休息天数、去水市场概率
 - 时间顺序 8:2 切分，避免未来数据泄漏
 - 当前测试集 Accuracy 50.27%，市场基准 52.26%
+- XGBoost 样本外 Brier 0.6121 / LogLoss 1.0291；市场 Brier 0.5846 / LogLoss 0.9806
 - `pipeline.py --predict` 会加载模型；Accuracy 低于 45% 时自动回退 Dixon-Coles
 - 依赖：`xgboost`、`scikit-learn`、`joblib`
 
@@ -83,6 +84,19 @@
 - 输出 `output/backtest_curve.png`
 - 终端报告：总场次、胜率、总 ROI、最大回撤、最终本金
 - 若最终本金低于初始本金，输出“当前模型无法战胜抽水，严禁实盘”
+
+## XGBoost 样本外资金回测
+
+- `python engine/backtest_ml.py`
+- 训练集 4,412 场，样本外测试 1,104 场
+- 初始本金 10,000，单注最高 4%
+- 资金曲线：`output/backtest_ml_curve.png`
+- 当前结果：
+  - 票胜率 35.2%
+  - 总 ROI -7.86%
+  - 最大回撤 8,058.59 元
+  - 最终本金 6,176.19 元
+- 警告：XGBoost 样本外仍无法战胜抽水，严禁实盘
 
 ## 可解释推荐理由
 
